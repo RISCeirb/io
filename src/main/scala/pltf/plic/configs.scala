@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:10:54 pm                                       *
+ * Last Modified: 2023-04-30 08:11:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,6 +25,7 @@ object PlicConfigBase extends PlicConfig (
 
   nPlicContext = 1,
   nPlicCauseUse = CAUSE.USE(
+    useDma = false,
     nUart = 1,
     nPTimer = 2
   ),

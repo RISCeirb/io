@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 01:56:15 pm                                       *
+ * Last Modified: 2023-04-30 10:43:53 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -56,7 +56,6 @@ class Dma (p: DmaParams) extends Module {
   val w_idle = Wire(Bool())  
   val w_end = Wire(Bool())  
 
-
   // ******************************
   //            STATUS
   // ******************************
@@ -75,6 +74,7 @@ class Dma (p: DmaParams) extends Module {
       0.U(8.W),
       0.U(4 - SIZE.NBIT), r_status.size, r_status.idle
     ) 
+    io.b_regmem.get.hart := r_status.hart
   } else {
     io.o_status.get := r_status
   }
@@ -153,7 +153,7 @@ class Dma (p: DmaParams) extends Module {
   when (~r_config.start & r_status.idle) {
     if (p.useRegMem) {
       // Config
-      when (io.b_regmem.get.wen(2)) {
+      when (io.b_regmem.get.wen(1)) {
         r_config.start := io.b_regmem.get.wdata(0)
         r_config.rw := io.b_regmem.get.wdata(1)
         r_config.size := io.b_regmem.get.wdata(2 + SIZE.NBIT - 1, 2)
@@ -161,70 +161,70 @@ class Dma (p: DmaParams) extends Module {
         r_config.smode := io.b_regmem.get.wdata(16 + SMODE.NBIT - 1, 16)
       }
       // Master address
-      when (io.b_regmem.get.wen(3)) {
+      when (io.b_regmem.get.wen(4)) {
         r_config.maddr := Cat(r_config.maddr(63, 32), io.b_regmem.get.wdata)
       }
-      when (io.b_regmem.get.wen(4)) {
+      when (io.b_regmem.get.wen(5)) {
         r_config.maddr := Cat(io.b_regmem.get.wdata, r_config.maddr(31, 0))
       }
-      when (io.b_regmem.get.wen(3) & io.b_regmem.get.wen(4)) {
+      when (io.b_regmem.get.wen(4) & io.b_regmem.get.wen(5)) {
         r_config.maddr := io.b_regmem.get.wdata
       }
       // Slave Address
-      when (io.b_regmem.get.wen(5)) {
+      when (io.b_regmem.get.wen(6)) {
         r_config.saddr := Cat(r_config.saddr(63, 32), io.b_regmem.get.wdata)
       }
-      when (io.b_regmem.get.wen(6)) {
+      when (io.b_regmem.get.wen(7)) {
         r_config.saddr := Cat(io.b_regmem.get.wdata, r_config.saddr(31, 0))
       }
-      when (io.b_regmem.get.wen(5) & io.b_regmem.get.wen(6)) {
+      when (io.b_regmem.get.wen(6) & io.b_regmem.get.wen(7)) {
         r_config.saddr := io.b_regmem.get.wdata
       }
       // Address offset
-      when (io.b_regmem.get.wen(7)) {
+      when (io.b_regmem.get.wen(8)) {
         r_config.offset := Cat(r_config.offset(63, 32), io.b_regmem.get.wdata)
       }
-      when (io.b_regmem.get.wen(8)) {
+      when (io.b_regmem.get.wen(9)) {
         r_config.offset := Cat(io.b_regmem.get.wdata, r_config.offset(31, 0))
       }
-      when (io.b_regmem.get.wen(7) & io.b_regmem.get.wen(8)) {
+      when (io.b_regmem.get.wen(8) & io.b_regmem.get.wen(9)) {
         r_config.offset := io.b_regmem.get.wdata
       }
       // Data
-      when (io.b_regmem.get.wen(9)) {
+      when (io.b_regmem.get.wen(10)) {
         r_config.data := Cat(r_config.data(255, 64),  r_config.data(63, 32),    io.b_regmem.get.wdata)
       }
-      when (io.b_regmem.get.wen(10)) {
+      when (io.b_regmem.get.wen(11)) {
         r_config.data := Cat(r_config.data(255, 64),  io.b_regmem.get.wdata,    r_config.data(31, 0))
       }
-      when (io.b_regmem.get.wen(9) & io.b_regmem.get.wen(10)) {
+      when (io.b_regmem.get.wen(10) & io.b_regmem.get.wen(11)) {
         r_config.data := Cat(r_config.data(255, 64),  io.b_regmem.get.wdata)
       }
-      when (io.b_regmem.get.wen(11)) {
+      when (io.b_regmem.get.wen(12)) {
         r_config.data := Cat(r_config.data(255, 128), r_config.data(128, 96),   io.b_regmem.get.wdata,    r_config.data(63, 0))
       }
-      when (io.b_regmem.get.wen(12)) {
+      when (io.b_regmem.get.wen(13)) {
         r_config.data := Cat(r_config.data(255, 128), io.b_regmem.get.wdata,    r_config.data(95, 64),    r_config.data(63, 0))
       }
-      when (io.b_regmem.get.wen(11) & io.b_regmem.get.wen(12)) {
+      when (io.b_regmem.get.wen(12) & io.b_regmem.get.wen(13)) {
         r_config.data := Cat(r_config.data(255, 128), io.b_regmem.get.wdata,    r_config.data(63, 0))
       } 
-      when (io.b_regmem.get.wen(13)) {
+      when (io.b_regmem.get.wen(14)) {
         r_config.data := Cat(r_config.data(255, 192), r_config.data(191, 128),  io.b_regmem.get.wdata,    r_config.data(127, 0))
       }
-      when (io.b_regmem.get.wen(14)) {
+      when (io.b_regmem.get.wen(15)) {
         r_config.data := Cat(r_config.data(255, 192), io.b_regmem.get.wdata,    r_config.data(159, 128),  r_config.data(127, 0))
       }
-      when (io.b_regmem.get.wen(13) & io.b_regmem.get.wen(14)) {
+      when (io.b_regmem.get.wen(14) & io.b_regmem.get.wen(15)) {
         r_config.data := Cat(r_config.data(255, 192), io.b_regmem.get.wdata,    r_config.data(127, 0))
       }
-      when (io.b_regmem.get.wen(15)) {
+      when (io.b_regmem.get.wen(16)) {
         r_config.data := Cat(r_config.data(255, 224), r_config.data(191, 128),  io.b_regmem.get.wdata,    r_config.data(191, 0))
       }
-      when (io.b_regmem.get.wen(16)) {
+      when (io.b_regmem.get.wen(17)) {
         r_config.data := Cat(io.b_regmem.get.wdata,   r_config.data(223, 192),  r_config.data(191, 0))
       }
-      when (io.b_regmem.get.wen(15) & io.b_regmem.get.wen(16)) {
+      when (io.b_regmem.get.wen(16) & io.b_regmem.get.wen(17)) {
         r_config.data := Cat(io.b_regmem.get.wdata,   r_config.data(191, 0))
       }
     } else {

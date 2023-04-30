@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-27 06:20:54 pm                                       *
+ * Last Modified: 2023-04-30 08:29:32 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -44,6 +44,7 @@ object IOPltfConfigBase extends IOPltfConfig (
   useReqReg = false,
   nPlicPrio = 8,
   nGpio = 128,
+  useDma = false,
   nUart = 1,
   nUartFifoDepth = 8,
   nPTimer = 4,  

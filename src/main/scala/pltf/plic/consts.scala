@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:10:59 pm                                       *
+ * Last Modified: 2023-04-30 08:02:14 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -52,6 +52,7 @@ object ID {
   def PTIMER1   = 4
   def PTIMER2   = 5
   def PTIMER3   = 6
+  def DMA       = 7
   def UART1_TX  = 32
   def UART1_RX  = 33
   def UART2_TX  = 34
@@ -65,6 +66,7 @@ object ID {
 // ******************************
 object CAUSE {
   def USE (
+    useDma: Boolean,
     nUart: Int,
     nPTimer: Int
   ): Array[Boolean] = {
@@ -80,6 +82,7 @@ object CAUSE {
     use(ID.PTIMER1)   = (nPTimer > 1)
     use(ID.PTIMER2)   = (nPTimer > 0)
     use(ID.PTIMER3)   = (nPTimer > 1)
+    use(ID.DMA)       = (useDma)
     use(ID.UART1_TX)  = (nUart > 1)
     use(ID.UART1_RX)  = (nUart > 1)
     use(ID.UART2_TX)  = (nUart > 2)

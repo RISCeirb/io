@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-27 06:20:37 pm                                       *
+ * Last Modified: 2023-04-30 08:02:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,7 +41,7 @@ trait RegMemParams extends Mb4sMemParams
     }    
   }
   def nHart64b: Int = (nHart + 64 - 1) / 64
-  def nByte: String = "04010000"
+  def nByte: String = "04020000"
   def nAddrBit: Int
   def nAddrBase: String
   def readOnly: Boolean = pPort(0).readOnly
@@ -64,6 +64,7 @@ trait RegMemParams extends Mb4sMemParams
   def nPlicPrio: Int
   def nGpio: Int
   def nGpio32b: Int = (nGpio + 32 - 1) / 32
+  def useDma: Boolean
   def nUart: Int
   def nPTimer: Int 
   def useSpiFlash: Boolean 
@@ -71,6 +72,7 @@ trait RegMemParams extends Mb4sMemParams
   def nSpi: Int 
   def nI2c: Int 
   def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
+    useDma = useDma,
     nUart = nUart,
     nPTimer = nPTimer
   )
@@ -88,6 +90,7 @@ case class RegMemConfig (
   useReqReg: Boolean,
   nPlicPrio: Int,
   nGpio: Int,
+  useDma: Boolean,
   nUart: Int,
   nPTimer: Int,
   useSpiFlash: Boolean,

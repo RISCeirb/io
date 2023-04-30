@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-27 06:20:31 pm                                       *
+ * Last Modified: 2023-04-30 07:57:33 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -44,6 +44,7 @@ object RegMemConfigBase extends RegMemConfig (
   useReqReg = false,
   nPlicPrio = 8,
   nGpio = 128,
+  useDma = false,
   nUart = 1,
   nPTimer = 4,  
   useSpiFlash = true,

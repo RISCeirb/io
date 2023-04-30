@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-03-03 03:50:09 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-04-30 12:42:24 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -22,6 +22,7 @@ import herd.common.bus._
 import herd.common.field._
 import herd.common.mem.mb4s._
 import herd.io.periph.gpio._
+import herd.io.periph.dma._
 import herd.io.periph.timer._
 import herd.io.periph.uart._
 import herd.io.periph.ps2._
@@ -52,6 +53,10 @@ class IOPltf (p: IOPltfParams) extends Module {
       }
     )
     val b_i2c = Vec(p.nI2c, new I2cIO())
+
+    val b_dma = if (p.useDma) Some(Flipped(new DmaRegMemIO(p))) else None 
+    val b_dma_spi_flash = if (p.useDma && p.useSpiFlash) Some(new SpiFlashAutoIO(p, p.nAddrBit, p.nDataByte)) else None
+    val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
     val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
     val o_irq_mei = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
@@ -90,6 +95,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (b <- 0 until p.nPlicCause) {
     m_plic.io.i_irq(b) := false.B
   }
+  if (p.useDma) m_plic.io.i_irq(ID.DMA) := io.i_dma_irq.get
   if (p.nUart > 0) m_plic.io.i_irq(ID.UART0_TX) := m_uart(0).io.o_irq_tx
   if (p.nUart > 0) m_plic.io.i_irq(ID.UART0_RX) := m_uart(0).io.o_irq_rx
   if (p.nPTimer > 0) m_plic.io.i_irq(ID.PTIMER0) := m_ptimer(0).io.o_irq
@@ -110,6 +116,14 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_regmem <> m_regmem.io.b_ptimer.get(pt)
+  }
+
+  // ******************************
+  //             DMA
+  // ******************************
+  if (p.useDma) {
+    io.b_dma.get <> m_regmem.io.b_dma.get
+    if (p.useSpiFlash) io.b_dma_spi_flash.get <> m_spi_flash.get.io.b_dma.get
   }
 
   // ******************************

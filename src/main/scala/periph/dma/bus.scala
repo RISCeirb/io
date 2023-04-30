@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 01:52:16 pm                                       *
+ * Last Modified: 2023-04-30 10:41:48 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,13 +49,14 @@ class DmaConfigBus (p: DmaParams) extends Bundle {
 //        MEMORY REGISTER
 // ******************************
 class DmaRegMemIO(p: GenParams) extends Bundle {
-  val wen = Input(Vec(17, Bool()))
+  val wen = Input(Vec(18, Bool()))
   val wdata = Input(UInt(64.W))
   val whart = Input(UInt(32.W))
   val wfield = if (p.useField) Some(Input(UInt(log2Ceil(p.nField).W))) else None
 
   val status = Output(UInt(32.W))
   val config = Output(UInt(32.W))
+  val hart = Output(UInt(64.W))
   val maddr = Output(UInt(64.W))
   val saddr = Output(UInt(64.W))
   val offset = Output(UInt(64.W))

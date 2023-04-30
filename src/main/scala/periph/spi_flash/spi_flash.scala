@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:11:10 am                                       *
+ * Last Modified: 2023-04-30 10:07:59 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -367,7 +367,7 @@ class SpiFlash (p: SpiFlashParams) extends Module {
   val m_creq = Module(new GenFifo(p, new SpiFlashCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1))
   val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
   val m_spi = Module(new SpiFlashCtrl(p))
-  val m_read = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
+  val m_read = Module(new GenFifo(p, Bool(), UInt(8.W), 5, p.nBufferDepth, 1, p.nDataByte))
 
   val r_status = Reg(new SpiFlashStatusBus(p))
   val r_config = Reg(new SpiFlashConfigBus(p))

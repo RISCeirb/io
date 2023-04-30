@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-03-03 03:57:23 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-04-30 12:42:37 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -22,6 +22,7 @@ import chisel3.util._
 import herd.common.mem.mb4s._
 import herd.io.pltf.regmem._
 import herd.io.periph.gpio._
+import herd.io.periph.dma._
 import herd.io.periph.spi._
 import herd.io.periph.spi_flash._
 import herd.io.periph.uart._
@@ -42,6 +43,7 @@ trait IOPltfParams extends RegMemParams {
   def useReqReg: Boolean
   def nPlicPrio: Int
   def nGpio: Int
+  def useDma: Boolean
   def nUart: Int
   def nUartFifoDepth: Int
   def nPTimer: Int  
@@ -66,7 +68,7 @@ trait IOPltfParams extends RegMemParams {
     debug = debug,
     nDataByte = nDataByte,
     useRegMem = true,
-    useDma = false,
+    useDma = useDma,
     nBufferDepth = nDataByte * 2
   )
 
@@ -122,6 +124,7 @@ case class IOPltfConfig (
   useReqReg: Boolean,
   nPlicPrio: Int,
   nGpio: Int,
+  useDma: Boolean,
   nUart: Int,
   nUartFifoDepth: Int,
   nPTimer: Int,  
