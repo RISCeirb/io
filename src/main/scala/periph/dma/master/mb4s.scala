@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 01:52:12 pm                                       *
+ * Last Modified: 2023-04-30 08:39:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -51,7 +51,7 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
 
   switch (r_fsm) {
     is (s0IDLE) {
-      when (io.i_config.start) {
+      when (io.i_config.start & ~io.i_status.error) {
         r_addr := io.i_config.maddr
         when (io.i_config.rw) {
           r_fsm := s1READ
@@ -63,18 +63,20 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
 
     is (s1READ) {
       when (io.b_ack.ready & io.b_req.ready(0) & ~io.i_wait) {
-        r_addr := r_addr + SIZE.toByte(io.i_status.size)
         when (w_last) {
           r_fsm := s3WAIT
+        }.otherwise {
+          r_addr := r_addr + SIZE.toByte(io.i_status.size)
         }
       }
     }
 
     is (s2WRITE) {
       when (io.b_ack.ready & io.b_req.ready(0) & io.b_slave.valid) {
-        r_addr := r_addr + SIZE.toByte(io.i_status.size)
         when (w_last) {
           r_fsm := s3WAIT
+        }.otherwise {
+          r_addr := r_addr + SIZE.toByte(io.i_status.size)
         }
       }
     }
@@ -141,7 +143,7 @@ class DmaMasterMb4sAck (p: DmaParams) extends Module {
 
   switch (r_fsm) {
     is (s0IDLE) {
-      when (io.i_config.start) {
+      when (io.i_config.start & ~io.i_status.error) {
         when (io.i_config.rw) {
           r_fsm := s1READ
         }.otherwise {

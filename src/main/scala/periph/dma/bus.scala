@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 10:41:48 am                                       *
+ * Last Modified: 2023-04-30 08:36:51 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,6 +28,7 @@ import herd.common.mem.mb4s._
 // ******************************
 class DmaStatusBus (p: DmaParams) extends Bundle {
   val idle = Bool()
+  val error = Bool()
   val size = UInt(SIZE.NBIT.W)
   val field = if (p.useField) Some(UInt(log2Ceil(p.nField).W)) else None
   val hart = UInt(32.W)

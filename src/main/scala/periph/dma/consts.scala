@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 02:03:23 pm                                       *
+ * Last Modified: 2023-04-30 01:48:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,7 +25,7 @@ object DmaMb4sFSM extends ChiselEnum {
 }
 
 object DmaDataFSM extends ChiselEnum {
-  val s0IDLE, s1RUN, s2WAIT = Value
+  val s0IDLE, s1WRITE, s2WAIT = Value
 }
 
 object DmaSpiFlashFSM extends ChiselEnum {

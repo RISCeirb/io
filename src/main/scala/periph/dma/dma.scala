@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 10:43:53 am                                       *
+ * Last Modified: 2023-05-01 09:00:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,7 +53,6 @@ class Dma (p: DmaParams) extends Module {
 
   val w_status = Wire(new DmaStatusBus(p))
   val w_config = Wire(new DmaConfigBus(p))
-  val w_idle = Wire(Bool())  
   val w_end = Wire(Bool())  
 
   // ******************************
@@ -61,9 +60,20 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   w_status := r_status
 
-  w_idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
-  w_end := ~r_status.idle & w_idle
-  
+  w_status.idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
+  w_status.error := false.B
+  when ((r_config.mmode === MMODE.DATA) & (r_status.size =/= r_config.size)) {
+    w_status.error := true.B
+  }
+  when ((r_config.smode === 0.U)) {
+    w_status.error := true.B
+  }
+  when ((r_config.mmode >= 2.U) | (r_config.smode >= 3.U)) {
+    w_status.error := true.B
+  }
+
+  w_end := ~r_status.idle & ~r_status.error & w_status.idle
+
   // ------------------------------
   //             READ
   // ------------------------------  
@@ -72,7 +82,7 @@ class Dma (p: DmaParams) extends Module {
       0.U(8.W),
       0.U(8.W),
       0.U(8.W),
-      0.U(4 - SIZE.NBIT), r_status.size, r_status.idle
+      0.U(6 - SIZE.NBIT), r_status.size, r_status.error, r_status.idle
     ) 
     io.b_regmem.get.hart := r_status.hart
   } else {
@@ -82,11 +92,12 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------
   //             WRITE
   // ------------------------------  
-  r_status.idle := w_idle
+  r_status.idle := w_status.idle
+  r_status.error := w_status.error
 
   // Update at start
   if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1) & io.b_regmem.get.wdata(0)) {
+    when (io.b_regmem.get.wen(1) & r_status.idle) {
       r_status.hart := io.b_regmem.get.whart
       if (p.useField) r_status.field.get := io.b_regmem.get.wfield.get
 
@@ -137,8 +148,8 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------  
   if (p.useRegMem) {
     io.b_regmem.get.config := Cat(  0.U(8.W),
-                                    0.U((6 - SMODE.NBIT).W), r_config.smode,
-                                    0.U((6 - MMODE.NBIT).W), r_config.mmode,
+                                    0.U((8 - SMODE.NBIT).W), r_config.smode,
+                                    0.U((8 - MMODE.NBIT).W), r_config.mmode,
                                     0.U((6 - SIZE.NBIT).W), r_config.size, r_config.rw, r_config.start)
     io.b_regmem.get.maddr := r_config.maddr
     io.b_regmem.get.saddr := r_config.saddr

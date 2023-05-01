@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 08:00:21 am                                       *
+ * Last Modified: 2023-04-30 08:39:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -52,7 +52,7 @@ class DmaSlaveSpiFlash (p: DmaParams) extends Module {
 
   switch (r_fsm) {
     is (s0IDLE) {
-      when (io.i_config.start) {
+      when (io.i_config.start & ~io.i_status.error) {
         r_fsm := s1REQ 
         r_addr := io.i_config.saddr
       }
@@ -66,10 +66,11 @@ class DmaSlaveSpiFlash (p: DmaParams) extends Module {
     }
 
     is (s2DATA) {
-      when (w_rvalid.asUInt.andR & io.b_master.send.ready) {
-        r_addr := r_addr + SIZE.toByte(io.i_status.size)
+      when (w_rvalid.asUInt.andR & io.b_master.send.ready) {        
         when (w_last) {
           r_fsm := s3WAIT
+        }.otherwise {
+          r_addr := r_addr + SIZE.toByte(io.i_status.size)
         }
       }
     }
@@ -97,8 +98,8 @@ class DmaSlaveSpiFlash (p: DmaParams) extends Module {
   // ******************************
   //            MASTER
   // ******************************
-  io.b_master.req.ready := false.B
-  io.b_master.data.ready := false.B
+  io.b_master.req.ready := true.B
+  io.b_master.data.ready := true.B
 
   io.b_master.send.valid := (r_fsm === s2DATA) & w_rvalid.asUInt.andR
   io.b_master.send.data.get := w_rdata.asUInt
