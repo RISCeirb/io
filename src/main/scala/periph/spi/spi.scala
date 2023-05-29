@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:10:18 am                                       *
+ * Last Modified: 2023-05-27 10:43:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -205,7 +205,7 @@ class SpiCtrl (p: SpiParams) extends Module {
         }
       }
 
-      when (m_ccnt.io.o_flag) {
+      when (w_full) {
         switch (r_config.mode) {
           is (MODE.BASE) {  r_wdata := (r_wdata >> 1.U)}
           is (MODE.DUAL) {  r_wdata := (r_wdata >> 2.U)}
@@ -218,14 +218,8 @@ class SpiCtrl (p: SpiParams) extends Module {
     //             END
     // ------------------------------
     is (s3END) {
-      when (io.b_req.valid & (io.i_config.slave === r_config.slave) & io.b_req.ctrl.get.mb) {
+      when (io.b_req.valid & (((io.i_config.slave === r_config.slave) & io.b_req.ctrl.get.mb) | (io.i_config.slave =/= r_config.slave))) {
         when (r_config.big) {
-          r_wdata := Reverse(io.b_req.data.get)
-        }.otherwise {
-          r_wdata := io.b_req.data.get
-        }
-      }.elsewhen(io.b_req.valid & (io.i_config.slave =/= r_config.slave)) {
-        when (io.i_config.big) {
           r_wdata := Reverse(io.b_req.data.get)
         }.otherwise {
           r_wdata := io.b_req.data.get
@@ -268,7 +262,7 @@ class SpiCtrl (p: SpiParams) extends Module {
     //             END
     // ------------------------------
     is (s3END) {
-      io.b_req.ready := (io.i_config.slave === r_config.slave) & io.b_req.ctrl.get.mb | (io.i_config.slave =/= r_config.slave)
+      io.b_req.ready := ((io.i_config.slave === r_config.slave) & io.b_req.ctrl.get.mb) | (io.i_config.slave =/= r_config.slave)
       io.b_read.valid := (r_ctrl.cmd === CMD.R) | (r_ctrl.cmd === CMD.RW)
     }
 
@@ -314,7 +308,7 @@ class Spi (p: SpiParams) extends Module {
     val b_spi = new SpiIO(p.nSlave)
   })
 
-  val m_creq = Module(new GenFifo(p,new SpiCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1))
+  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1))
   val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
   val m_spi = Module(new SpiCtrl(p))
   val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
