@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 10:41:35 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-30 08:55:26 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -83,6 +83,8 @@ object COMMON {
   def DMA_DATA2H            = "h4010654"
   def DMA_DATA3             = "h4010658"
   def DMA_DATA3H            = "h401065c"
+  def DMA_CMD0              = "h4010680"
+  def DMA_CMD1              = "h4010684"
 
   // SPI Flash   
   def SPI_NBYTE             = 0x100

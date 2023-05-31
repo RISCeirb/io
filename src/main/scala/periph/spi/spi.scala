@@ -1,10 +1,10 @@
 /*
- * File: spi.scala                                                             *
+ * File: spi.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-27 10:43:03 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-30 06:04:32 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -64,7 +64,7 @@ class SpiCtrl (p: SpiParams) extends Module {
   val w_half = (m_ccnt.io.o_val === ((r_config.cycle >> 1.U) - 1.U))
   val w_full = (m_ccnt.io.o_val === (r_config.cycle - 1.U))
 
-  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1SYNC)) {
+  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1SYNC) & (r_fsm =/= s4DELAY)) {
     when (w_half | w_full) {
       r_sclk := ~r_sclk
     }
@@ -308,10 +308,10 @@ class Spi (p: SpiParams) extends Module {
     val b_spi = new SpiIO(p.nSlave)
   })
 
-  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1))
-  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
+  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1))
+  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1))
   val m_spi = Module(new SpiCtrl(p))
-  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
+  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte))
 
   val r_status = Reg(new SpiStatusBus())
   val r_config = Reg(new SpiConfigBus(p))
@@ -385,7 +385,7 @@ class Spi (p: SpiParams) extends Module {
     when (io.b_regmem.get.wen(1)) {
       r_config.en := io.b_regmem.get.wdata(0)
       r_config.cpol := io.b_regmem.get.wdata(1)
-      r_config.cpha := io.b_regmem.get.wdata(0)
+      r_config.cpha := io.b_regmem.get.wdata(2)
       r_config.mode := io.b_regmem.get.wdata(4, 3)
       r_config.big := io.b_regmem.get.wdata(5)
       r_config.slave := io.b_regmem.get.wdata(10, 8)

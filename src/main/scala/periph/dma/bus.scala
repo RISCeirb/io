@@ -1,10 +1,10 @@
 /*
- * File: bus.scala                                                             *
+ * File: bus.scala
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 08:36:51 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-30 09:03:43 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -44,13 +44,14 @@ class DmaConfigBus (p: DmaParams) extends Bundle {
   val saddr = UInt(64.W)
   val offset = UInt(64.W)
   val data = UInt(256.W)
+  val cmd = Vec(2, UInt(32.W))
 }
 
 // ******************************
 //        MEMORY REGISTER
 // ******************************
 class DmaRegMemIO(p: GenParams) extends Bundle {
-  val wen = Input(Vec(18, Bool()))
+  val wen = Input(Vec(20, Bool()))
   val wdata = Input(UInt(64.W))
   val whart = Input(UInt(32.W))
   val wfield = if (p.useField) Some(Input(UInt(log2Ceil(p.nField).W))) else None
@@ -62,6 +63,7 @@ class DmaRegMemIO(p: GenParams) extends Bundle {
   val saddr = Output(UInt(64.W))
   val offset = Output(UInt(64.W))
   val data = Output(UInt(256.W))
+  val cmd = Output(Vec(2, UInt(32.W)))
 }
 
 // ******************************

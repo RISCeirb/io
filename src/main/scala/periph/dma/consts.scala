@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 01:48:32 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-30 09:22:03 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -30,6 +30,10 @@ object DmaDataFSM extends ChiselEnum {
 
 object DmaSpiFlashFSM extends ChiselEnum {
   val s0IDLE, s1REQ, s2DATA, s3WAIT = Value
+}
+
+object DmaSpiFSM extends ChiselEnum {
+  val s0IDLE, s1CMD, s2ADDR, s3DATA, s4WAIT = Value
 }
 
 object MMODE {

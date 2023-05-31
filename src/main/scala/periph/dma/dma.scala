@@ -1,10 +1,10 @@
 /*
- * File: dma.scala                                                             *
+ * File: dma.scala
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-01 09:00:19 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-30 09:02:07 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -155,6 +155,7 @@ class Dma (p: DmaParams) extends Module {
     io.b_regmem.get.saddr := r_config.saddr
     io.b_regmem.get.offset := r_config.offset
     io.b_regmem.get.data := r_config.data
+    io.b_regmem.get.cmd := r_config.cmd
   }
 
   // ------------------------------
@@ -237,6 +238,12 @@ class Dma (p: DmaParams) extends Module {
       }
       when (io.b_regmem.get.wen(16) & io.b_regmem.get.wen(17)) {
         r_config.data := Cat(io.b_regmem.get.wdata,   r_config.data(191, 0))
+      }
+      // Command
+      for (c <- 0 until 2) {
+        when (io.b_regmem.get.wen(18 + c)) {
+          r_config.cmd(c) := io.b_regmem.get.wdata
+        }
       }
     } else {
       r_config := io.i_config.get
