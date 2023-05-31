@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:31:43 am
+ * Last Modified: 2023-05-31 05:10:07 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -44,23 +44,23 @@ object COMMON {
   def PLIC_THRESHOLD        = "h0200000"
   def PLIC_CLAIM            = "h0200004"
 
-  // GPIO (First A)   
-  def GPIOA_MAX             = 8 
-  def GPIOA_NBYTE           = 0x80
-  def GPIOA_ENO             = "h4010000"
-  def GPIOA_REG             = "h4010004"
-  def GPIOA_SET             = "h4010008"
-  def GPIOA_RST             = "h401000c"
-
   // PTimer (First 0)       
   def PTIMER0_MAX           = 8  
   def PTIMER0_NBYTE         = 0x40
-  def PTIMER0_STATUS        = "h4010400"
-  def PTIMER0_CONFIG        = "h4010404"
-  def PTIMER0_CNT           = "h4010410"
-  def PTIMER0_CNTH          = "h4010414"
-  def PTIMER0_CMP           = "h4010418"
-  def PTIMER0_CMPH          = "h401041c"
+  def PTIMER0_STATUS        = "h4010000"
+  def PTIMER0_CONFIG        = "h4010004"
+  def PTIMER0_CNT           = "h4010010"
+  def PTIMER0_CNTH          = "h4010014"
+  def PTIMER0_CMP           = "h4010018"
+  def PTIMER0_CMPH          = "h401001c"  
+
+  // GPIO (First A)   
+  def GPIOA_MAX             = 8 
+  def GPIOA_NBYTE           = 0x80
+  def GPIOA_ENO             = "h4010400"
+  def GPIOA_REG             = "h4010404"
+  def GPIOA_SET             = "h4010408"
+  def GPIOA_RST             = "h401040c"
 
   // PS/2 Keyboard     
   def PS2_KB_NBYTE          = 0x40
@@ -69,22 +69,22 @@ object COMMON {
   def PS2_KB_CYCLE          = "h4010808"
   def PS2_KB_DATA           = "h4010810"
 
-  // UART (First 0)     
-  def UART0_MAX             = 4
-  def UART0_NBYTE           = 0x80
-  def UART0_STATUS          = "h4011000"
-  def UART0_CONFIG          = "h4011004"
-  def UART0_CYCLE           = "h4011008"
-  def UART0_DATA            = "h4011010"
-
   // SPI (First 0)     
   def SPI0_MAX              = 4
   def SPI0_NBYTE            = 0x80
-  def SPI0_STATUS           = "h4011200"
-  def SPI0_CONFIG           = "h4011204"
-  def SPI0_CYCLE            = "h4011208"
-  def SPI0_CMD              = "h4011210"
-  def SPI0_DATA             = "h4011218"
+  def SPI0_STATUS           = "h4011000"
+  def SPI0_CONFIG           = "h4011004"
+  def SPI0_CYCLE            = "h4011008"
+  def SPI0_CMD              = "h4011010"
+  def SPI0_DATA             = "h4011018"
+
+  // UART (First 0)     
+  def UART0_MAX             = 4
+  def UART0_NBYTE           = 0x80
+  def UART0_STATUS          = "h4011200"
+  def UART0_CONFIG          = "h4011204"
+  def UART0_CYCLE           = "h4011208"
+  def UART0_DATA            = "h4011210"
 
   // I2C (First 0)     
   def I2C0_MAX              = 4
