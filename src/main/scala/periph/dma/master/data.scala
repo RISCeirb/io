@@ -1,10 +1,10 @@
 /*
- * File: data.scala                                                            *
+ * File: data.scala
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 08:38:41 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-31 08:57:03 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -21,7 +21,6 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.mem.mb4s._
-import herd.io.periph.spi_flash.{SpiFlashAutoIO}
 
 
 class DmaMasterData (p: DmaParams) extends Module {

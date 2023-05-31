@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-30 08:55:26 pm
+ * Last Modified: 2023-05-31 08:48:46 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -85,16 +85,6 @@ object COMMON {
   def DMA_DATA3H            = "h401065c"
   def DMA_CMD0              = "h4010680"
   def DMA_CMD1              = "h4010684"
-
-  // SPI Flash   
-  def SPI_NBYTE             = 0x100
-  def SPI_FLASH_STATUS      = "h4010700"
-  def SPI_FLASH_CONFIG      = "h4010704"
-  def SPI_FLASH_CYCLE       = "h4010708"
-  def SPI_FLASH_ADDR        = "h401070c"
-  def SPI_FLASH_OFFSET      = "h4010710"
-  def SPI_FLASH_CMD         = "h4010720"
-  def SPI_FLASH_DATA        = "h4010728"
 
   // PS/2 Keyboard     
   def PS2_KB_NBYTE          = 0x40

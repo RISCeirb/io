@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-30 09:22:03 pm
+ * Last Modified: 2023-05-31 08:56:25 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,10 +28,6 @@ object DmaDataFSM extends ChiselEnum {
   val s0IDLE, s1WRITE, s2WAIT = Value
 }
 
-object DmaSpiFlashFSM extends ChiselEnum {
-  val s0IDLE, s1REQ, s2DATA, s3WAIT = Value
-}
-
 object DmaSpiFSM extends ChiselEnum {
   val s0IDLE, s1CMD, s2ADDR, s3DATA, s4WAIT = Value
 }
@@ -44,8 +40,11 @@ object MMODE {
 }
 
 object SMODE {
-  def NBIT      = 2
+  def NBIT      = 3
 
   def MB4S      = 1.U(NBIT.W)
-  def SPI_FLASH = 2.U(NBIT.W)
+  def SPI0      = 4.U(NBIT.W)
+  def SPI1      = 5.U(NBIT.W)
+  def SPI2      = 6.U(NBIT.W)
+  def SPI3      = 7.U(NBIT.W)
 }

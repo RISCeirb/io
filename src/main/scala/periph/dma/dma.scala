@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-30 09:02:07 pm
+ * Last Modified: 2023-05-31 08:47:17 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,6 @@ import scala.math._
 
 import herd.common.gen._
 import herd.common.mem.mb4s._
-import herd.io.periph.spi_flash.{SpiFlashAutoIO}
 
 
 class Dma (p: DmaParams) extends Module {
@@ -40,7 +39,6 @@ class Dma (p: DmaParams) extends Module {
 
     val b_mmb4s = new Mb4sIO(p.pPort) 
     val b_smb4s = new Mb4sIO(p.pPort) 
-    val b_spi_flash = if (p.useSpiFlash) Some(Flipped(new SpiFlashAutoIO(p, p.nAddrBit, p.nDataByte))) else None
   })
 
   val m_master = Module(new DmaMaster(p))
@@ -269,7 +267,6 @@ class Dma (p: DmaParams) extends Module {
   m_slave.io.i_config := w_config 
 
   m_slave.io.b_mb4s <> io.b_smb4s
-  if (p.useSpiFlash) m_slave.io.b_spi_flash.get <> io.b_spi_flash.get
 
   // ******************************
   //            BUFFER

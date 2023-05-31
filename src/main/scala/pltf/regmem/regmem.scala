@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-30 09:03:31 pm
+ * Last Modified: 2023-05-31 08:49:45 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,7 +27,6 @@ import herd.io.periph.uart._
 import herd.io.periph.timer._
 import herd.io.periph.dma._
 import herd.io.periph.spi._
-import herd.io.periph.spi_flash._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.pltf.plic._
@@ -52,7 +51,6 @@ class RegMem (p: RegMemParams) extends Module {
     val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioRegMemIO(p.nGpio32b))) else None
     val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerRegMemIO()))) else None
     val b_dma = if (p.useDma) Some(Flipped(new DmaRegMemIO(p))) else None
-    val b_spi_flash = if (p.useSpiFlash) Some(Flipped(new SpiFlashRegMemIO(p, p.nDataByte))) else None
     val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardRegMemIO(p, p.nDataByte))) else None
     val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartRegMemIO(p, p.nDataByte)))) else None
     val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiRegMemIO(p, p.nDataByte)))) else None
@@ -162,22 +160,6 @@ class RegMem (p: RegMemParams) extends Module {
     io.b_dma.get.wdata := w_wdata
     io.b_dma.get.whart := w_whart
     if (p.useField) io.b_dma.get.wfield.get := w_wfield.get
-  }
-
-  // SPI Flash
-  if (p.useSpiFlash) {
-    for (w <- 0 until 5) {
-      io.b_spi_flash.get.wen(w) := false.B
-    }
-    io.b_spi_flash.get.wdata := w_wdata
-
-    for (b <- 0 until p.nDataByte) {
-      io.b_spi_flash.get.creq(b).valid := false.B
-      io.b_spi_flash.get.creq(b).ctrl.get := w_wdata((b + 1) * 8 - 1, b * 8)
-      io.b_spi_flash.get.dreq(b).valid := false.B
-      io.b_spi_flash.get.dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-      io.b_spi_flash.get.read(b).ready := false.B
-    }
   }
 
   // PS/2 Keyboard
@@ -429,45 +411,6 @@ class RegMem (p: RegMemParams) extends Module {
       }
     }
 
-    // SPI Flash
-    if (p.useSpiFlash) {
-      when (isReqAddr(COMMON.SPI_FLASH_STATUS.U)) {
-        w_rdata := io.b_spi_flash.get.status        
-      } 
-      when (isReqAddr(COMMON.SPI_FLASH_CONFIG.U)) {
-        w_rdata := io.b_spi_flash.get.config        
-      }
-      when (isReqAddr(COMMON.SPI_FLASH_CYCLE.U)) {
-        w_rdata := io.b_spi_flash.get.cycle        
-      }
-      when (isReqAddr(COMMON.SPI_FLASH_ADDR.U)) {
-        w_rdata := io.b_spi_flash.get.addr        
-      } 
-      when (isReqAddr(COMMON.SPI_FLASH_OFFSET.U)) {
-        w_rdata := io.b_spi_flash.get.offset        
-      } 
-      when (isReqAddr(COMMON.SPI_FLASH_DATA.U)) {
-        switch (w_req.ctrl.get.size) {
-          is (SIZE.B1.U) {
-            io.b_spi_flash.get.read(0).ready := true.B
-            w_rdata := io.b_spi_flash.get.read(0).data.get
-          }
-          is (SIZE.B2.U) {
-            for (b <- 0 until 2) {
-              io.b_spi_flash.get.read(b).ready := true.B
-            }
-            w_rdata := Cat(io.b_spi_flash.get.read(1).data.get, io.b_spi_flash.get.read(0).data.get)
-          }
-          is (SIZE.B4.U) {
-            for (b <- 0 until 4) {
-              io.b_spi_flash.get.read(b).ready := true.B
-            }
-            w_rdata := Cat(io.b_spi_flash.get.read(3).data.get, io.b_spi_flash.get.read(2).data.get, io.b_spi_flash.get.read(1).data.get, io.b_spi_flash.get.read(0).data.get)
-          }
-        }
-      }       
-    }
-
     // PS/2 Keyboard
     if (p.usePs2Keyboard) {
       when (isReqAddr(COMMON.PS2_KB_STATUS.U)) {
@@ -689,17 +632,6 @@ class RegMem (p: RegMemParams) extends Module {
           }
         }
 
-        // SPI Flash
-        if (p.usePs2Keyboard) {
-          when (isReqAddr(COMMON.SPI_FLASH_DATA.U)) {
-            for (b <- 0 until 8) {
-              io.b_spi_flash.get.read(b).ready := true.B
-            }
-            w_rdata := Cat( io.b_spi_flash.get.read(7).data.get, io.b_spi_flash.get.read(6).data.get, io.b_spi_flash.get.read(5).data.get, io.b_spi_flash.get.read(4).data.get,
-                            io.b_spi_flash.get.read(3).data.get, io.b_spi_flash.get.read(2).data.get, io.b_spi_flash.get.read(1).data.get, io.b_spi_flash.get.read(0).data.get)
-          }          
-        }
-
         // PS/2 Keyboard
         if (p.usePs2Keyboard) {
           when (isReqAddr(COMMON.PS2_KB_DATA.U)) {
@@ -917,32 +849,6 @@ class RegMem (p: RegMemParams) extends Module {
         }
       }
   
-      // SPI Flash
-      if (p.useSpiFlash) {
-        io.b_spi_flash.get.wen(1) := isAckAddr(COMMON.SPI_FLASH_CONFIG.U)
-        io.b_spi_flash.get.wen(2) := isAckAddr(COMMON.SPI_FLASH_CYCLE.U)
-        io.b_spi_flash.get.wen(3) := isAckAddr(COMMON.SPI_FLASH_ADDR.U)
-        io.b_spi_flash.get.wen(4) := isAckAddr(COMMON.SPI_FLASH_OFFSET.U)
-        switch (w_ack.ctrl.get.size) {
-          is (SIZE.B1.U) {
-            io.b_spi_flash.get.creq(0).valid := isAckAddr(COMMON.SPI_FLASH_CMD.U)
-            io.b_spi_flash.get.dreq(0).valid := isAckAddr(COMMON.SPI_FLASH_DATA.U)
-          }
-          is (SIZE.B2.U) {
-            for (b <- 0 until 2) {
-              io.b_spi_flash.get.creq(b).valid := isAckAddr(COMMON.SPI_FLASH_CMD.U)
-              io.b_spi_flash.get.dreq(b).valid := isAckAddr(COMMON.SPI_FLASH_DATA.U)
-            }
-          }
-          is (SIZE.B4.U) {
-            for (b <- 0 until 4) {
-              io.b_spi_flash.get.creq(b).valid := isAckAddr(COMMON.SPI_FLASH_CMD.U)
-              io.b_spi_flash.get.dreq(b).valid := isAckAddr(COMMON.SPI_FLASH_DATA.U)
-            }
-          }
-        }               
-      }
-  
       // PS/2 Keyboard
       if (p.usePs2Keyboard) {
         io.b_ps2_kb.get.wen(1) := isAckAddr(COMMON.PS2_KB_CONFIG.U)
@@ -1103,14 +1009,6 @@ class RegMem (p: RegMemParams) extends Module {
             for (d <- 0 until 4) {
               io.b_dma.get.wen(10 + 1 + (d * 2)) := isAckAddr(COMMON.DMA_DATA.U + (d * 2 * 4).U)
             }
-          }
-  
-          // SPI Flash
-          if (p.useSpiFlash) {
-            for (b <- 0 until 8) {
-              io.b_spi_flash.get.creq(b).valid := isAckAddr(COMMON.SPI_FLASH_CMD.U)
-              io.b_spi_flash.get.dreq(b).valid := isAckAddr(COMMON.SPI_FLASH_DATA.U)
-            }                        
           }
   
           // PS/2 Keyboard

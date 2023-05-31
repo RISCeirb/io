@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-23 05:44:08 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-31 08:47:33 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -36,7 +36,7 @@ trait DmaParams extends GenParams {
   def nPart: Int
   
   def useRegMem: Boolean
-  def useSpiFlash: Boolean
+  def nSpi: Int
   def nMb4sDepth: Int
   def nBufferDepth: Int
 
@@ -65,7 +65,7 @@ case class DmaConfig (
   nPart: Int,
 
   useRegMem: Boolean,
-  useSpiFlash: Boolean,
+  nSpi: Int,
   nMb4sDepth: Int,
   nBufferDepth: Int
 ) extends DmaParams

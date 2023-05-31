@@ -1,10 +1,10 @@
 /*
- * File: io.scala                                                              *
+ * File: io.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 12:42:24 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-31 08:50:28 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -27,7 +27,6 @@ import herd.io.periph.timer._
 import herd.io.periph.uart._
 import herd.io.periph.ps2._
 import herd.io.periph.spi._
-import herd.io.periph.spi_flash._
 import herd.io.periph.i2c._
 import herd.io.pltf.regmem.{RegMem, CST}
 import herd.io.pltf.plic._
@@ -44,7 +43,6 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_port  = Flipped(new Mb4sIO(p.pPort(0)))
 
     val b_gpio = Vec(p.nGpio32b, new BiDirectIO(UInt(32.W)))
-    val b_spi_flash = if (p.useSpiFlash) Some(new SpiIO(1)) else None
     val b_ps2_kb = if (p.usePs2Keyboard) Some(new Ps2IO()) else None
     val b_uart = Vec(p.nUart, new UartIO())
     val b_spi = MixedVec(
@@ -55,7 +53,6 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_i2c = Vec(p.nI2c, new I2cIO())
 
     val b_dma = if (p.useDma) Some(Flipped(new DmaRegMemIO(p))) else None 
-    val b_dma_spi_flash = if (p.useDma && p.useSpiFlash) Some(new SpiFlashAutoIO(p, p.nAddrBit, p.nDataByte)) else None
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
     val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
@@ -71,7 +68,6 @@ class IOPltf (p: IOPltfParams) extends Module {
   val m_plic = Module(new Plic(p))
   val m_gpio = if (p.nGpio > 0) Some(Module(new Gpio(p.pGpio))) else None
   val m_ptimer = Seq.fill(p.nPTimer){Module(new Timer(p.pPTimer))}
-  val m_spi_flash = if (p.useSpiFlash) Some(Module(new SpiFlash(p.pSpiFlash))) else None
   val m_ps2_kb = if (p.usePs2Keyboard) Some(Module(new Ps2Keyboard(p.pPs2Keyboard))) else None
   val m_uart = Seq.fill(p.nUart){Module(new Uart(p.pUart))}
   val m_spi = for (ps <- p.pSpi) yield {
@@ -123,15 +119,6 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   if (p.useDma) {
     io.b_dma.get <> m_regmem.io.b_dma.get
-    if (p.useSpiFlash) io.b_dma_spi_flash.get <> m_spi_flash.get.io.b_dma.get
-  }
-
-  // ******************************
-  //           SPI FLASH
-  // ******************************
-  if (p.useSpiFlash) {
-    m_spi_flash.get.io.b_regmem.get <> m_regmem.io.b_spi_flash.get
-    m_spi_flash.get.io.b_spi <> io.b_spi_flash.get
   }
 
   // ******************************

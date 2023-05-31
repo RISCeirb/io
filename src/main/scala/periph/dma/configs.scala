@@ -1,10 +1,10 @@
 /*
- * File: configs.scala                                                         *
+ * File: configs.scala
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-24 01:44:03 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-31 08:46:09 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -33,7 +33,7 @@ object DmaConfigBase extends DmaConfig (
   nPart = 1,
 
   useRegMem = true,
-  useSpiFlash = true,
+  nSpi = 1,
   nMb4sDepth = 4,
   nBufferDepth = 8
 )

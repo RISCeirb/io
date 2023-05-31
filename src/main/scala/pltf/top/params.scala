@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-30 12:42:37 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-05-31 08:50:41 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -24,7 +24,6 @@ import herd.io.pltf.regmem._
 import herd.io.periph.gpio._
 import herd.io.periph.dma._
 import herd.io.periph.spi._
-import herd.io.periph.spi_flash._
 import herd.io.periph.uart._
 import herd.io.periph.timer._
 import herd.io.periph.ps2._
@@ -47,7 +46,6 @@ trait IOPltfParams extends RegMemParams {
   def nUart: Int
   def nUartFifoDepth: Int
   def nPTimer: Int  
-  def useSpiFlash: Boolean 
   def usePs2Keyboard: Boolean
   def nSpi: Int 
   def nSpiSlave: Array[Int]
@@ -62,14 +60,6 @@ trait IOPltfParams extends RegMemParams {
 
   def pPTimer: TimerParams = new TimerConfig (
     debug = debug
-  )
-
-  def pSpiFlash: SpiFlashParams = SpiFlashConfig (
-    debug = debug,
-    nDataByte = nDataByte,
-    useRegMem = true,
-    useDma = useDma,
-    nBufferDepth = nDataByte * 2
   )
 
   def pPs2Keyboard: Ps2Params = new Ps2Config (
@@ -128,7 +118,6 @@ case class IOPltfConfig (
   nUart: Int,
   nUartFifoDepth: Int,
   nPTimer: Int,  
-  useSpiFlash: Boolean,
   usePs2Keyboard: Boolean,
   nSpi: Int,
   nSpiSlave: Array[Int],
