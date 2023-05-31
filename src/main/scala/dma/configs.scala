@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:56:43 am
+ * Last Modified: 2023-05-31 01:09:49 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,15 +23,30 @@ import herd.common.mem.mb4s._
 
 
 object DmaConfigBase extends DmaConfig (
-  debug = true,
-  nHart = 1,
-  nAddrBit = 32,
-  nAddrBase = "00000000",
-  nDataByte = 4,
+  pMb4s = new Mb4sConfig(
+    debug = true,
+    readOnly = false,
+    nHart = 1,
+    nAddrBit = 32,
+    useAmo = false,
+    nDataByte = 4,
+    useField = true,
+    nField = 2,
+    multiField = true
+  ),
+  pPort = Array(new Mb4sConfig(
+    debug = true,
+    readOnly = false,
+    nHart = 1,
+    nAddrBit = 32,
+    useAmo = false,
+    nDataByte = 4,
+    useField = true,
+    nField = 2,
+    multiField = true
+  )),
 
-  useField = true,
-  nField = 2,
-  nPart = 1,
+  nAddrBase = "00000000",
 
   useReqReg = true,
   nSpi = 1,

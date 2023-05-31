@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:49:45 am
+ * Last Modified: 2023-05-31 10:32:26 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,7 +25,6 @@ import herd.common.mem.mb4s._
 import herd.io.periph.gpio._
 import herd.io.periph.uart._
 import herd.io.periph.timer._
-import herd.io.periph.dma._
 import herd.io.periph.spi._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
@@ -50,7 +49,6 @@ class RegMem (p: RegMemParams) extends Module {
     val b_plic = Flipped(new PlicRegMemIO(p))
     val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioRegMemIO(p.nGpio32b))) else None
     val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerRegMemIO()))) else None
-    val b_dma = if (p.useDma) Some(Flipped(new DmaRegMemIO(p))) else None
     val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardRegMemIO(p, p.nDataByte))) else None
     val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartRegMemIO(p, p.nDataByte)))) else None
     val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiRegMemIO(p, p.nDataByte)))) else None
@@ -150,16 +148,6 @@ class RegMem (p: RegMemParams) extends Module {
       io.b_ptimer.get(pt).wen(w) := false.B
     }
     io.b_ptimer.get(pt).wdata := w_wdata
-  }
-
-  // DMA
-  if (p.useDma) {
-    for (w <- 0 until 20) {
-      io.b_dma.get.wen(w) := false.B
-    }
-    io.b_dma.get.wdata := w_wdata
-    io.b_dma.get.whart := w_whart
-    if (p.useField) io.b_dma.get.wfield.get := w_wfield.get
   }
 
   // PS/2 Keyboard
@@ -371,46 +359,6 @@ class RegMem (p: RegMemParams) extends Module {
       }
     }
 
-    // DMA
-    if (p.useDma) {
-      when (isReqAddr(COMMON.DMA_STATUS.U)) {
-        w_rdata := io.b_dma.get.status        
-      } 
-      when (isReqAddr(COMMON.DMA_CONFIG.U)) {
-        w_rdata := io.b_dma.get.config        
-      } 
-      when (isReqAddr(COMMON.DMA_HART.U)) {
-        w_rdata := io.b_dma.get.hart(31, 0)        
-      } 
-      when (isReqAddr(COMMON.DMA_HARTH.U)) {
-        w_rdata := io.b_dma.get.hart(63, 32)       
-      } 
-      when (isReqAddr(COMMON.DMA_MADDR.U)) {
-        w_rdata := io.b_dma.get.maddr(31, 0)       
-      } 
-      when (isReqAddr(COMMON.DMA_MADDRH.U)) {
-        w_rdata := io.b_dma.get.maddr(63, 32)        
-      } 
-      when (isReqAddr(COMMON.DMA_SADDR.U)) {
-        w_rdata := io.b_dma.get.saddr(31, 0)        
-      } 
-      when (isReqAddr(COMMON.DMA_SADDRH.U)) {
-        w_rdata := io.b_dma.get.saddr(63, 32)        
-      } 
-      when (isReqAddr(COMMON.DMA_OFFSET.U)) {
-        w_rdata := io.b_dma.get.offset(31, 0)        
-      } 
-      when (isReqAddr(COMMON.DMA_OFFSETH.U)) {
-        w_rdata := io.b_dma.get.offset(63, 32)        
-      } 
-
-      for (d <- 0 until 8) {
-        when (isReqAddr(COMMON.DMA_DATA.U + (d * 4).U)) {
-          w_rdata := io.b_dma.get.data(((d + 1) * 32 - 1), d * 32)        
-        } 
-      }
-    }
-
     // PS/2 Keyboard
     if (p.usePs2Keyboard) {
       when (isReqAddr(COMMON.PS2_KB_STATUS.U)) {
@@ -608,28 +556,6 @@ class RegMem (p: RegMemParams) extends Module {
           when (isReqAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
             w_rdata := io.b_ptimer.get(pt).cmp
           }          
-        }
-
-        // DMA
-        if (p.useDma) {
-          when (isReqAddr(COMMON.DMA_HART.U)) {
-            w_rdata := io.b_dma.get.hart        
-          } 
-          when (isReqAddr(COMMON.DMA_MADDR.U)) {
-            w_rdata := io.b_dma.get.maddr       
-          } 
-          when (isReqAddr(COMMON.DMA_SADDR.U)) {
-            w_rdata := io.b_dma.get.saddr    
-          } 
-          when (isReqAddr(COMMON.DMA_OFFSET.U)) {
-            w_rdata := io.b_dma.get.offset    
-          } 
-
-          for (d <- 0 until 4) {
-            when (isReqAddr(COMMON.DMA_DATA.U + (d * 8).U)) {
-              w_rdata := io.b_dma.get.data(((d + 1) * 64 - 1), d * 64)        
-            } 
-          }
         }
 
         // PS/2 Keyboard
@@ -833,21 +759,6 @@ class RegMem (p: RegMemParams) extends Module {
         io.b_ptimer.get(pt).wen(4) := (isAckAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U))
         io.b_ptimer.get(pt).wen(5) := (isAckAddr(COMMON.PTIMER0_CMPH.U + (pt * COMMON.PTIMER0_NBYTE).U))
       }
-
-      // DMA
-      if (p.useDma) {
-        io.b_dma.get.wen(1) := isAckAddr(COMMON.DMA_CONFIG.U)
-        io.b_dma.get.wen(4) := isAckAddr(COMMON.DMA_MADDR.U)
-        io.b_dma.get.wen(5) := isAckAddr(COMMON.DMA_MADDRH.U)
-        io.b_dma.get.wen(6) := isAckAddr(COMMON.DMA_SADDR.U)
-        io.b_dma.get.wen(7) := isAckAddr(COMMON.DMA_SADDRH.U)
-        io.b_dma.get.wen(8) := isAckAddr(COMMON.DMA_OFFSET.U)
-        io.b_dma.get.wen(9) := isAckAddr(COMMON.DMA_OFFSETH.U)
-
-        for (d <- 0 until 8) {
-          io.b_dma.get.wen(10 + d) := isAckAddr(COMMON.DMA_DATA.U + (d * 4).U)
-        }
-      }
   
       // PS/2 Keyboard
       if (p.usePs2Keyboard) {
@@ -998,17 +909,6 @@ class RegMem (p: RegMemParams) extends Module {
           for (pt <- 0 until p.nPTimer) {
             io.b_ptimer.get(pt).wen(2) := (isAckAddr(COMMON.PTIMER0_CNT.U + (pt * COMMON.PTIMER0_NBYTE).U))
             io.b_ptimer.get(pt).wen(4) := (isAckAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U))
-          }
-
-          // DMA
-          if (p.useDma) {
-            io.b_dma.get.wen(5) := isAckAddr(COMMON.DMA_MADDR.U)
-            io.b_dma.get.wen(7) := isAckAddr(COMMON.DMA_SADDR.U)
-            io.b_dma.get.wen(9) := isAckAddr(COMMON.DMA_OFFSET.U)
-
-            for (d <- 0 until 4) {
-              io.b_dma.get.wen(10 + 1 + (d * 2)) := isAckAddr(COMMON.DMA_DATA.U + (d * 2 * 4).U)
-            }
           }
   
           // PS/2 Keyboard

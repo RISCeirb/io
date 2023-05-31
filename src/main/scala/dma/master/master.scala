@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:43:46 am
+ * Last Modified: 2023-05-31 11:47:12 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,7 +31,7 @@ class DmaMaster (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_mb4s = new Mb4sIO(p.pPort) 
+    val b_mb4s = new Mb4sIO(p.pMb4s) 
 
     val b_slave = new DmaSync(p)
   })

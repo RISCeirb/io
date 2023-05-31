@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:50:28 am
+ * Last Modified: 2023-05-31 10:33:05 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,6 @@ import herd.common.bus._
 import herd.common.field._
 import herd.common.mem.mb4s._
 import herd.io.periph.gpio._
-import herd.io.periph.dma._
 import herd.io.periph.timer._
 import herd.io.periph.uart._
 import herd.io.periph.ps2._
@@ -52,7 +51,6 @@ class IOPltf (p: IOPltfParams) extends Module {
     )
     val b_i2c = Vec(p.nI2c, new I2cIO())
 
-    val b_dma = if (p.useDma) Some(Flipped(new DmaRegMemIO(p))) else None 
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
     val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
@@ -112,13 +110,6 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_regmem <> m_regmem.io.b_ptimer.get(pt)
-  }
-
-  // ******************************
-  //             DMA
-  // ******************************
-  if (p.useDma) {
-    io.b_dma.get <> m_regmem.io.b_dma.get
   }
 
   // ******************************

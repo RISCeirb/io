@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:08:12 am
+ * Last Modified: 2023-05-31 11:47:06 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,12 +32,12 @@ class Dma (p: DmaParams) extends Module {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
-    val b_port = Flipped(new Mb4sIO(p.pPort))
+    val b_port = Flipped(new Mb4sIO(p.pPort(0)))
 
     val o_irq = Output(Bool())
 
-    val b_mmb4s = new Mb4sIO(p.pPort) 
-    val b_smb4s = new Mb4sIO(p.pPort) 
+    val b_mmb4s = new Mb4sIO(p.pMb4s) 
+    val b_smb4s = new Mb4sIO(p.pMb4s) 
   })
 
   val m_regmem = Module(new RegMem(p))

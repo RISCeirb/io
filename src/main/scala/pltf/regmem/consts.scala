@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:48:46 am
+ * Last Modified: 2023-05-31 10:31:43 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -61,30 +61,6 @@ object COMMON {
   def PTIMER0_CNTH          = "h4010414"
   def PTIMER0_CMP           = "h4010418"
   def PTIMER0_CMPH          = "h401041c"
-
-  // DMA      
-  def DMA_NBYTE             = 0x100
-  def DMA_STATUS            = "h4010600"
-  def DMA_CONFIG            = "h4010604"
-  def DMA_HART              = "h4010608"
-  def DMA_HARTH             = "h4010608"
-  def DMA_MADDR             = "h4010610"
-  def DMA_MADDRH            = "h4010614"
-  def DMA_SADDR             = "h4010618"
-  def DMA_SADDRH            = "h401061c"
-  def DMA_OFFSET            = "h4010620"
-  def DMA_OFFSETH           = "h4010624"
-  def DMA_DATA              = "h4010640"
-  def DMA_DATA0             = "h4010640"
-  def DMA_DATA0H            = "h4010644"
-  def DMA_DATA1             = "h4010648"
-  def DMA_DATA1H            = "h401064c"
-  def DMA_DATA2             = "h4010650"
-  def DMA_DATA2H            = "h4010654"
-  def DMA_DATA3             = "h4010658"
-  def DMA_DATA3H            = "h401065c"
-  def DMA_CMD0              = "h4010680"
-  def DMA_CMD1              = "h4010684"
 
   // PS/2 Keyboard     
   def PS2_KB_NBYTE          = 0x40

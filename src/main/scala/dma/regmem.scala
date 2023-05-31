@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:59:54 am
+ * Last Modified: 2023-05-31 10:25:56 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,7 +29,7 @@ class RegMem (p: DmaParams) extends Module {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
-    val b_port  = Flipped(new Mb4sIO(p.pPort))
+    val b_port  = Flipped(new Mb4sIO(p.pPort(0)))
 
     val b_dma = Flipped(new DmaRegMemIO(p))
   })
@@ -46,8 +46,8 @@ class RegMem (p: DmaParams) extends Module {
     return (w_ack.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
 
-  val m_req = Module(new Mb4sReqSReg(p.pPort, p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new Mb4sReqBus(p.pPort), UInt(p.nDataBit.W), false, false, true))
+  val m_req = Module(new Mb4sReqSReg(p.pPort(0), p.useReqReg))
+  val m_ack = Module(new GenSReg(p, new Mb4sReqBus(p.pPort(0)), UInt(p.nDataBit.W), false, false, true))
 
   val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
   val w_wfield = if (p.useField) Some(Wire(UInt(log2Ceil(p.nField).W))) else None
@@ -90,7 +90,7 @@ class RegMem (p: DmaParams) extends Module {
   // ******************************
   //              REQ
   // ******************************  
-  val w_req = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort), UInt(0.W)))
+  val w_req = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort(0)), UInt(0.W)))
 
   val w_req_wait = Wire(Bool())  
 
@@ -193,7 +193,7 @@ class RegMem (p: DmaParams) extends Module {
   // ******************************
   //             ACK
   // ******************************  
-  val w_ack = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort), UInt(p.nDataBit.W)))  
+  val w_ack = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_ack_pwait = Wire(Bool())
   val w_mb4s_wwait = Wire(Bool())
@@ -223,7 +223,7 @@ class RegMem (p: DmaParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmb4s = Module(new Mb4sDataSReg(p.pPort))
+  val m_wmb4s = Module(new Mb4sDataSReg(p.pPort(0)))
 
   // Write
   w_whart := w_ack.ctrl.get.hart

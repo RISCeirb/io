@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:43:57 am
+ * Last Modified: 2023-05-31 11:47:24 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,7 +35,7 @@ class DmaSlaveMb4sReq (p: DmaParams) extends Module {
 
     val b_master = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
 
-    val b_req = new Mb4sReqIO(p.pPort)
+    val b_req = new Mb4sReqIO(p.pMb4s)
     val b_ack = new GenRVIO(p, Bool(), UInt(0.W))    
   })
 
@@ -126,7 +126,7 @@ class DmaSlaveMb4sAck (p: DmaParams) extends Module {
 
     val b_req = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
 
-    val b_ack = new Mb4sAckIO(p.pPort) 
+    val b_ack = new Mb4sAckIO(p.pMb4s) 
 
     val b_send = new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W))
     val b_data = Flipped(new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W)))
@@ -212,7 +212,7 @@ class DmaSlaveMb4s (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_port = new Mb4sIO(p.pPort) 
+    val b_port = new Mb4sIO(p.pMb4s) 
 
     val b_master = new DmaSync(p)
   })
