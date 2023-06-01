@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:40:54 am
+ * Last Modified: 2023-06-01 07:16:58 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,8 +53,9 @@ class SpiConfigBus(p: SpiParams) extends Bundle {
 }
 
 class SpiCtrlBus extends Bundle {
-  val cmd = UInt(CMD.NBIT.W)
   val mb = Bool()
+  val mode = UInt(MODE.NBIT.W)
+  val cmd = UInt(CMD.NBIT.W)
 }
 
 // ******************************
@@ -80,23 +81,4 @@ class SpiPortIO(p: GenParams, nDataByte: Int) extends Bundle {
   val creq = Vec(nDataByte, Flipped(new GenRVIO(p, new SpiCtrlBus(), UInt(0.W))))
   val dreq = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
   val read = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
-}
-
-// ******************************
-//       COMPRESSED COMMAND
-// ******************************
-class SpiCmpBus extends Bundle {
-  val en = Bool()
-  val mode = UInt(MODE.NBIT.W)
-  val mb = Bool()
-  val addr = UInt(3.W)
-  val cmd = UInt(CMD.NBIT.W)
-  val byte = UInt(8.W)
-  val dummy = UInt(8.W)
-
-  def fromUInt(in: UInt) = {
-    en := in(0)
-    addr := in(3, 1)
-    byte := in(15, 8)
-  }
 }

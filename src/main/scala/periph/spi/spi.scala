@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-30 06:04:32 pm
+ * Last Modified: 2023-05-31 07:03:12 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -180,7 +180,7 @@ class SpiCtrl (p: SpiParams) extends Module {
     // ------------------------------
     is (s2DATA) {
       when (w_half) {
-        switch (r_config.mode) {
+        switch (r_ctrl.mode) {
           is (MODE.BASE) {
             when (r_config.big) {
               r_rdata := Cat(r_rdata(6, 0), io.b_spi.data.in(1))
@@ -206,7 +206,7 @@ class SpiCtrl (p: SpiParams) extends Module {
       }
 
       when (w_full) {
-        switch (r_config.mode) {
+        switch (r_ctrl.mode) {
           is (MODE.BASE) {  r_wdata := (r_wdata >> 1.U)}
           is (MODE.DUAL) {  r_wdata := (r_wdata >> 2.U)}
           is (MODE.QUAD) {  r_wdata := (r_wdata >> 4.U)}
@@ -278,7 +278,7 @@ class SpiCtrl (p: SpiParams) extends Module {
   io.b_spi.sclk := r_sclk
   io.b_spi.data.eno := 0.U
   io.b_spi.data.out := r_wdata
-  switch (r_config.mode) {
+  switch (r_ctrl.mode) {
     is (MODE.BASE) {  io.b_spi.data.eno := 1.U}
     is (MODE.DUAL) {  io.b_spi.data.eno := Mux(((r_ctrl.cmd === CMD.W) | (r_ctrl.cmd === CMD.RW)), 3.U,   0.U)}
     is (MODE.QUAD) {  io.b_spi.data.eno := Mux(((r_ctrl.cmd === CMD.W) | (r_ctrl.cmd === CMD.RW)), 15.U,  0.U)}
@@ -410,8 +410,9 @@ class Spi (p: SpiParams) extends Module {
     for (b <- 0 until p.nDataByte) {
       io.b_regmem.get.creq(b).ready := m_creq.io.b_in(b).ready
       m_creq.io.b_in(b).valid := io.b_regmem.get.creq(b).valid
-      m_creq.io.b_in(b).ctrl.get.cmd := io.b_regmem.get.creq(b).ctrl.get(CMD.NBIT - 1, 0)
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_regmem.get.creq(b).ctrl.get(7)
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_regmem.get.creq(b).ctrl.get(0)
+      m_creq.io.b_in(b).ctrl.get.mode := io.b_regmem.get.creq(b).ctrl.get(2, 1)
+      m_creq.io.b_in(b).ctrl.get.cmd := io.b_regmem.get.creq(b).ctrl.get(5, 3)
     }
 
     m_dreq.io.b_in <> io.b_regmem.get.dreq
@@ -431,6 +432,9 @@ class Spi (p: SpiParams) extends Module {
   m_dreq.io.b_out(0).ready := m_spi.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
   m_spi.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
   m_spi.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
+  when (m_creq.io.b_out(0).ctrl.get.mode === MODE.AUTO) {
+    m_spi.io.b_req.ctrl.get.mode := r_config.mode
+  }
   m_spi.io.b_req.data.get := m_dreq.io.b_out(0).data.get
 
   m_spi.io.b_spi <> io.b_spi
