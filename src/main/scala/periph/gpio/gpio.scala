@@ -1,10 +1,10 @@
 /*
- * File: gpio.scala
+ * File: gpio.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-03-03 03:55:56 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-06-06 04:08:48 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -29,11 +29,10 @@ class Gpio (p: GpioParams) extends Module {
   })
 
   val r_eno = RegInit(VecInit(Seq.fill(p.nGpio32b)(0.U(32.W))))
-  val r_reg = RegInit(VecInit(Seq.fill(p.nGpio32b)(0.U(32.W))))
+  val r_out = RegInit(VecInit(Seq.fill(p.nGpio32b)(0.U(32.W))))
+  val r_in = RegInit(VecInit(Seq.fill(p.nGpio32b)(0.U(32.W))))
 
   val w_reg = Wire(Vec(p.nGpio32b, UInt(32.W)))
-  val w_eno = Wire(Vec(p.nGpio32b, UInt(32.W)))
-  val w_out = Wire(Vec(p.nGpio32b, UInt(32.W)))
 
   // ******************************
   //            CONFIG
@@ -56,30 +55,25 @@ class Gpio (p: GpioParams) extends Module {
   //           REGISTER
   // ******************************
   for (g32 <- 0 until p.nGpio32b) {
-    w_reg(g32) := r_reg(g32)
-    w_eno(g32) := r_eno(g32)
-    w_out(g32) := r_reg(g32) & r_eno(g32)
+    w_reg(g32) := (r_eno(g32) & r_out(g32)) | (~r_eno(g32) & r_in(g32))
 
-    io.b_gpio(g32).eno := w_eno(g32)
-    io.b_gpio(g32).out := w_out(g32)
+    io.b_gpio(g32).eno := r_eno(g32)
+    io.b_gpio(g32).out := r_out(g32)
+    r_in(g32) := io.b_gpio(g32).in
   } 
 
   // ------------------------------
   //             READ
   // ------------------------------ 
-  io.b_regmem.reg := r_reg
+  io.b_regmem.reg := w_reg
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
   for (g32 <- 0 until p.nGpio32b) {
     when (io.b_regmem.wen(g32 * 2 + 1)) {
-      w_reg(g32) := io.b_regmem.wdata
+      r_out(g32) := io.b_regmem.wdata
     }
-  }
-
-  for (g32 <- 0 until p.nGpio32b) {
-    r_reg(g32) := (r_eno(g32) & w_reg(g32)) | (~r_eno(g32) & io.b_gpio(g32).in)
   }
 
   // ******************************

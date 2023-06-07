@@ -1,10 +1,10 @@
 /*
- * File: spi.scala
+ * File: spi.scala                                                             *
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:44:06 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-06-05 08:50:41 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -21,7 +21,6 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.mem.mb4s._
-import herd.io.periph.spi.{SpiPortIO, SpiCmpBus}
 
 /*
 class DmaSlaveSpi (p: DmaParams) extends Module {
