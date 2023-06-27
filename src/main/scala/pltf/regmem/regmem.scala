@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:32:26 am
+ * Last Modified: 2023-06-17 10:29:01 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -173,9 +173,9 @@ class RegMem (p: RegMemParams) extends Module {
       io.b_uart.get(u).wdata := w_wdata
 
       for (b <- 0 until p.nDataByte) {
-        io.b_uart.get(u).send(b).valid := false.B
-        io.b_uart.get(u).send(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_uart.get(u).rec(b).ready := false.B
+        io.b_uart.get(u).tx(b).valid := false.B
+        io.b_uart.get(u).tx(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
+        io.b_uart.get(u).rx(b).ready := false.B
       }
     }
   }
@@ -407,20 +407,20 @@ class RegMem (p: RegMemParams) extends Module {
         when (isReqAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
           switch (w_req.ctrl.get.size) {
             is (SIZE.B1.U) {
-              io.b_uart.get(u).rec(0).ready := true.B
-              w_rdata := io.b_uart.get(u).rec(0).data.get
+              io.b_uart.get(u).rx(0).ready := true.B
+              w_rdata := io.b_uart.get(u).rx(0).data.get
             }
             is (SIZE.B2.U) {
               for (b <- 0 until 2) {
-                io.b_uart.get(u).rec(b).ready := true.B
+                io.b_uart.get(u).rx(b).ready := true.B
               }
-              w_rdata := Cat(io.b_uart.get(u).rec(1).data.get, io.b_uart.get(u).rec(0).data.get)
+              w_rdata := Cat(io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
             }
             is (SIZE.B4.U) {
               for (b <- 0 until 4) {
-                io.b_uart.get(u).rec(b).ready := true.B
+                io.b_uart.get(u).rx(b).ready := true.B
               }
-              w_rdata := Cat(io.b_uart.get(u).rec(3).data.get, io.b_uart.get(u).rec(2).data.get, io.b_uart.get(u).rec(1).data.get, io.b_uart.get(u).rec(0).data.get)
+              w_rdata := Cat(io.b_uart.get(u).rx(3).data.get, io.b_uart.get(u).rx(2).data.get, io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
             }
           }
         } 
@@ -574,10 +574,10 @@ class RegMem (p: RegMemParams) extends Module {
           for (u <- 0 until p.nUart) {
             when (isReqAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
               for (b <- 0 until 8) {
-                io.b_uart.get(u).rec(b).ready := true.B
+                io.b_uart.get(u).rx(b).ready := true.B
               }
-              w_rdata := Cat( io.b_uart.get(u).rec(7).data.get, io.b_uart.get(u).rec(6).data.get, io.b_uart.get(u).rec(5).data.get, io.b_uart.get(u).rec(4).data.get,
-                              io.b_uart.get(u).rec(3).data.get, io.b_uart.get(u).rec(2).data.get, io.b_uart.get(u).rec(1).data.get, io.b_uart.get(u).rec(0).data.get)
+              w_rdata := Cat( io.b_uart.get(u).rx(7).data.get, io.b_uart.get(u).rx(6).data.get, io.b_uart.get(u).rx(5).data.get, io.b_uart.get(u).rx(4).data.get,
+                              io.b_uart.get(u).rx(3).data.get, io.b_uart.get(u).rx(2).data.get, io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
             }
           }
         }
@@ -791,16 +791,16 @@ class RegMem (p: RegMemParams) extends Module {
           when (isAckAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
             switch (w_ack.ctrl.get.size) {
               is (SIZE.B1.U) {
-                io.b_uart.get(u).send(0).valid := true.B
+                io.b_uart.get(u).tx(0).valid := true.B
               }
               is (SIZE.B2.U) {
                 for (b <- 0 until 2) {
-                  io.b_uart.get(u).send(b).valid := true.B
+                  io.b_uart.get(u).tx(b).valid := true.B
                 }
               }
               is (SIZE.B4.U) {
                 for (b <- 0 until 4) {
-                  io.b_uart.get(u).send(b).valid := true.B
+                  io.b_uart.get(u).tx(b).valid := true.B
                 }
               }
             }
@@ -925,7 +925,7 @@ class RegMem (p: RegMemParams) extends Module {
             for (u <- 0 until p.nUart) {
               when (isAckAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
                 for (b <- 0 until 8) {
-                  io.b_uart.get(u).send(b).valid := true.B
+                  io.b_uart.get(u).tx(b).valid := true.B
                 }
               }
             }

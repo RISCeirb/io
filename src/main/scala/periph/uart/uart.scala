@@ -1,10 +1,10 @@
 /*
- * File: uart.scala                                                            *
+ * File: uart.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:11:40 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-06-17 10:28:47 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -38,10 +38,10 @@ class Uart(p: UartParams) extends Module {
     val b_uart = new UartIO()
   })
 
-  val m_send = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
+  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
   val m_tx = Module(new Tx(p))
   val m_rx = Module(new Rx(p))
-  val m_rec = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
+  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
 
   val r_status = Reg(new UartStatusBus())
   val r_config = Reg(new UartConfigBus())
@@ -55,25 +55,17 @@ class Uart(p: UartParams) extends Module {
   // ******************************
   w_status := r_status
 
-  w_status.full(0) := ~m_send.io.b_in(0).ready
-  w_status.full(1) := ~m_send.io.b_in(1).ready
-  w_status.full(2) := ~m_send.io.b_in(3).ready
-  if (p.nDataByte > 4) {
-    w_status.full(3) := ~m_send.io.b_in(7).ready 
-  } else {
-    w_status.full(3) := true.B
+  for (db <- 0 until 4) {
+    if (db < p.nDataByte) {
+      w_status.full(db) := ~m_tx_fifo.io.b_in(pow(2, db).toInt - 1).ready
+      w_status.av(db) := m_rx_fifo.io.o_val(pow(2, db).toInt - 1).valid
+    } else {
+      w_status.full(db) := true.B
+      w_status.av(db) := false.B
+    }
   }
 
-  w_status.av(0) := m_rec.io.o_val(0).valid
-  w_status.av(1) := m_rec.io.o_val(1).valid
-  w_status.av(2) := m_rec.io.o_val(3).valid
-  if (p.nDataByte >= 4) {
-    w_status.av(3) := m_rec.io.o_val(7).valid
-  } else {
-    w_status.av(3) := false.B
-  }
-
-  w_idle := ~m_send.io.b_out(0).valid & m_tx.io.o_idle
+  w_idle := ~m_tx_fifo.io.b_out(0).valid & m_tx.io.o_idle
 
   // ------------------------------
   //             READ
@@ -132,12 +124,12 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   //             FIFO
   // ------------------------------
-  m_send.io.i_flush := false.B
+  m_tx_fifo.io.i_flush := false.B
 
   if (p.useRegMem) {
-    io.b_regmem.get.send <> m_send.io.b_in
+    io.b_regmem.get.tx <> m_tx_fifo.io.b_in
   } else {
-    io.b_port.get.send <> m_send.io.b_in
+    io.b_port.get.tx <> m_tx_fifo.io.b_in
   } 
 
   // ------------------------------
@@ -145,7 +137,7 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   m_tx.io.i_config := w_config
   
-  m_send.io.b_out(0) <> m_tx.io.b_in
+  m_tx_fifo.io.b_out(0) <> m_tx.io.b_in
 
   io.b_uart.tx := m_tx.io.o_tx
 
@@ -159,17 +151,17 @@ class Uart(p: UartParams) extends Module {
 
   m_rx.io.i_rx := io.b_uart.rx
 
-  m_rec.io.b_in(0) <> m_rx.io.b_out
+  m_rx_fifo.io.b_in(0) <> m_rx.io.b_out
 
   // ------------------------------
   //             FIFO
   // ------------------------------
-  m_rec.io.i_flush := false.B
+  m_rx_fifo.io.i_flush := false.B
 
   if (p.useRegMem) {
-    m_rec.io.b_out <> io.b_regmem.get.rec
+    m_rx_fifo.io.b_out <> io.b_regmem.get.rx
   } else {
-    m_rec.io.b_out <> io.b_port.get.rec
+    m_rx_fifo.io.b_out <> io.b_port.get.rx
   }
 
   // ******************************
@@ -179,12 +171,12 @@ class Uart(p: UartParams) extends Module {
 
   io.o_irq_rx := false.B
   switch (w_config.irq) {
-    is (IRQ.B1)   { io.o_irq_rx := m_rec.io.o_val(0).valid}
-    is (IRQ.B2)   { io.o_irq_rx := m_rec.io.o_val(1).valid}
-    is (IRQ.B4)   { io.o_irq_rx := m_rec.io.o_val(3).valid}
+    is (IRQ.B1)   { io.o_irq_rx := m_rx_fifo.io.o_val(0).valid}
+    is (IRQ.B2)   { io.o_irq_rx := m_rx_fifo.io.o_val(1).valid}
+    is (IRQ.B4)   { io.o_irq_rx := m_rx_fifo.io.o_val(3).valid}
     is (IRQ.B8)   {
       if (p.nDataByte >= 8) {
-                    io.o_irq_rx := m_rec.io.o_val(7).valid
+                    io.o_irq_rx := m_rx_fifo.io.o_val(7).valid
       }      
     }
   }

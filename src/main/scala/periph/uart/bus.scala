@@ -1,10 +1,10 @@
 /*
- * File: bus.scala                                                             *
+ * File: bus.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:11:19 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-06-17 10:27:49 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -52,8 +52,8 @@ class UartConfigBus extends Bundle {
 //              PORT
 // ******************************
 class UartPortIO(p: GenParams, nDataByte: Int) extends Bundle {  
-  val send = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  val rec = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
+  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
+  val rx = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
 }
 
 // ******************************
@@ -67,6 +67,6 @@ class UartRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
   val config = Output(UInt(32.W))
   val cycle = Output(UInt(32.W))
 
-  val send = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  val rec = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
+  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
+  val rx = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
 }
