@@ -1,0 +1,325 @@
+/*
+ * File: tx.scala                                                              *
+ * Created Date: 2023-06-16 03:22:10 pm
+ * Author: Mathieu Escouteloup
+ * -----
+ * Last Modified: 2023-06-28 07:00:48 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
+ * -----
+ * License: See LICENSE.md
+ * Copyright (c) 2023 HerdWare
+ * -----
+ * Description: 
+ */
+
+
+package herd.io.periph.eth
+
+import chisel3._
+import chisel3.util._
+
+import herd.common.gen._
+import herd.common.tools.{Counter}
+
+
+class EthMacTxCtrl (p: EthMacParams) extends Module {
+  import herd.io.periph.eth.EthMacTxFSM._
+  
+  val io = IO(new Bundle {
+    val i_config = Input(new EthMacTxCtrlConfigBus())
+
+    val b_port = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
+
+    val b_frame = new GenRVIO(p, UInt(0.W), UInt(8.W))
+  })  
+
+  val m_fcs = Module(new EthCrc32(8))
+  val m_bcnt = Module(new Counter(16))
+
+  val r_fsm = RegInit(s0IDLE)
+  val r_pad = Reg(UInt(6.W))
+  val r_config = Reg(new EthMacTxCtrlConfigBus())
+
+  val w_fcs = Wire(Vec(4, UInt(8.W)))
+
+  // ******************************
+  //              FSM
+  // ******************************
+  // ------------------------------
+  //            DEFAULT
+  // ------------------------------
+  r_fsm := s0IDLE
+
+  m_bcnt.io.i_limit := 0.U
+  m_bcnt.io.i_init := true.B
+  m_bcnt.io.i_en := false.B
+
+  io.b_port.ready := false.B
+  m_fcs.io.i_bits := DontCare
+  
+  io.b_frame.valid := (r_fsm =/= s0IDLE) & (r_fsm =/= s9IPG)
+  io.b_frame.data.get := DontCare
+
+  switch(r_fsm) {
+    // ------------------------------
+    //             INIT
+    // ------------------------------
+    is (s0IDLE) {
+      when (io.i_config.start & io.b_port.valid) {
+        r_fsm := s1PRE
+        r_config := io.i_config
+        for (m <- 0 until 6) {
+          r_config.dst(m) := io.i_config.dst(6 - 1 - m)
+          r_config.src(m) := io.i_config.src(6 - 1 - m)
+        }
+        for (t <- 0 until 2) {
+          r_config.dtype(t) := io.i_config.dtype(2 - 1 - t)
+        }
+        r_pad := Mux((io.i_config.dlen >= 46.U), 0.U, (46.U - io.i_config.dlen))        
+      }
+    }
+
+    // ------------------------------
+    //           PREAMBLE
+    // ------------------------------
+    is (s1PRE) {
+      r_fsm := s1PRE
+
+      m_bcnt.io.i_limit := 7.U
+      m_bcnt.io.i_init := false.B
+      io.b_frame.data.get := "h55".U
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B    
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s2SFD
+        }
+      }      
+    }
+
+    // ------------------------------
+    //           PREAMBLE
+    // ------------------------------
+    is (s2SFD) {
+      r_fsm := s2SFD
+
+      io.b_frame.data.get := "hd5".U
+
+      when (io.b_frame.ready) {
+        r_fsm := s3DST
+      }      
+    }
+
+    // ------------------------------
+    //        MAC DESTINATION
+    // ------------------------------
+    is (s3DST) {
+      r_fsm := s3DST
+
+      m_bcnt.io.i_limit := 6.U
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := r_config.dst(m_bcnt.io.o_val)
+      io.b_frame.data.get := r_config.dst(m_bcnt.io.o_val)
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s4SRC
+        }
+      }      
+    }
+
+    // ------------------------------
+    //           MAC SOURCE
+    // ------------------------------
+    is (s4SRC) {
+      r_fsm := s4SRC
+
+      m_bcnt.io.i_limit := 6.U
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := r_config.src(m_bcnt.io.o_val)
+      io.b_frame.data.get := r_config.src(m_bcnt.io.o_val)
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s5TYPE
+        }      
+      }
+    }
+
+    // ------------------------------
+    //         TYPE / LENGTH
+    // ------------------------------
+    is (s5TYPE) {
+      r_fsm := s5TYPE
+
+      m_bcnt.io.i_limit := 2.U
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := r_config.dtype(m_bcnt.io.o_val)
+      io.b_frame.data.get := r_config.dtype(m_bcnt.io.o_val)
+
+      when (io.b_frame.ready) {      
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s6DATA
+        }       
+      }
+    }
+
+    // ------------------------------
+    //             DATA
+    // ------------------------------
+    is (s6DATA) {
+      r_fsm := s6DATA
+
+      m_bcnt.io.i_limit := r_config.dlen
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := io.b_port.data.get
+      io.b_frame.data.get := io.b_port.data.get
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B 
+        io.b_port.ready := true.B
+
+        when (m_bcnt.io.o_flag) {
+          when (r_pad === 0.U) {
+            r_fsm := s8FCS
+          }.otherwise {
+            r_fsm := s7PAD
+          }          
+        }        
+      }
+    }
+
+    // ------------------------------
+    //            PADDING
+    // ------------------------------
+    is (s7PAD) {
+      r_fsm := s7PAD
+
+      m_bcnt.io.i_limit := r_pad
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := r_config.dpad
+      io.b_frame.data.get := r_config.dpad
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s8FCS
+        }     
+      }
+    }
+
+    // ------------------------------
+    //             FCS
+    // ------------------------------
+    is (s8FCS) {
+      r_fsm := s8FCS
+
+      m_bcnt.io.i_limit := 4.U
+      m_bcnt.io.i_init := false.B    
+      io.b_frame.data.get := w_fcs(m_bcnt.io.o_val)
+
+      when (io.b_frame.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s9IPG
+        }      
+      }
+    }
+
+    // ------------------------------
+    //     INTERPACKET GAP (IPG)
+    // ------------------------------
+    is (s9IPG) {
+      r_fsm := s9IPG
+
+      m_bcnt.io.i_limit := r_config.ipg
+      m_bcnt.io.i_init := false.B   
+
+      when (io.b_frame.ready) {      
+        m_bcnt.io.i_en := true.B  
+
+        when (m_bcnt.io.o_flag) {
+          r_fsm := s0IDLE        
+        }        
+      }
+    }
+  }
+
+  // ******************************
+  //              FCS
+  // ******************************
+  m_fcs.io.i_init := r_config.fcsinit
+  m_fcs.io.i_poly := r_config.fcspoly
+
+  m_fcs.io.i_en := (r_fsm =/= s8FCS) & io.b_frame.ready
+  m_fcs.io.i_first := (m_bcnt.io.o_val === 0.U) & (r_fsm === s3DST)  
+
+  for (f <- 0 until 4) {
+    w_fcs(f) := m_fcs.io.o_crc((f + 1) * 8 - 1, f * 8)
+  }  
+}
+
+class EthMacTxIntf (p: EthMacParams) extends Module {  
+  val io = IO(new Bundle {
+    val b_frame = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
+
+    val clk_tx = Input(Clock())
+    val rst_tx = Input(Bool())
+    val b_tx = new EthMiiTxIO()
+  })  
+
+  val m_afifo = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), 8, 2))
+  val m_dcnt = Module(new Counter(3))
+
+  // ******************************
+  //        ASYNC FIFO / MII
+  // ******************************
+  val r_mii_valid = RegInit(false.B)
+  val r_mii_data = Reg(UInt(8.W))
+
+  m_afifo.io.clk_in := clock
+  m_afifo.io.rst_in := reset.asBool
+
+  m_afifo.io.clk_out := io.clk_tx
+  m_afifo.io.rst_out := io.rst_tx
+
+  // ------------------------------
+  //             INPUT
+  // ------------------------------
+  m_afifo.io.b_in <> io.b_frame
+  
+  // ------------------------------
+  //            OUTPUT
+  // ------------------------------
+  m_dcnt.io.i_limit := 2.U
+  m_dcnt.io.i_init := ~r_mii_valid
+  m_dcnt.io.i_en := r_mii_valid
+
+  when (~r_mii_valid | m_dcnt.io.o_flag) {
+    r_mii_valid := m_afifo.io.b_out.valid
+    r_mii_data := m_afifo.io.b_out.data.get
+  }.otherwise {
+    r_mii_data := (r_mii_data >> 4.U)
+  }
+
+  m_afifo.io.b_out.ready := ~r_mii_valid | m_dcnt.io.o_flag
+  io.b_tx.en := r_mii_valid
+  io.b_tx.data := r_mii_data
+}
+
+object EthMacTxCtrl extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxCtrl(EthMacConfigBase), args)
+}
+
+object EthMacTxIntf extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxIntf(EthMacConfigBase), args)
+}

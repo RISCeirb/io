@@ -1,10 +1,10 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-27 02:24:30 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-06-28 06:37:07 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                *
@@ -39,7 +39,7 @@ class EthMacMdioPortIO (p: GenParams) extends Bundle {
 // ******************************
 //              TX
 // ******************************
-class EthMacTxConfigBus extends Bundle {
+class EthMacTxCtrlConfigBus extends Bundle {
   val start = Bool()
   val raw = Bool()
   val src = Vec(6, UInt(8.W))
@@ -57,5 +57,12 @@ class EthMacTxPortIO extends Bundle {
   val valid = Input(Bool())
   val data = Input(UInt(8.W))
 }*/
+
+// ******************************
+//              MAC
+// ******************************
+class EthMacConfigBus extends Bundle {
+  val tx = new EthMacTxCtrlConfigBus()
+}
 
 
