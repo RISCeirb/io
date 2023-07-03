@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-06-28 07:00:48 pm                                       *
+ * Last Modified: 2023-07-03 02:27:13 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -17,6 +17,7 @@ package herd.io.periph.eth
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 import herd.common.gen._
 import herd.common.tools.{Counter}
@@ -30,7 +31,9 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
     val b_port = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
 
-    val b_frame = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val o_idle = Output(Bool())
+
+    val b_frame = new GenRVIO(p, Bool(), UInt(8.W))
   })  
 
   val m_fcs = Module(new EthCrc32(8))
@@ -56,8 +59,11 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
   io.b_port.ready := false.B
   m_fcs.io.i_bits := DontCare
+
+  io.o_idle := (r_fsm === s0IDLE)
   
-  io.b_frame.valid := (r_fsm =/= s0IDLE) & (r_fsm =/= s9IPG)
+  io.b_frame.valid := (r_fsm =/= s0IDLE)
+  io.b_frame.ctrl.get := false.B
   io.b_frame.data.get := DontCare
 
   switch(r_fsm) {
@@ -65,17 +71,22 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     //             INIT
     // ------------------------------
     is (s0IDLE) {
-      when (io.i_config.start & io.b_port.valid) {
-        r_fsm := s1PRE
-        r_config := io.i_config
-        for (m <- 0 until 6) {
-          r_config.dst(m) := io.i_config.dst(6 - 1 - m)
-          r_config.src(m) := io.i_config.src(6 - 1 - m)
+      when (io.i_config.en & io.b_port.valid) {
+        when (io.i_config.raw) { 
+          r_fsm := s1PRE
+          r_config := io.i_config
+          for (m <- 0 until 6) {
+            r_config.dst(m) := io.i_config.dst(6 - 1 - m)
+            r_config.src(m) := io.i_config.src(6 - 1 - m)
+          }
+          for (t <- 0 until 2) {
+            r_config.dtype(t) := io.i_config.dtype(2 - 1 - t)
+          }
+          r_pad := Mux((io.i_config.dlen >= 46.U), 0.U, (46.U - io.i_config.dlen))     
+        }.otherwise {   
+          r_fsm := s10RAW
+          r_config := io.i_config       
         }
-        for (t <- 0 until 2) {
-          r_config.dtype(t) := io.i_config.dtype(2 - 1 - t)
-        }
-        r_pad := Mux((io.i_config.dlen >= 46.U), 0.U, (46.U - io.i_config.dlen))        
       }
     }
 
@@ -87,6 +98,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 7.U
       m_bcnt.io.i_init := false.B
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := "h55".U
 
       when (io.b_frame.ready) {
@@ -104,6 +116,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     is (s2SFD) {
       r_fsm := s2SFD
 
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := "hd5".U
 
       when (io.b_frame.ready) {
@@ -120,6 +133,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
       m_fcs.io.i_bits := r_config.dst(m_bcnt.io.o_val)
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := r_config.dst(m_bcnt.io.o_val)
 
       when (io.b_frame.ready) {
@@ -140,6 +154,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
       m_fcs.io.i_bits := r_config.src(m_bcnt.io.o_val)
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := r_config.src(m_bcnt.io.o_val)
 
       when (io.b_frame.ready) {
@@ -160,6 +175,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       m_bcnt.io.i_limit := 2.U
       m_bcnt.io.i_init := false.B
       m_fcs.io.i_bits := r_config.dtype(m_bcnt.io.o_val)
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := r_config.dtype(m_bcnt.io.o_val)
 
       when (io.b_frame.ready) {      
@@ -180,6 +196,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       m_bcnt.io.i_limit := r_config.dlen
       m_bcnt.io.i_init := false.B
       m_fcs.io.i_bits := io.b_port.data.get
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := io.b_port.data.get
 
       when (io.b_frame.ready) {
@@ -205,6 +222,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       m_bcnt.io.i_limit := r_pad
       m_bcnt.io.i_init := false.B
       m_fcs.io.i_bits := r_config.dpad
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := r_config.dpad
 
       when (io.b_frame.ready) {
@@ -224,6 +242,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 4.U
       m_bcnt.io.i_init := false.B    
+      io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := w_fcs(m_bcnt.io.o_val)
 
       when (io.b_frame.ready) {
@@ -236,6 +255,22 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     }
 
     // ------------------------------
+    //              RAW
+    // ------------------------------
+    is (s10RAW) {
+      r_fsm := s10RAW
+
+      io.b_frame.ctrl.get := true.B
+      io.b_frame.data.get := io.b_port.data.get
+
+      when (io.b_frame.ready) {
+        when (~io.b_port.valid) {
+          r_fsm := s9IPG
+        }
+      }
+    }
+
+    // ------------------------------
     //     INTERPACKET GAP (IPG)
     // ------------------------------
     is (s9IPG) {
@@ -243,6 +278,9 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := r_config.ipg
       m_bcnt.io.i_init := false.B   
+
+      io.b_frame.ctrl.get := false.B
+      io.b_frame.data.get := 0.U
 
       when (io.b_frame.ready) {      
         m_bcnt.io.i_en := true.B  
@@ -257,8 +295,8 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
   // ******************************
   //              FCS
   // ******************************
-  m_fcs.io.i_init := r_config.fcsinit
-  m_fcs.io.i_poly := r_config.fcspoly
+  m_fcs.io.i_init := r_config.fcs_init
+  m_fcs.io.i_poly := r_config.fcs_poly
 
   m_fcs.io.i_en := (r_fsm =/= s8FCS) & io.b_frame.ready
   m_fcs.io.i_first := (m_bcnt.io.o_val === 0.U) & (r_fsm === s3DST)  
@@ -270,14 +308,14 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
 class EthMacTxIntf (p: EthMacParams) extends Module {  
   val io = IO(new Bundle {
-    val b_frame = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
+    val b_frame = Flipped(new GenRVIO(p, Bool(), UInt(8.W)))
 
     val clk_tx = Input(Clock())
     val rst_tx = Input(Bool())
     val b_tx = new EthMiiTxIO()
   })  
 
-  val m_afifo = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), 8, 2))
+  val m_afifo = Module(new GenAFifo(p, Bool(), UInt(8.W), 8, 2))
   val m_dcnt = Module(new Counter(3))
 
   // ******************************
@@ -305,7 +343,7 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   m_dcnt.io.i_en := r_mii_valid
 
   when (~r_mii_valid | m_dcnt.io.o_flag) {
-    r_mii_valid := m_afifo.io.b_out.valid
+    r_mii_valid := m_afifo.io.b_out.valid & m_afifo.io.b_out.ctrl.get
     r_mii_data := m_afifo.io.b_out.data.get
   }.otherwise {
     r_mii_data := (r_mii_data >> 4.U)
@@ -316,10 +354,53 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   io.b_tx.data := r_mii_data
 }
 
+class EthMacTx (p: EthMacParams) extends Module {
+  val io = IO(new Bundle {
+    val i_config = Input(new EthMacTxConfigBus())
+    val o_status = Output(new EthMacTxStatusBus())
+
+    val b_port = Vec(p.nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
+
+    val clk_tx = Input(Clock())
+    val rst_tx = Input(Bool())
+    val b_tx = new EthMiiTxIO()
+  })  
+
+  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxBufferDepth, p.nDataByte, 1))
+  val m_ctrl = Module(new EthMacTxCtrl(p))
+  val m_intf = Module(new EthMacTxIntf(p))
+
+  m_buf.io.i_flush := false.B
+
+  m_buf.io.b_in <> io.b_port
+  
+  m_ctrl.io.i_config := io.i_config.ctrl
+  m_ctrl.io.b_port <> m_buf.io.b_out(0)
+
+  m_intf.io.b_frame <> m_ctrl.io.b_frame
+  m_intf.io.clk_tx := io.clk_tx
+  m_intf.io.rst_tx := io.rst_tx
+  m_intf.io.b_tx <> io.b_tx
+
+  io.o_status.idle := m_ctrl.io.o_idle
+  for (db <- 0 until 4) {
+    if ((pow(2, db).toInt) <= p.nDataByte) {
+      io.o_status.full(db) := ~m_buf.io.b_in(pow(2, db).toInt - 1).ready
+    } else {
+      io.o_status.full(db) := true.B
+    }
+  }
+}
+
+
 object EthMacTxCtrl extends App {
   (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxCtrl(EthMacConfigBase), args)
 }
 
 object EthMacTxIntf extends App {
   (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxIntf(EthMacConfigBase), args)
+}
+
+object EthMacTx extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTx(EthMacConfigBase), args)
 }

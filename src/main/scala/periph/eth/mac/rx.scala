@@ -1,0 +1,359 @@
+/*
+ * File: rx.scala                                                              *
+ * Created Date: 2023-06-29 09:18:42 am                                        *
+ * Author: Mathieu Escouteloup                                                 *
+ * -----                                                                       *
+ * Last Modified: 2023-07-03 02:27:05 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
+ * -----                                                                       *
+ * License: See LICENSE.md                                                     *
+ * Copyright (c) 2023 HerdWare                                                 *
+ * -----                                                                       *
+ * Description:                                                                *
+ */
+
+
+package herd.io.periph.eth
+
+import chisel3._
+import chisel3.util._
+import scala.math._
+
+import herd.common.gen._
+import herd.common.tools.{Counter}
+
+
+class EthMacRxIntf (p: EthMacParams) extends Module {  
+  val io = IO(new Bundle {
+    val i_config = Input(new EthMacRxIntfConfigBus())
+
+    val clk_rx = Input(Clock())
+    val rst_rx = Input(Bool())
+    val b_rx = new EthMiiRxIO()
+
+    val b_frame = new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W))
+  })  
+
+  val m_dcnt = Module(new Counter(3))
+  val m_ecnt = Module(new Counter(8))
+  val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
+
+  val r_ipg = RegInit(true.B)
+
+  val w_ipg = Wire(Bool())
+
+  // ******************************
+  //        ASYNC FIFO / MII
+  // ******************************
+  val r_mii_valid = Reg(UInt(8.W))
+  val r_mii_err = Reg(Bool())
+  val r_mii_data = Reg(UInt(8.W))
+
+  m_afifo.io.clk_in := io.clk_rx
+  m_afifo.io.rst_in := io.rst_rx
+
+  m_afifo.io.clk_out := clock
+  m_afifo.io.rst_out := reset.asBool
+
+  // ------------------------------
+  //             INPUT
+  // ------------------------------
+  m_dcnt.io.i_limit := 2.U
+  m_dcnt.io.i_init := false.B
+  m_dcnt.io.i_en := io.i_config.en & io.b_rx.dv
+
+  m_ecnt.io.i_limit := io.i_config.ipg
+  m_ecnt.io.i_init := r_ipg | io.b_rx.dv
+  m_ecnt.io.i_en := ~io.b_rx.dv
+
+  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.dv
+
+  r_mii_valid := m_dcnt.io.o_flag & io.b_rx.dv
+  r_mii_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_mii_err | io.b_rx.err))
+  r_mii_data := Cat(io.b_rx.data, r_mii_data(7, 4))
+
+  r_ipg := (r_ipg & ~io.b_rx.dv) | w_ipg
+
+  m_afifo.io.b_in.valid := r_mii_valid | w_ipg
+  m_afifo.io.b_in.ctrl.get.err := r_mii_err
+  m_afifo.io.b_in.ctrl.get.end := w_ipg
+  m_afifo.io.b_in.data.get := r_mii_data
+
+  // ------------------------------
+  //            OUTPUT
+  // ------------------------------
+  io.b_frame <> m_afifo.io.b_out
+}
+
+
+class EthMacRxCtrl (p: EthMacParams) extends Module {
+  import herd.io.periph.eth.EthMacRxFSM._
+  
+  val io = IO(new Bundle {
+    val i_config = Input(new EthMacRxCtrlConfigBus())
+
+    val b_frame = Flipped(new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W)))
+
+    val o_idle = Output(Bool())
+    val o_end = Output(Bool())
+    val o_cut = Output(Bool())
+    val o_err = Output(Bool())
+
+    val b_port = new GenRVIO(p, UInt(0.W), UInt(8.W))
+  })  
+
+  val m_fcs = Module(new EthCrc32(8))
+  val m_bcnt = Module(new Counter(16))
+
+  val r_fsm = RegInit(s0IDLE)
+  val r_config = Reg(new EthMacRxCtrlConfigBus())
+  val r_end = RegInit(false.B)
+  val r_cut = RegInit(false.B)
+  val r_err = RegInit(false.B)
+  val r_broad = Reg(Bool())
+
+  val w_fcs = Wire(UInt(32.W))
+
+  // ******************************
+  //              FSM
+  // ******************************
+  // ------------------------------
+  //            DEFAULT
+  // ------------------------------
+  r_fsm := s0IDLE
+
+  m_bcnt.io.i_limit := 0.U
+  m_bcnt.io.i_init := true.B
+  m_bcnt.io.i_en := false.B
+
+  io.o_idle := (r_fsm === s0IDLE)
+  io.o_end := r_end
+  io.o_cut := r_cut
+  io.o_err := r_err
+  io.b_port := DontCare
+  io.b_port.valid := false.B
+  m_fcs.io.i_bits := DontCare
+  
+  io.b_frame.ready := io.b_port.ready & (r_fsm =/= s0IDLE)  
+
+  switch (r_fsm) {
+    // ------------------------------
+    //             INIT
+    // ------------------------------
+    is (s0IDLE) {
+      when (io.i_config.en & io.b_frame.valid) {
+        r_end := false.B
+        r_cut := false.B
+        r_err := false.B
+        when (~io.i_config.raw) { 
+          r_fsm := s1PRE
+          r_config := io.i_config
+          for (m <- 0 until 6) {
+            r_config.src(m) := io.i_config.src(6 - 1 - m)
+          }
+        }.otherwise {   
+          r_fsm := s5RAW
+          r_config := io.i_config       
+        }
+      }
+    }
+
+    // ------------------------------
+    //           PREAMBLE
+    // ------------------------------
+    is (s1PRE) {
+      r_fsm := s1PRE
+
+      when (io.b_frame.valid & io.b_port.ready) {
+        r_fsm := s4IPG
+        r_cut := true.B
+        r_err := true.B
+        switch (io.b_frame.data.get) {
+          is ("h55".U) {
+            r_fsm := s1PRE
+            r_cut := false.B
+            r_err := false.B
+          }
+          is ("hd5".U) {
+            r_fsm := s2DST
+            r_cut := false.B
+            r_err := false.B
+          }
+        }
+      }    
+    }
+
+    // ------------------------------
+    //        MAC DESTINATION
+    // ------------------------------
+    is (s2DST) {
+      r_fsm := s2DST
+
+      m_bcnt.io.i_limit := 6.U
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := io.b_frame.data.get
+      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
+      io.b_port.data.get := io.b_frame.data.get      
+
+      when (io.b_frame.valid & io.b_port.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (io.b_frame.ctrl.get.end) {
+          r_fsm := s4IPG
+          r_cut := true.B
+          r_err := true.B
+        }.elsewhen (m_bcnt.io.o_val === 0.U) {
+          r_broad := (io.b_frame.data.get === "hff".U)
+
+          when ((io.b_frame.data.get =/= "hff".U) & (io.b_frame.data.get =/= r_config.src(0))) {
+            r_fsm := s4IPG
+            r_cut := true.B
+            r_err := true.B
+          }
+        }.otherwise {
+          when (r_broad & (io.b_frame.data.get =/= "hff".U)) {
+            r_fsm := s4IPG
+            r_cut := true.B
+            r_err := true.B
+          }.elsewhen(~r_broad & (io.b_frame.data.get =/= r_config.src(m_bcnt.io.o_val))) {
+            r_fsm := s4IPG
+            r_cut := true.B
+            r_err := true.B
+          }.elsewhen(m_bcnt.io.o_flag) {
+            r_fsm := s3BYTE
+          }
+        }
+      }      
+    }
+
+    // ------------------------------
+    //         BYTE RECEPTION
+    // ------------------------------
+    is (s3BYTE) {
+      r_fsm := s3BYTE
+
+      m_bcnt.io.i_limit := 6.U
+      m_bcnt.io.i_init := false.B
+      m_fcs.io.i_bits := io.b_frame.data.get
+      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
+      io.b_port.data.get := io.b_frame.data.get   
+
+      when (io.b_frame.valid & io.b_port.ready) {
+        m_bcnt.io.i_en := true.B  
+
+        when (io.b_frame.ctrl.get.end) {
+          r_fsm := s0IDLE
+          r_end := true.B
+          r_err := (w_fcs =/= r_config.fcs_cmp)
+        }.elsewhen (m_bcnt.io.o_flag) {
+          r_fsm := s3BYTE
+        } 
+      }
+    }
+
+    // ------------------------------
+    //     INTERPACKET GAP (IPG)
+    // ------------------------------
+    is (s4IPG) {
+      r_fsm := s4IPG
+
+      when (io.b_frame.valid & io.b_frame.ctrl.get.end) {
+        r_fsm := s0IDLE
+      }
+    }
+
+    // ------------------------------
+    //              RAW
+    // ------------------------------
+    is (s5RAW) {
+      r_fsm := s5RAW
+
+      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
+      io.b_port.data.get := io.b_frame.data.get
+
+      when (io.b_frame.valid & io.b_frame.ctrl.get.end) {
+        r_fsm := s0IDLE
+      }      
+    }
+  }
+
+  // ******************************
+  //              FCS
+  // ******************************
+  m_fcs.io.i_init := r_config.fcs_init
+  m_fcs.io.i_poly := r_config.fcs_poly
+
+  m_fcs.io.i_en := io.b_frame.valid & ~io.b_frame.ctrl.get.end & io.b_port.ready
+  m_fcs.io.i_first := (m_bcnt.io.o_val === 0.U) & (r_fsm === s2DST)  
+
+  w_fcs := m_fcs.io.o_crc
+}
+
+class EthMacRx (p: EthMacParams) extends Module {
+  val io = IO(new Bundle {
+    val i_config = Input(new EthMacRxConfigBus())
+    val o_status = Output(new EthMacRxStatusBus())
+
+    val clk_rx = Input(Clock())
+    val rst_rx = Input(Bool())
+    val b_rx = new EthMiiRxIO()
+
+    val b_port = Vec(p.nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+  })  
+
+  val m_config = Module(new GenAFifo(p, new EthMacRxIntfConfigBus(), UInt(0.W), 4, 2))
+  val m_intf = Module(new EthMacRxIntf(p))
+  val m_ctrl = Module(new EthMacRxCtrl(p))
+  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxBufferDepth, 1, p.nDataByte))
+
+  val r_config = Reg(new EthMacRxIntfConfigBus())
+
+  m_config.io.clk_in := io.clock
+  m_config.io.rst_in := io.reset.asBool
+  m_config.io.b_in.valid := true.B 
+  m_config.io.b_in.ctrl.get := io.i_config.intf
+   
+  m_config.io.clk_out := clk_rx
+  m_config.io.rst_out := rst_rx.asBool
+  m_config.io.b_out.ready := true.B
+  when (m_config.io.b_out.valid) {
+    r_config := m_config.io.b_out.ctrl.get
+  }
+
+  m_intf.io.i_config := r_config
+  m_intf.io.clk_rx := io.clk_rx
+  m_intf.io.rst_rx := io.rst_rx
+  m_intf.io.b_rx <> io.b_rx
+
+  m_ctrl.io.i_config := io.i_config.ctrl
+  m_ctrl.io.b_frame <> m_intf.io.b_frame
+
+  m_buf.io.i_flush := m_ctrl.io.o_err
+  m_buf.io.b_in(0) <> m_ctrl.io.b_port
+
+  io.b_port <> m_buf.io.b_out
+  
+  io.o_status.idle := m_ctrl.io.o_idle
+  io.o_status.end := m_ctrl.io.o_end
+  io.o_status.cut := m_ctrl.io.o_cut
+  io.o_status.err := m_ctrl.io.o_err
+  for (db <- 0 until 4) {
+    if ((pow(2, db).toInt) <= p.nDataByte) {
+      io.o_status.av(db) := m_buf.io.o_val(pow(2, db).toInt - 1).valid
+    } else {
+      io.o_status.av(db) := false.B
+    }
+  }
+}
+
+object EthMacRxIntf extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRxIntf(EthMacConfigBase), args)
+}
+
+object EthMacRxCtrl extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRxCtrl(EthMacConfigBase), args)
+}
+
+object EthMacRx extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRx(EthMacConfigBase), args)
+}

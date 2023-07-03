@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-28 06:23:07 pm                                       *
+ * Last Modified: 2023-07-03 09:59:41 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,10 @@ object MDIO {
   def READ  = "b01".U(2.W)
   def WRITE = "b10".U(2.W)
   def TURN  = "b00".U(2.W)
+}
+
+object EthMacRxFSM extends ChiselEnum {
+  val s0IDLE, s1PRE, s2DST, s3BYTE, s4IPG, s5RAW = Value
 }
 
 object EthMacTxFSM extends ChiselEnum {

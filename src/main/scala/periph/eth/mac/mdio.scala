@@ -1,10 +1,10 @@
 /*
- * File: mdio.scala
+ * File: mdio.scala                                                            *
  * Created Date: 2023-06-18 10:27:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-06-27 02:26:25 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-03 01:36:33 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -17,17 +17,20 @@ package herd.io.periph.eth
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 import herd.common.bus._
 import herd.common.gen._
 import herd.common.tools.{Counter}
 
 
-class EthMacMdio (p: EthMacParams) extends Module {
+class EthMacMdioCtrl (p: EthMacParams) extends Module {
   import herd.io.periph.eth.EthMacMdioFSM._ 
 
   val io = IO(new Bundle {
     val b_port = new EthMacMdioPortIO(p)
+    
+    val o_idle = Output(Bool())
     
     val b_mdio = new BiDirectIO(Bool())
   })  
@@ -224,8 +227,78 @@ class EthMacMdio (p: EthMacParams) extends Module {
   io.b_mdio.eno := r_eno
   io.b_mdio.out := r_data(0)
 
+  io.o_idle := (r_fsm === s1IDLE)
+
   io.b_port.read.valid := (r_fsm === s8SEND)
   io.b_port.read.data.get := r_data
+}
+
+class EthMacMdio (p: EthMacParams) extends Module {
+  val io = IO(new Bundle {
+    val o_status = Output(new EthMacMdioStatusBus())
+
+    val b_port = new EthMacMdioPortIO(p)
+
+    val clk_mdio = Input(Clock())
+    val rst_mdio = Input(Bool())    
+    val b_mdio = new BiDirectIO(Bool())
+  })  
+
+  val m_cmd = Module(new GenAFifo(p, new EthMacMdioCmdBus(), UInt(16.W), 4, 2))
+  val m_ctrl = withClockAndReset(io.clk_mdio, io.rst_mdio) { Module(new EthMacMdioCtrl(p))}
+  val m_read = Module(new GenAFifo(p, UInt(0.W), UInt(16.W), 4, 2))
+  val m_status = Module(new GenAFifo(p, new Bundle {
+    val idle = Bool()
+  }, UInt(0.W), 4, 2))
+
+  val r_status = Reg(new Bundle {
+    val idle = Bool()
+  })
+
+  // ******************************
+  //             MDIO
+  // ******************************
+  m_cmd.io.clk_in := clock
+  m_cmd.io.rst_in := reset.asBool
+  m_cmd.io.b_in <> io.b_port.cmd
+
+  m_cmd.io.clk_out := io.clk_mdio
+  m_cmd.io.rst_out := io.rst_mdio
+  m_ctrl.io.b_port.cmd <> m_cmd.io.b_out
+
+  m_ctrl.io.b_mdio <> io.b_mdio
+
+  m_read.io.clk_in := io.clk_mdio
+  m_read.io.rst_in := io.rst_mdio.asBool
+  m_read.io.b_in <> m_ctrl.io.b_port.read
+
+  m_read.io.clk_out := clock
+  m_read.io.rst_out := reset.asBool
+  io.b_port.read <> m_read.io.b_out
+
+  // ******************************
+  //            STATUS
+  // ******************************  
+  m_status.io.clk_in := io.clk_mdio
+  m_status.io.rst_in := io.rst_mdio.asBool
+  m_status.io.b_in.valid := true.B 
+  m_status.io.b_in.ctrl.get.idle := m_ctrl.io.o_idle & ~m_cmd.io.b_out.valid 
+   
+  m_status.io.clk_out := clock
+  m_status.io.rst_out := reset.asBool
+  m_status.io.b_out.ready := true.B
+
+  when (m_status.io.b_out.valid) {
+    r_status := m_status.io.b_out.ctrl.get
+  }
+
+  io.o_status.idle := r_status.idle
+  io.o_status.full := ~m_cmd.io.b_in.ready
+  io.o_status.av := m_read.io.b_out.valid
+}
+
+object EthMacMdioCtrl extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacMdioCtrl(EthMacConfigBase), args)
 }
 
 object EthMacMdio extends App {

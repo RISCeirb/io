@@ -1,10 +1,10 @@
 /*
- * File: uart.scala
+ * File: uart.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-17 10:28:47 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-03 01:45:39 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -56,7 +56,7 @@ class Uart(p: UartParams) extends Module {
   w_status := r_status
 
   for (db <- 0 until 4) {
-    if (db < p.nDataByte) {
+    if ((pow(2, db).toInt) <= p.nDataByte) {
       w_status.full(db) := ~m_tx_fifo.io.b_in(pow(2, db).toInt - 1).ready
       w_status.av(db) := m_rx_fifo.io.o_val(pow(2, db).toInt - 1).valid
     } else {
