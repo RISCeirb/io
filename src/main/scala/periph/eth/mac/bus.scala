@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-03 02:36:11 pm                                       *
+ * Last Modified: 2023-07-05 10:48:04 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,8 +42,31 @@ class EthMacMdioCmdBus extends Bundle {
 }
 
 class EthMacMdioPortIO (p: GenParams) extends Bundle {
-  val cmd = Flipped(new GenRVIO(p, new EthMacMdioCmdBus(), UInt(16.W)))
+  val creq = Flipped(new GenRVIO(p, UInt(16.W), UInt(0.W)))
+  val dreq = Flipped(new GenRVIO(p, UInt(0.W), UInt(16.W)))
   val read = new GenRVIO(p, UInt(0.W), UInt(16.W))
+}
+
+// ******************************
+//              MAC
+// ******************************
+class EthMacStatusBus extends Bundle {
+  val mdio = new EthMacMdioStatusBus()
+  val rx = new EthMacRxStatusBus()
+  val tx = new EthMacTxStatusBus()
+}
+
+class EthMacConfigBus extends Bundle {
+  val mdio = new EthMacMdioConfigBus()
+
+  val mac = UInt(64.W)
+
+  val fcs_init = UInt(32.W)
+  val fcs_poly = UInt(32.W)
+  val fcs_cmp = UInt(32.W)
+
+  val rx = new EthMacRxConfigBus()
+  val tx = new EthMacTxConfigBus()
 }
 
 // ******************************
@@ -54,6 +77,7 @@ class EthMacRxStatusBus extends Bundle {
   val end = Bool()
   val cut = Bool()
   val err = Bool()
+  val deep = Bool()
   val av = Vec(4, Bool())
 }
 
@@ -65,7 +89,7 @@ class EthMacRxIntfConfigBus extends Bundle {
 class EthMacRxCtrlConfigBus extends Bundle {
   val en = Bool()
   val raw = Bool()
-  val src = Vec(6, UInt(8.W))
+  val mac = Vec(6, UInt(8.W))
   val fcs_init = UInt(32.W)
   val fcs_poly = UInt(32.W)
   val fcs_cmp = UInt(32.W)
@@ -92,9 +116,7 @@ class EthMacTxStatusBus extends Bundle {
 class EthMacTxCtrlConfigBus extends Bundle {
   val en = Bool()
   val raw = Bool()
-  val src = Vec(6, UInt(8.W))
-  val dst = Vec(6, UInt(8.W))
-  val dtype = Vec(2, UInt(8.W))
+  val mac = Vec(6, UInt(8.W))
   val dlen = UInt(16.W)
   val dpad = UInt(8.W)
   val fcs_init = UInt(32.W)
@@ -107,54 +129,32 @@ class EthMacTxConfigBus extends Bundle {
 }
 
 // ******************************
-//              MAC
-// ******************************
-class EthMacStatusBus extends Bundle {
-  val mdio = new EthMacMdioStatusBus()
-  val rx = new EthMacRxStatusBus()
-  val tx = new EthMacTxStatusBus()
-}
-
-class EthMacConfigBus extends Bundle {
-  val mdio = new EthMacMdioConfigBus()
-
-  val mac_src = UInt(64.W)
-  val mac_dst = UInt(64.W)
-
-  val fcs_init = UInt(32.W)
-  val fcs_poly = UInt(32.W)
-  val fcs_cmp = UInt(32.W)
-
-  val rx = new EthMacRxConfigBus()
-  val tx = new EthMacTxConfigBus()
-}
-
-// ******************************
 //        MEMORY REGISTER
 // ******************************
 class EthMacRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
-  val wen = Input(Vec(13, Bool()))  
+  val wen = Input(Vec(12, Bool()))  
   val wdata = Input(UInt((nDataByte * 8).W))    
 
   val mdio_status = Output(UInt(32.W))
   val mdio_config = Output(UInt(32.W))
-  val mdio_cmd = Flipped(new GenRVIO(p, new EthMacMdioCmdBus(), UInt(16.W)))
+  val mdio_creq = Flipped(new GenRVIO(p, UInt(16.W), UInt(0.W)))
+  val mdio_dreq = Flipped(new GenRVIO(p, UInt(0.W), UInt(16.W)))
   val mdio_read = new GenRVIO(p, UInt(0.W), UInt(16.W))
 
-  val mac_src = Output(UInt(64.W))
-  val mac_dst = Output(UInt(64.W))
+  val mac = Output(UInt(64.W))
 
-  val fcs_init = UInt(32.W)
-  val fcs_poly = UInt(32.W)
-  val fcs_cmp = UInt(32.W)
+  val fcs_init = Output(UInt(32.W))
+  val fcs_poly = Output(UInt(32.W))
+  val fcs_cmp = Output(UInt(32.W))
 
   val rx_status = Output(UInt(32.W))
   val rx_config = Output(UInt(32.W))
-  val rx = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+  val rx_frame = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
 
   val tx_status = Output(UInt(32.W))
   val tx_config = Output(UInt(32.W))
-  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(8.W), UInt(0.W))))
+  val tx_dlen = Output(UInt(32.W))
+  val tx_frame = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
   
 }
 
@@ -164,7 +164,7 @@ class EthMacRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
 class EthMacPortIO(p: GenParams, nDataByte: Int) extends Bundle {  
   val mdio = new EthMacMdioPortIO(p)
   val rx = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
-  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(8.W), UInt(0.W))))
+  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
 }
 
 

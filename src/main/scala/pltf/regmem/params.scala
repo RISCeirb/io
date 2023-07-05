@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:49:05 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 09:00:36 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -70,6 +70,9 @@ trait RegMemParams extends Mb4sMemParams
   def usePs2Keyboard: Boolean
   def nSpi: Int 
   def nI2c: Int 
+  def nEthMac: Int
+  def nEthMacRxDepth: Int
+  def nEthMacTxDepth: Int
   def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
     useDma = useDma,
     nUart = nUart,
@@ -94,5 +97,8 @@ case class RegMemConfig (
   nPTimer: Int,
   usePs2Keyboard: Boolean,
   nSpi: Int, 
-  nI2c: Int 
+  nI2c: Int,
+  nEthMac: Int,
+  nEthMacRxDepth: Int,
+  nEthMacTxDepth: Int
 ) extends RegMemParams

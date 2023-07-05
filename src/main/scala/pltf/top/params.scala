@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:33:18 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 08:52:57 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -27,6 +27,7 @@ import herd.io.periph.uart._
 import herd.io.periph.timer._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
+import herd.io.periph.eth._
 
 
 trait IOPltfParams extends RegMemParams {
@@ -51,6 +52,9 @@ trait IOPltfParams extends RegMemParams {
   def nSpiFifoDepth: Int
   def nI2c: Int 
   def nI2cFifoDepth: Int
+  def nEthMac: Int
+  def nEthMacRxDepth: Int
+  def nEthMacTxDepth: Int
 
   def pGpio: GpioParams = new GpioConfig (
     debug = debug,
@@ -99,6 +103,14 @@ trait IOPltfParams extends RegMemParams {
     useRegMem = true,
     nBufferDepth = nI2cFifoDepth
   )
+
+  def pEthMac: EthMacParams = new EthMacConfig (
+    debug = debug,
+    nDataByte = nDataByte,
+    useRegMem = true,
+    nRxBufferDepth = nEthMacRxDepth,
+    nTxBufferDepth = nEthMacTxDepth
+  )
 }
 
 case class IOPltfConfig (
@@ -122,5 +134,8 @@ case class IOPltfConfig (
   nSpiSlave: Array[Int],
   nSpiFifoDepth: Int,
   nI2c: Int,
-  nI2cFifoDepth: Int
+  nI2cFifoDepth: Int,
+  nEthMac: Int,
+  nEthMacRxDepth: Int,
+  nEthMacTxDepth: Int
 ) extends IOPltfParams

@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:33:05 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 09:13:44 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -27,6 +27,7 @@ import herd.io.periph.uart._
 import herd.io.periph.ps2._
 import herd.io.periph.spi._
 import herd.io.periph.i2c._
+import herd.io.periph.eth._
 import herd.io.pltf.regmem.{RegMem, CST}
 import herd.io.pltf.plic._
 
@@ -51,6 +52,14 @@ class IOPltf (p: IOPltfParams) extends Module {
     )
     val b_i2c = Vec(p.nI2c, new I2cIO())
 
+    val clk_mii_mdio = Input(Vec(p.nEthMac, Clock()))
+    val rst_mii_mdio = Input(Vec(p.nEthMac, Bool()))
+    val clk_mii_rx = Input(Vec(p.nEthMac, Clock()))
+    val rst_mii_rx = Input(Vec(p.nEthMac, Bool()))
+    val clk_mii_tx = Input(Vec(p.nEthMac, Clock()))
+    val rst_mii_tx = Input(Vec(p.nEthMac, Bool()))
+    val b_mii = Vec(p.nEthMac, new EthMiiIO())
+
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
     val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
@@ -73,6 +82,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_spi
   } 
   val m_i2c = Seq.fill(p.nI2c){Module(new I2c(p.pI2c))}
+  val m_eth_mac = Seq.fill(p.nEthMac){Module(new EthMac(p.pEthMac))}
 
   // ******************************
   //            REGMEM
@@ -142,6 +152,22 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (im <- 0 until p.nI2c) {
     m_i2c(im).io.b_regmem.get <> m_regmem.io.b_i2c.get(im)
     m_i2c(im).io.b_i2c <> io.b_i2c(im)
+  }
+
+  // ******************************
+  //         ETHERNET MAC
+  // ******************************
+  for (em <- 0 until p.nEthMac) {
+    m_eth_mac(em).io.b_regmem.get <> m_regmem.io.b_eth_mac.get(em)
+
+    m_eth_mac(em).io.clk_mdio := io.clk_mii_mdio(em)
+    m_eth_mac(em).io.rst_mdio := io.rst_mii_mdio(em)
+    m_eth_mac(em).io.clk_rx := io.clk_mii_rx(em)  
+    m_eth_mac(em).io.rst_rx := io.rst_mii_rx(em)  
+    m_eth_mac(em).io.clk_tx := io.clk_mii_tx(em)  
+    m_eth_mac(em).io.rst_tx := io.rst_mii_tx(em)  
+
+    m_eth_mac(em).io.b_phy <> io.b_mii(em)
   }
 
   // ******************************

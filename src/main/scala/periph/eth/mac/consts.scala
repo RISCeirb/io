@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-03 09:59:41 am                                       *
+ * Last Modified: 2023-07-03 04:10:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,6 +35,10 @@ object MDIO {
 object EthMacRxFSM extends ChiselEnum {
   val s0IDLE, s1PRE, s2DST, s3BYTE, s4IPG, s5RAW = Value
 }
+/*
+object EthMacTxFSM extends ChiselEnum {
+  val s0IDLE, s1PRE, s2SFD, s3DST, s4SRC, s5TYPE, s6DATA, s7PAD, s8FCS, s9IPG, s10RAW = Value
+}*/
 
 object EthMacTxFSM extends ChiselEnum {
   val s0IDLE, s1PRE, s2SFD, s3DST, s4SRC, s5TYPE, s6DATA, s7PAD, s8FCS, s9IPG, s10RAW = Value

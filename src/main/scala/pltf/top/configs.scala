@@ -1,10 +1,10 @@
 /*
- * File: configs.scala
+ * File: configs.scala                                                         *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:49:56 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 08:53:10 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -53,5 +53,8 @@ object IOPltfConfigBase extends IOPltfConfig (
   nSpiSlave = Array(1),
   nSpiFifoDepth = 8,
   nI2c = 1,
-  nI2cFifoDepth = 8
+  nI2cFifoDepth = 8,
+  nEthMac = 1,
+  nEthMacRxDepth = 32,
+  nEthMacTxDepth = 32
 )

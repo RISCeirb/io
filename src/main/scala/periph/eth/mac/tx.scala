@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-03 02:27:13 pm                                       *
+ * Last Modified: 2023-07-03 04:15:01 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -76,11 +76,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
           r_fsm := s1PRE
           r_config := io.i_config
           for (m <- 0 until 6) {
-            r_config.dst(m) := io.i_config.dst(6 - 1 - m)
-            r_config.src(m) := io.i_config.src(6 - 1 - m)
-          }
-          for (t <- 0 until 2) {
-            r_config.dtype(t) := io.i_config.dtype(2 - 1 - t)
+            r_config.mac(m) := io.i_config.mac(6 - 1 - m)
           }
           r_pad := Mux((io.i_config.dlen >= 46.U), 0.U, (46.U - io.i_config.dlen))     
         }.otherwise {   
@@ -132,12 +128,13 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
-      m_fcs.io.i_bits := r_config.dst(m_bcnt.io.o_val)
+      m_fcs.io.i_bits := io.b_port.data.get
       io.b_frame.ctrl.get := true.B
-      io.b_frame.data.get := r_config.dst(m_bcnt.io.o_val)
+      io.b_frame.data.get := io.b_port.data.get
 
       when (io.b_frame.ready) {
-        m_bcnt.io.i_en := true.B  
+        m_bcnt.io.i_en := true.B          
+        io.b_port.ready := true.B
 
         when (m_bcnt.io.o_flag) {
           r_fsm := s4SRC
@@ -153,9 +150,9 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
-      m_fcs.io.i_bits := r_config.src(m_bcnt.io.o_val)
+      m_fcs.io.i_bits := r_config.mac(m_bcnt.io.o_val)
       io.b_frame.ctrl.get := true.B
-      io.b_frame.data.get := r_config.src(m_bcnt.io.o_val)
+      io.b_frame.data.get := r_config.mac(m_bcnt.io.o_val)
 
       when (io.b_frame.ready) {
         m_bcnt.io.i_en := true.B  
@@ -174,12 +171,13 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 2.U
       m_bcnt.io.i_init := false.B
-      m_fcs.io.i_bits := r_config.dtype(m_bcnt.io.o_val)
+      m_fcs.io.i_bits := io.b_port.data.get
       io.b_frame.ctrl.get := true.B
-      io.b_frame.data.get := r_config.dtype(m_bcnt.io.o_val)
+      io.b_frame.data.get := io.b_port.data.get
 
       when (io.b_frame.ready) {      
         m_bcnt.io.i_en := true.B  
+        io.b_port.ready := true.B
 
         when (m_bcnt.io.o_flag) {
           r_fsm := s6DATA

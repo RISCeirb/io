@@ -1,10 +1,10 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 05:10:07 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 10:11:56 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -95,6 +95,26 @@ object COMMON {
   def I2C0_ADDR             = "h401140c"
   def I2C0_CMD              = "h4011410"
   def I2C0_DATA             = "h4011418"
+
+  // Ethernet MAC (First 0)
+  def ETH_MAC0_MAX          = 2
+  def ETH_MAC0_NBYTE        = 0x80
+  def ETH_MAC0_MDIO_STATUS  = "h4011800"
+  def ETH_MAC0_MDIO_CONFIG  = "h4011804"
+  def ETH_MAC0_MDIO_CMD     = "h4011808"
+  def ETH_MAC0_MDIO_DATA    = "h401180c"
+  def ETH_MAC0_MAC0         = "h4011810"
+  def ETH_MAC0_MAC1         = "h4011814"
+  def ETH_MAC0_FCS_INIT     = "h4011820"
+  def ETH_MAC0_FCS_POLY     = "h4011824"
+  def ETH_MAC0_FCS_CMP      = "h4011828"
+  def ETH_MAC0_RX_STATUS    = "h4011830"
+  def ETH_MAC0_RX_CONFIG    = "h4011834"
+  def ETH_MAC0_RX_FRAME     = "h4011838"
+  def ETH_MAC0_TX_STATUS    = "h4011840"
+  def ETH_MAC0_TX_CONFIG    = "h4011844"
+  def ETH_MAC0_TX_DLEN      = "h4011848"
+  def ETH_MAC0_TX_FRAME     = "h4011850"
 }
 
 object PRIV {

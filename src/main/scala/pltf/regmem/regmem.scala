@@ -1,10 +1,10 @@
 /*
- * File: regmem.scala
+ * File: regmem.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-17 10:29:01 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 10:52:32 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -28,6 +28,7 @@ import herd.io.periph.timer._
 import herd.io.periph.spi._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
+import herd.io.periph.eth._
 import herd.io.pltf.plic._
 
 
@@ -39,6 +40,7 @@ class RegMem (p: RegMemParams) extends Module {
   require((p.nUart <= COMMON.UART0_MAX), "Only " + COMMON.UART0_MAX + " UART ports are possible.")
   require((p.nSpi <= COMMON.SPI0_MAX), "Only " + COMMON.SPI0_MAX + " SPI ports are possible.")
   require((p.nI2c <= COMMON.I2C0_MAX), "Only " + COMMON.I2C0_MAX + " I2C ports are possible.")
+  require((p.nI2c <= COMMON.ETH_MAC0_MAX), "Only " + COMMON.ETH_MAC0_MAX + " Ethernet MAC ports are possible.")
 
   val io = IO(new Bundle {        
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
@@ -53,6 +55,7 @@ class RegMem (p: RegMemParams) extends Module {
     val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartRegMemIO(p, p.nDataByte)))) else None
     val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiRegMemIO(p, p.nDataByte)))) else None
     val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cRegMemIO(p, p.nDataByte)))) else None
+    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacRegMemIO(p, p.nDataByte)))) else None
 
     val o_irq_msi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
     val o_irq_ssi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
@@ -212,6 +215,27 @@ class RegMem (p: RegMemParams) extends Module {
         io.b_i2c.get(i).dreq(b).valid := false.B
         io.b_i2c.get(i).dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_i2c.get(i).read(b).ready := false.B
+      }
+    }
+  }
+
+  // Ethernet MAC
+  if (p.nEthMac > 0) {
+    for (em <- 0 until p.nEthMac) {
+      for (w <- 0 until 12) {
+        io.b_eth_mac.get(em).wen(w) := false.B
+      }
+      io.b_eth_mac.get(em).wdata := w_wdata
+
+      io.b_eth_mac.get(em).mdio_creq.valid := false.B
+      io.b_eth_mac.get(em).mdio_creq.ctrl.get := w_wdata
+      io.b_eth_mac.get(em).mdio_dreq.valid := false.B
+      io.b_eth_mac.get(em).mdio_dreq.data.get := w_wdata
+      io.b_eth_mac.get(em).mdio_read.ready := false.B
+      for (b <- 0 until p.nDataByte) {
+        io.b_eth_mac.get(em).rx_frame(b).ready := false.B
+        io.b_eth_mac.get(em).tx_frame(b).valid := false.B
+        io.b_eth_mac.get(em).tx_frame(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       }
     }
   }
@@ -500,6 +524,72 @@ class RegMem (p: RegMemParams) extends Module {
       }
     }
 
+    // Ethernet MAC
+    if (p.nEthMac > 0) {
+      for (em <- 0 until p.nEthMac) {
+        when (isReqAddr(COMMON.ETH_MAC0_MDIO_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).mdio_status        
+        } 
+        when (isReqAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).mdio_config        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_MDIO_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          io.b_eth_mac.get(em).mdio_read.ready := true.B
+          w_rdata := io.b_eth_mac.get(em).mdio_read.data.get      
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).mac(31, 0)        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).mac(63, 32)        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).fcs_init        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).fcs_init        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).fcs_init        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_status        
+        } 
+        when (isReqAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_config        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          switch (w_req.ctrl.get.size) {
+            is (SIZE.B1.U) {
+              io.b_eth_mac.get(em).rx_frame(0).ready := true.B
+              w_rdata := io.b_eth_mac.get(em).rx_frame(0).data.get
+            }
+            is (SIZE.B2.U) {
+              for (b <- 0 until 2) {
+                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
+              }
+              w_rdata := Cat(io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
+            }
+            is (SIZE.B4.U) {
+              for (b <- 0 until 4) {
+                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
+              }
+              w_rdata := Cat(io.b_eth_mac.get(em).rx_frame(3).data.get, io.b_eth_mac.get(em).rx_frame(2).data.get, io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
+            }
+          }    
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_TX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).tx_status        
+        } 
+        when (isReqAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).tx_config        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).tx_dlen        
+        }
+      }
+    }
+
     // ''''''''''''''''''''''''''''''
     //            64 BITS
     // ''''''''''''''''''''''''''''''
@@ -604,6 +694,19 @@ class RegMem (p: RegMemParams) extends Module {
               }
               w_rdata := Cat( io.b_i2c.get(i).read(7).data.get, io.b_i2c.get(i).read(6).data.get, io.b_i2c.get(i).read(5).data.get, io.b_i2c.get(i).read(4).data.get,
                               io.b_i2c.get(i).read(3).data.get, io.b_i2c.get(i).read(2).data.get, io.b_i2c.get(i).read(1).data.get, io.b_i2c.get(i).read(0).data.get)
+            }
+          }
+        }
+
+        // Ethernet MAC
+        if (p.nEthMac > 0) {
+          for (em <- 0 until p.nEthMac) {
+            when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+              for (b <- 0 until 8) {
+                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
+              }
+              w_rdata := Cat( io.b_eth_mac.get(em).rx_frame(7).data.get, io.b_eth_mac.get(em).rx_frame(6).data.get, io.b_eth_mac.get(em).rx_frame(5).data.get, io.b_eth_mac.get(em).rx_frame(4).data.get,
+                              io.b_eth_mac.get(em).rx_frame(3).data.get, io.b_eth_mac.get(em).rx_frame(2).data.get, io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
             }
           }
         }
@@ -860,6 +963,38 @@ class RegMem (p: RegMemParams) extends Module {
           }          
         }
       }
+
+      // Ethernet MAC
+      if (p.nEthMac > 0) {
+        for (em <- 0 until p.nEthMac) {
+          io.b_eth_mac.get(em).wen(1) := isAckAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(2) := isAckAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(3) := isAckAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(4) := isAckAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(5) := isAckAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(6) := isAckAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(8) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(10) := isAckAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(11) := isAckAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).mdio_creq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_CMD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).mdio_dreq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          switch (w_ack.ctrl.get.size) {
+            is (SIZE.B1.U) {
+              io.b_eth_mac.get(em).tx_frame(0).valid := isAckAddr(COMMON.ETH_MAC0_TX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            }
+            is (SIZE.B2.U) {
+              for (b <- 0 until 2) {
+                io.b_eth_mac.get(em).tx_frame(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+              }
+            }
+            is (SIZE.B4.U) {
+              for (b <- 0 until 4) {
+                io.b_eth_mac.get(em).tx_frame(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+              }
+            }
+          }  
+        }
+      }
   
       // ''''''''''''''''''''''''''''''
       //            64 BITS
@@ -947,6 +1082,15 @@ class RegMem (p: RegMemParams) extends Module {
               for (b <- 0 until 8) {
                 io.b_i2c.get(i).creq(b).valid := isAckAddr(COMMON.I2C0_CMD.U + (i * COMMON.I2C0_NBYTE).U)
                 io.b_i2c.get(i).dreq(b).valid := isAckAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)
+              }              
+            }
+          }
+  
+          // Ethernet MAC
+          if (p.nEthMac > 0) {
+            for (em <- 0 until p.nEthMac) {
+              for (b <- 0 until 8) {
+                io.b_eth_mac.get(em).tx_frame(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)
               }              
             }
           }

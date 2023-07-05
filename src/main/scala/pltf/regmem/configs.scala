@@ -1,10 +1,10 @@
 /*
- * File: configs.scala
+ * File: configs.scala                                                         *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 08:57:44 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-05 08:51:31 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -49,5 +49,8 @@ object RegMemConfigBase extends RegMemConfig (
   nPTimer = 4,  
   usePs2Keyboard = true,
   nSpi = 1,
-  nI2c = 1
+  nI2c = 1,
+  nEthMac = 1,
+  nEthMacRxDepth = 32,
+  nEthMacTxDepth = 32
 )

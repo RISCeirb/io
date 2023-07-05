@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-03 02:27:05 pm                                       *
+ * Last Modified: 2023-07-05 08:31:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -149,7 +149,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
           r_fsm := s1PRE
           r_config := io.i_config
           for (m <- 0 until 6) {
-            r_config.src(m) := io.i_config.src(6 - 1 - m)
+            r_config.mac(m) := io.i_config.mac(6 - 1 - m)
           }
         }.otherwise {   
           r_fsm := s5RAW
@@ -205,7 +205,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
         }.elsewhen (m_bcnt.io.o_val === 0.U) {
           r_broad := (io.b_frame.data.get === "hff".U)
 
-          when ((io.b_frame.data.get =/= "hff".U) & (io.b_frame.data.get =/= r_config.src(0))) {
+          when ((io.b_frame.data.get =/= "hff".U) & (io.b_frame.data.get =/= r_config.mac(0))) {
             r_fsm := s4IPG
             r_cut := true.B
             r_err := true.B
@@ -215,7 +215,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
             r_fsm := s4IPG
             r_cut := true.B
             r_err := true.B
-          }.elsewhen(~r_broad & (io.b_frame.data.get =/= r_config.src(m_bcnt.io.o_val))) {
+          }.elsewhen(~r_broad & (io.b_frame.data.get =/= r_config.mac(m_bcnt.io.o_val))) {
             r_fsm := s4IPG
             r_cut := true.B
             r_err := true.B
@@ -308,13 +308,13 @@ class EthMacRx (p: EthMacParams) extends Module {
 
   val r_config = Reg(new EthMacRxIntfConfigBus())
 
-  m_config.io.clk_in := io.clock
-  m_config.io.rst_in := io.reset.asBool
+  m_config.io.clk_in := clock
+  m_config.io.rst_in := reset.asBool
   m_config.io.b_in.valid := true.B 
   m_config.io.b_in.ctrl.get := io.i_config.intf
    
-  m_config.io.clk_out := clk_rx
-  m_config.io.rst_out := rst_rx.asBool
+  m_config.io.clk_out := io.clk_rx
+  m_config.io.rst_out := io.rst_rx.asBool
   m_config.io.b_out.ready := true.B
   when (m_config.io.b_out.valid) {
     r_config := m_config.io.b_out.ctrl.get
@@ -337,6 +337,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   io.o_status.end := m_ctrl.io.o_end
   io.o_status.cut := m_ctrl.io.o_cut
   io.o_status.err := m_ctrl.io.o_err
+  io.o_status.deep := (p.nRxBufferDepth >= 1518).B
   for (db <- 0 until 4) {
     if ((pow(2, db).toInt) <= p.nDataByte) {
       io.o_status.av(db) := m_buf.io.o_val(pow(2, db).toInt - 1).valid

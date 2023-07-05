@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-03 02:44:24 pm                                       *
+ * Last Modified: 2023-07-05 10:48:49 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -26,7 +26,7 @@ class EthMac (p: EthMacParams) extends Module {
     val b_regmem = if (p.useRegMem) Some(new EthMacRegMemIO(p, p.nDataByte)) else None    
 
     val o_status = if (!p.useRegMem) Some(Output(new EthMacStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new EthMacConfigBus(p))) else None
+    val i_config = if (!p.useRegMem) Some(Input(new EthMacConfigBus())) else None
     val b_port = if (!p.useRegMem) Some(new EthMacPortIO(p, p.nDataByte)) else None
 
     val clk_mdio = Input(Clock())
@@ -65,9 +65,9 @@ class EthMac (p: EthMacParams) extends Module {
     io.b_regmem.get.mdio_config := Cat( 0.U(8.W),
                                         0.U(8.W),
                                         0.U(8.W), 
-                                        0.U(7.W), r_config.en)
+                                        0.U(7.W), r_config.mdio.en)
   } else {
-    io.o_status.get.mdio_status := m_mdio.io.o_status
+    io.o_status.get.mdio := m_mdio.io.o_status
   }
 
   // ------------------------------
@@ -75,23 +75,28 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   if (p.useRegMem) {
     when (io.b_regmem.get.wen(1)) {
-      r_config.mdio_config.en := io.b_regmem.get.wdata(0)
+      r_config.mdio.en := io.b_regmem.get.wdata(0)
     }    
 
-    w_config.mdio := r_config.mdio_config
+    w_config.mdio := r_config.mdio
   } else {
-    w_config.mdio := io.i_config.mdio
+    w_config.mdio := io.i_config.get.mdio
   }
 
   // ------------------------------
   //             PORT
   // ------------------------------ 
   if (p.useRegMem) {
-    m_mdio.io.b_port.get.cmd <> io.b_regmem.get.mdio_cmd
-    m_mdio.io.b_port.get.read <> io.b_regmem.get.mdio_read
+    m_mdio.io.b_port.creq <> io.b_regmem.get.mdio_creq
+    m_mdio.io.b_port.dreq <> io.b_regmem.get.mdio_dreq
+    m_mdio.io.b_port.read <> io.b_regmem.get.mdio_read
   } else {
-    m_mdio.io.b_port.get <> io.b_port.get
+    m_mdio.io.b_port <> io.b_port.get.mdio
   }
+
+  m_mdio.io.clk_mdio := io.clk_mdio
+  m_mdio.io.rst_mdio := io.rst_mdio  
+  io.b_phy.mdio <> m_mdio.io.b_mdio
 
   // ******************************
   //              MAC
@@ -100,8 +105,7 @@ class EthMac (p: EthMacParams) extends Module {
   //             READ
   // ------------------------------
   if (p.useRegMem) {
-    io.b_regmem.get.mac_src := r_config.mac_src
-    io.b_regmem.get.mac_dst := r_config.mac_dst
+    io.b_regmem.get.mac := r_config.mac
   }
 
   // ------------------------------
@@ -109,30 +113,20 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   if (p.useRegMem) {
     when (io.b_regmem.get.wen(2)) {
-      r_config.mac_src := Cat(r_config.mac_src(63, 32), io.b_regmem.get.wdata(31, 0))
+      r_config.mac := Cat(0.U(16.W), r_config.mac(47, 32), io.b_regmem.get.wdata(31, 0))
     }   
     when (io.b_regmem.get.wen(3)) {
-      r_config.mac_src := Cat(io.b_regmem.get.wdata(31, 0), r_config.mac_src(31, 0))
+      r_config.mac := Cat(0.U(16.W), io.b_regmem.get.wdata(15, 0), r_config.mac(31, 0))
     } 
-    when (io.b_regmem.get.wen(2) & io.b_regmem.get.wen(3)) {
-      r_config.mac_src := io.b_regmem.get.wdata
-    }
+    if (p.nDataByte >= 8) {
+      when (io.b_regmem.get.wen(2) & io.b_regmem.get.wen(3)) {
+        r_config.mac := Cat(0.U(16.W), io.b_regmem.get.wdata(47, 0))
+      }
+    }    
 
-    when (io.b_regmem.get.wen(4)) {
-      r_config.mac_dst := Cat(r_config.mac_dst(63, 32), io.b_regmem.get.wdata(31, 0))
-    }   
-    when (io.b_regmem.get.wen(5)) {
-      r_config.mac_dst := Cat(io.b_regmem.get.wdata(31, 0), r_config.mac_dst(31, 0))
-    } 
-    when (io.b_regmem.get.wen(4) & io.b_regmem.get.wen(5)) {
-      r_config.mac_dst := io.b_regmem.get.wdata
-    }
-
-    w_config.mac_src := r_config.mac_src
-    w_config.mac_dst := r_config.mac_dst
+    w_config.mac := r_config.mac
   } else {
-    w_config.mac_src := io.i_config.mac_src
-    w_config.mac_dst := io.i_config.mac_dst
+    w_config.mac := Cat(0.U(16.W), io.i_config.get.mac(47, 0))
   }
 
   // ******************************
@@ -141,9 +135,34 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
+  if (p.useRegMem) {
+    io.b_regmem.get.fcs_init := r_config.fcs_init
+    io.b_regmem.get.fcs_poly := r_config.fcs_poly
+    io.b_regmem.get.fcs_cmp := r_config.fcs_cmp
+  }
+
   // ------------------------------
   //             WRITE
   // ------------------------------ 
+  if (p.useRegMem) {
+    when (io.b_regmem.get.wen(4)) {
+      r_config.fcs_init := io.b_regmem.get.wdata(31, 0)
+    }  
+    when (io.b_regmem.get.wen(5)) {
+      r_config.fcs_poly := io.b_regmem.get.wdata(31, 0)
+    }  
+    when (io.b_regmem.get.wen(6)) {
+      r_config.fcs_cmp := io.b_regmem.get.wdata(31, 0)
+    }  
+
+    w_config.fcs_init := r_config.fcs_init
+    w_config.fcs_poly := r_config.fcs_poly
+    w_config.fcs_cmp := r_config.fcs_cmp
+  } else {
+    w_config.fcs_init := io.i_config.get.fcs_init
+    w_config.fcs_poly := io.i_config.get.fcs_poly
+    w_config.fcs_cmp := io.i_config.get.fcs_cmp
+  }
 
   // ******************************
   //               RX
@@ -151,12 +170,54 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
+  if (p.useRegMem) {
+    io.b_regmem.get.rx_status := Cat( 0.U(8.W),
+                                      0.U(8.W),
+                                      0.U(4.W), m_rx.io.o_status.av.asUInt,
+                                      0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
+    io.b_regmem.get.rx_config := Cat( 0.U(8.W),
+                                      0.U(8.W),
+                                      r_config.rx.intf.ipg, 
+                                      0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
+  } else {
+    io.o_status.get.rx := m_rx.io.o_status
+  }
+
   // ------------------------------
   //             WRITE
   // ------------------------------ 
+  if (p.useRegMem) {
+    when (io.b_regmem.get.wen(8)) {
+      r_config.rx.ctrl.en := io.b_regmem.get.wdata(0)
+      r_config.rx.ctrl.raw := io.b_regmem.get.wdata(1)
+      r_config.rx.intf.ipg := io.b_regmem.get.wdata(15, 8)
+    }    
+
+    w_config.rx := r_config.rx
+    for (b <- 0 until 6) {
+      w_config.rx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
+    }    
+    w_config.rx.ctrl.fcs_init := r_config.rx.ctrl.fcs_init
+    w_config.rx.ctrl.fcs_poly := r_config.rx.ctrl.fcs_poly
+    w_config.rx.ctrl.fcs_cmp := r_config.rx.ctrl.fcs_cmp
+  } else {
+    w_config.rx := io.i_config.get.rx
+  }
+
   // ------------------------------
   //             PORT
   // ------------------------------ 
+  if (p.useRegMem) {
+    m_rx.io.b_port <> io.b_regmem.get.rx_frame
+  } else {
+    m_rx.io.b_port <> io.b_port.get.rx
+  }
+
+  m_rx.io.i_config := w_config.rx
+
+  m_rx.io.clk_rx := io.clk_rx
+  m_rx.io.rst_rx := io.rst_rx
+  m_rx.io.b_rx <> io.b_phy.rx
 
   // ******************************
   //               TX
@@ -164,76 +225,61 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  // ------------------------------
-  //             PORT
-  // ------------------------------ 
-
-
-
-
-
-
-  // ******************************
-  //            STATUS
-  // ******************************
-  
-  w_status.rx := m_mdio.io.o_rx
-  w_status.tx := m_mdio.io.o_tx
-
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
   if (p.useRegMem) {
-    io.b_regmem.get.status := Cat(  0.U(8.W),
-                                    0.U(4.W), w_status.av.asUInt,
-                                    0.U(4.W), w_status.full.asUInt,
-                                    0.U(7.W), w_status.idle)
+    io.b_regmem.get.tx_status := Cat( 0.U(8.W),
+                                      0.U(8.W),
+                                      0.U(4.W), m_tx.io.o_status.full.asUInt,
+                                      0.U(7.W), m_tx.io.o_status.idle)
+    io.b_regmem.get.tx_config := Cat( 0.U(8.W),
+                                      r_config.tx.ctrl.dpad,
+                                      r_config.tx.ctrl.ipg, 
+                                      0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
+    io.b_regmem.get.tx_dlen := r_config.tx.ctrl.dlen
   } else {
-    io.o_status.get := r_status
+    io.o_status.get.tx := m_tx.io.o_status
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  r_status.idle := w_idle
+  if (p.useRegMem) {
+    when (io.b_regmem.get.wen(10)) {
+      r_config.tx.ctrl.en := io.b_regmem.get.wdata(0)
+      r_config.tx.ctrl.raw := io.b_regmem.get.wdata(1)
+      r_config.tx.ctrl.ipg := io.b_regmem.get.wdata(15, 8)
+      r_config.tx.ctrl.dpad := io.b_regmem.get.wdata(24, 16)
+    }    
+    when (io.b_regmem.get.wen(11)) {
+      r_config.tx.ctrl.dlen := io.b_regmem.get.wdata
+    }
 
+    w_config.tx := r_config.tx
+    for (b <- 0 until 6) {
+      w_config.tx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
+    }
+    w_config.tx.ctrl.ipg := r_config.tx.ctrl.ipg
+    w_config.tx.ctrl.dpad := r_config.tx.ctrl.dpad
+    w_config.tx.ctrl.dlen := r_config.tx.ctrl.dlen
+    w_config.tx.ctrl.fcs_init := r_config.tx.ctrl.fcs_init
+    w_config.tx.ctrl.fcs_poly := r_config.tx.ctrl.fcs_poly
+  } else {
+    w_config.tx := io.i_config.get.tx
+  }
 
+  // ------------------------------
+  //             PORT
+  // ------------------------------ 
+  if (p.useRegMem) {
+    m_tx.io.b_port <> io.b_regmem.get.tx_frame
+  } else {
+    m_tx.io.b_port <> io.b_port.get.tx
+  }
 
-
-
-  // ******************************
-  //             MDIO
-  // ******************************
-  m_mdio.io.b_port <> io.b_mdio
-
-  m_mdio.io.clk_mdio := io.clk_mdio
-  m_mdio.io.rst_mdio := io.rst_mdio  
-  io.b_phy.mdio <> m_mdio.io.b_mdio
-
-  // ******************************
-  //              RX
-  // ******************************
-  m_rx.io.i_config := io.i_config.rx
-
-  m_rx.io.clk_rx := io.clk_rx
-  m_rx.io.rst_rx := io.rst_rx
-  m_rx.io.b_rx <> io.b_phy.rx
-
-  io.b_rx <> m_rx.io.b_port
-
-  // ******************************
-  //              TX
-  // ******************************
-  m_tx.io.i_config := io.i_config.tx
-
-  m_tx.io.b_port <> io.b_tx
+  m_tx.io.i_config := w_config.tx
 
   m_tx.io.clk_tx := io.clk_tx
   m_tx.io.rst_tx := io.rst_tx
-  m_tx.io.b_tx <> io.b_phy.tx
+  m_tx.io.b_tx <> io.b_phy.tx  
 }
 
 object EthMac extends App {
