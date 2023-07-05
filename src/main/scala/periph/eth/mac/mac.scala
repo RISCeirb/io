@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-05 10:48:49 am                                       *
+ * Last Modified: 2023-07-05 05:58:06 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -59,8 +59,8 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   if (p.useRegMem) {
     io.b_regmem.get.mdio_status := Cat( 0.U(8.W),
-                                        0.U(4.W), m_mdio.io.o_status.av.asUInt,
-                                        0.U(4.W), m_mdio.io.o_status.full.asUInt,
+                                        0.U(7.W), m_mdio.io.o_status.av,
+                                        0.U(7.W), m_mdio.io.o_status.full,
                                         0.U(7.W), m_mdio.io.o_status.idle)
     io.b_regmem.get.mdio_config := Cat( 0.U(8.W),
                                         0.U(8.W),
@@ -165,7 +165,7 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   // ******************************
-  //               RX
+  //              RX
   // ******************************
   // ------------------------------
   //             READ
@@ -197,9 +197,9 @@ class EthMac (p: EthMacParams) extends Module {
     for (b <- 0 until 6) {
       w_config.rx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
     }    
-    w_config.rx.ctrl.fcs_init := r_config.rx.ctrl.fcs_init
-    w_config.rx.ctrl.fcs_poly := r_config.rx.ctrl.fcs_poly
-    w_config.rx.ctrl.fcs_cmp := r_config.rx.ctrl.fcs_cmp
+    w_config.rx.ctrl.fcs_init := r_config.fcs_init
+    w_config.rx.ctrl.fcs_poly := r_config.fcs_poly
+    w_config.rx.ctrl.fcs_cmp := r_config.fcs_cmp
   } else {
     w_config.rx := io.i_config.get.rx
   }
@@ -229,7 +229,7 @@ class EthMac (p: EthMacParams) extends Module {
     io.b_regmem.get.tx_status := Cat( 0.U(8.W),
                                       0.U(8.W),
                                       0.U(4.W), m_tx.io.o_status.full.asUInt,
-                                      0.U(7.W), m_tx.io.o_status.idle)
+                                      0.U(6.W), m_tx.io.o_status.deep, m_tx.io.o_status.idle)
     io.b_regmem.get.tx_config := Cat( 0.U(8.W),
                                       r_config.tx.ctrl.dpad,
                                       r_config.tx.ctrl.ipg, 
@@ -260,8 +260,8 @@ class EthMac (p: EthMacParams) extends Module {
     w_config.tx.ctrl.ipg := r_config.tx.ctrl.ipg
     w_config.tx.ctrl.dpad := r_config.tx.ctrl.dpad
     w_config.tx.ctrl.dlen := r_config.tx.ctrl.dlen
-    w_config.tx.ctrl.fcs_init := r_config.tx.ctrl.fcs_init
-    w_config.tx.ctrl.fcs_poly := r_config.tx.ctrl.fcs_poly
+    w_config.tx.ctrl.fcs_init := r_config.fcs_init
+    w_config.tx.ctrl.fcs_poly := r_config.fcs_poly
   } else {
     w_config.tx := io.i_config.get.tx
   }

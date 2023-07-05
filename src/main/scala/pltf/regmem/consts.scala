@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 10:11:56 am                                       *
+ * Last Modified: 2023-07-05 11:54:44 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -103,8 +103,8 @@ object COMMON {
   def ETH_MAC0_MDIO_CONFIG  = "h4011804"
   def ETH_MAC0_MDIO_CMD     = "h4011808"
   def ETH_MAC0_MDIO_DATA    = "h401180c"
-  def ETH_MAC0_MAC0         = "h4011810"
-  def ETH_MAC0_MAC1         = "h4011814"
+  def ETH_MAC0_MACL         = "h4011810"
+  def ETH_MAC0_MACH         = "h4011814"
   def ETH_MAC0_FCS_INIT     = "h4011820"
   def ETH_MAC0_FCS_POLY     = "h4011824"
   def ETH_MAC0_FCS_CMP      = "h4011828"

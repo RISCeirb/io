@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 10:48:04 am                                       *
+ * Last Modified: 2023-07-05 04:55:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -48,28 +48,6 @@ class EthMacMdioPortIO (p: GenParams) extends Bundle {
 }
 
 // ******************************
-//              MAC
-// ******************************
-class EthMacStatusBus extends Bundle {
-  val mdio = new EthMacMdioStatusBus()
-  val rx = new EthMacRxStatusBus()
-  val tx = new EthMacTxStatusBus()
-}
-
-class EthMacConfigBus extends Bundle {
-  val mdio = new EthMacMdioConfigBus()
-
-  val mac = UInt(64.W)
-
-  val fcs_init = UInt(32.W)
-  val fcs_poly = UInt(32.W)
-  val fcs_cmp = UInt(32.W)
-
-  val rx = new EthMacRxConfigBus()
-  val tx = new EthMacTxConfigBus()
-}
-
-// ******************************
 //              RX
 // ******************************
 class EthMacRxStatusBus extends Bundle {
@@ -110,6 +88,7 @@ class EthMaxRxFrameBus extends Bundle {
 // ******************************
 class EthMacTxStatusBus extends Bundle {
   val idle = Bool()
+  val deep = Bool()
   val full = Vec(4, Bool())
 }
 
@@ -126,6 +105,28 @@ class EthMacTxCtrlConfigBus extends Bundle {
 
 class EthMacTxConfigBus extends Bundle {
   val ctrl = new EthMacTxCtrlConfigBus()
+}
+
+// ******************************
+//              MAC
+// ******************************
+class EthMacStatusBus extends Bundle {
+  val mdio = new EthMacMdioStatusBus()
+  val rx = new EthMacRxStatusBus()
+  val tx = new EthMacTxStatusBus()
+}
+
+class EthMacConfigBus extends Bundle {
+  val mdio = new EthMacMdioConfigBus()
+
+  val mac = UInt(64.W)
+
+  val fcs_init = UInt(32.W)
+  val fcs_poly = UInt(32.W)
+  val fcs_cmp = UInt(32.W)
+
+  val rx = new EthMacRxConfigBus()
+  val tx = new EthMacTxConfigBus()
 }
 
 // ******************************

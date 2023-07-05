@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 10:52:32 am                                       *
+ * Last Modified: 2023-07-05 02:04:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -537,20 +537,20 @@ class RegMem (p: RegMemParams) extends Module {
           io.b_eth_mac.get(em).mdio_read.ready := true.B
           w_rdata := io.b_eth_mac.get(em).mdio_read.data.get      
         }
-        when (isReqAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+        when (isReqAddr(COMMON.ETH_MAC0_MACL.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).mac(31, 0)        
         }
-        when (isReqAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+        when (isReqAddr(COMMON.ETH_MAC0_MACH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).mac(63, 32)        
         }
         when (isReqAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).fcs_init        
         }
         when (isReqAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).fcs_init        
+          w_rdata := io.b_eth_mac.get(em).fcs_poly        
         }
         when (isReqAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).fcs_init        
+          w_rdata := io.b_eth_mac.get(em).fcs_cmp        
         }
         when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).rx_status        
@@ -701,6 +701,9 @@ class RegMem (p: RegMemParams) extends Module {
         // Ethernet MAC
         if (p.nEthMac > 0) {
           for (em <- 0 until p.nEthMac) {
+            when (isReqAddr(COMMON.ETH_MAC0_MACL.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+              w_rdata := io.b_eth_mac.get(em).mac       
+            }
             when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
               for (b <- 0 until 8) {
                 io.b_eth_mac.get(em).rx_frame(b).ready := true.B
@@ -968,8 +971,8 @@ class RegMem (p: RegMemParams) extends Module {
       if (p.nEthMac > 0) {
         for (em <- 0 until p.nEthMac) {
           io.b_eth_mac.get(em).wen(1) := isAckAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(2) := isAckAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(3) := isAckAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(2) := isAckAddr(COMMON.ETH_MAC0_MACL.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(3) := isAckAddr(COMMON.ETH_MAC0_MACH.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(4) := isAckAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(5) := isAckAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(6) := isAckAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)
@@ -1089,6 +1092,7 @@ class RegMem (p: RegMemParams) extends Module {
           // Ethernet MAC
           if (p.nEthMac > 0) {
             for (em <- 0 until p.nEthMac) {
+              io.b_eth_mac.get(em).wen(3) := isAckAddr(COMMON.ETH_MAC0_MACL.U + (em * COMMON.ETH_MAC0_NBYTE).U)
               for (b <- 0 until 8) {
                 io.b_eth_mac.get(em).tx_frame(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)
               }              

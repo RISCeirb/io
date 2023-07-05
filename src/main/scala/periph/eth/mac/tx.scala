@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-03 04:15:01 pm                                       *
+ * Last Modified: 2023-07-05 06:44:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -72,7 +72,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     // ------------------------------
     is (s0IDLE) {
       when (io.i_config.en & io.b_port.valid) {
-        when (io.i_config.raw) { 
+        when (~io.i_config.raw) { 
           r_fsm := s1PRE
           r_config := io.i_config
           for (m <- 0 until 6) {
@@ -132,12 +132,14 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := io.b_port.data.get
 
-      when (io.b_frame.ready) {
-        m_bcnt.io.i_en := true.B          
+      when (io.b_frame.ready) {        
         io.b_port.ready := true.B
 
-        when (m_bcnt.io.o_flag) {
-          r_fsm := s4SRC
+        when (io.b_port.valid) {
+          m_bcnt.io.i_en := true.B 
+          when (m_bcnt.io.o_flag) {
+            r_fsm := s4SRC
+          } 
         }
       }      
     }
@@ -175,13 +177,15 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       io.b_frame.ctrl.get := true.B
       io.b_frame.data.get := io.b_port.data.get
 
-      when (io.b_frame.ready) {      
-        m_bcnt.io.i_en := true.B  
+      when (io.b_frame.ready) {   
         io.b_port.ready := true.B
 
-        when (m_bcnt.io.o_flag) {
-          r_fsm := s6DATA
-        }       
+        when (io.b_port.valid) {
+          m_bcnt.io.i_en := true.B 
+          when (m_bcnt.io.o_flag) {
+            r_fsm := s6DATA
+          } 
+        } 
       }
     }
 
@@ -198,16 +202,18 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
       io.b_frame.data.get := io.b_port.data.get
 
       when (io.b_frame.ready) {
-        m_bcnt.io.i_en := true.B 
         io.b_port.ready := true.B
 
-        when (m_bcnt.io.o_flag) {
-          when (r_pad === 0.U) {
-            r_fsm := s8FCS
-          }.otherwise {
-            r_fsm := s7PAD
-          }          
-        }        
+        when (io.b_port.valid) {
+          m_bcnt.io.i_en := true.B 
+          when (m_bcnt.io.o_flag) {
+            when (r_pad === 0.U) {
+              r_fsm := s8FCS
+            }.otherwise {
+              r_fsm := s7PAD
+            }
+          } 
+        }     
       }
     }
 
@@ -296,7 +302,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
   m_fcs.io.i_init := r_config.fcs_init
   m_fcs.io.i_poly := r_config.fcs_poly
 
-  m_fcs.io.i_en := (r_fsm =/= s8FCS) & io.b_frame.ready
+  m_fcs.io.i_en := (r_fsm =/= s0IDLE) & (r_fsm =/= s8FCS) & io.b_frame.ready
   m_fcs.io.i_first := (m_bcnt.io.o_val === 0.U) & (r_fsm === s3DST)  
 
   for (f <- 0 until 4) {
@@ -381,6 +387,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_intf.io.b_tx <> io.b_tx
 
   io.o_status.idle := m_ctrl.io.o_idle
+  io.o_status.deep := (p.nRxBufferDepth >= 1518).B
   for (db <- 0 until 4) {
     if ((pow(2, db).toInt) <= p.nDataByte) {
       io.o_status.full(db) := ~m_buf.io.b_in(pow(2, db).toInt - 1).ready
