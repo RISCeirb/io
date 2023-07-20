@@ -1,10 +1,10 @@
 /*
- * File: mac.scala                                                             *
+ * File: mac.scala
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-05 05:58:06 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-07-20 02:49:39 pm
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -280,6 +280,11 @@ class EthMac (p: EthMacParams) extends Module {
   m_tx.io.clk_tx := io.clk_tx
   m_tx.io.rst_tx := io.rst_tx
   m_tx.io.b_tx <> io.b_phy.tx  
+
+  // ******************************
+  //             DEBUG
+  // ******************************
+  
 }
 
 object EthMac extends App {
