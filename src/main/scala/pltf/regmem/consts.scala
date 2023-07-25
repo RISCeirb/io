@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 11:54:44 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-07-20 03:14:37 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -108,13 +108,15 @@ object COMMON {
   def ETH_MAC0_FCS_INIT     = "h4011820"
   def ETH_MAC0_FCS_POLY     = "h4011824"
   def ETH_MAC0_FCS_CMP      = "h4011828"
-  def ETH_MAC0_RX_STATUS    = "h4011830"
-  def ETH_MAC0_RX_CONFIG    = "h4011834"
-  def ETH_MAC0_RX_FRAME     = "h4011838"
-  def ETH_MAC0_TX_STATUS    = "h4011840"
-  def ETH_MAC0_TX_CONFIG    = "h4011844"
-  def ETH_MAC0_TX_DLEN      = "h4011848"
-  def ETH_MAC0_TX_FRAME     = "h4011850"
+  def ETH_MAC0_RX_STATUS    = "h4011840"
+  def ETH_MAC0_RX_CONFIG    = "h4011844"
+  def ETH_MAC0_RX_DEPTH     = "h4011848"
+  def ETH_MAC0_RX_FRAME     = "h4011850"
+  def ETH_MAC0_TX_STATUS    = "h4011860"
+  def ETH_MAC0_TX_CONFIG    = "h4011864"
+  def ETH_MAC0_TX_DEPTH     = "h4011868"
+  def ETH_MAC0_TX_DLEN      = "h401186c"
+  def ETH_MAC0_TX_FRAME     = "h4011870"
 }
 
 object PRIV {

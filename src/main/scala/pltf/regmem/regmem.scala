@@ -1,10 +1,10 @@
 /*
- * File: regmem.scala                                                          *
+ * File: regmem.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 02:04:41 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-07-20 03:15:30 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -558,6 +558,9 @@ class RegMem (p: RegMemParams) extends Module {
         when (isReqAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).rx_config        
         }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_depth        
+        }
         when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           switch (w_req.ctrl.get.size) {
             is (SIZE.B1.U) {
@@ -583,6 +586,9 @@ class RegMem (p: RegMemParams) extends Module {
         } 
         when (isReqAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_config        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_TX_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).tx_depth        
         }
         when (isReqAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_dlen        

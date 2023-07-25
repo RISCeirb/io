@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-20 02:49:39 pm
+ * Last Modified: 2023-07-20 03:12:39 pm
  * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
@@ -179,6 +179,7 @@ class EthMac (p: EthMacParams) extends Module {
                                       0.U(8.W),
                                       r_config.rx.intf.ipg, 
                                       0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
+    io.b_regmem.get.rx_depth := p.nRxBufferDepth.U
   } else {
     io.o_status.get.rx := m_rx.io.o_status
   }
@@ -234,6 +235,7 @@ class EthMac (p: EthMacParams) extends Module {
                                       r_config.tx.ctrl.dpad,
                                       r_config.tx.ctrl.ipg, 
                                       0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
+    io.b_regmem.get.tx_depth := p.nTxBufferDepth.U
     io.b_regmem.get.tx_dlen := r_config.tx.ctrl.dlen
   } else {
     io.o_status.get.tx := m_tx.io.o_status

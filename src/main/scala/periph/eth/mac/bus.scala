@@ -1,10 +1,10 @@
 /*
- * File: bus.scala                                                             *
+ * File: bus.scala
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 04:55:20 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-07-20 03:12:08 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                *
@@ -150,10 +150,12 @@ class EthMacRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
 
   val rx_status = Output(UInt(32.W))
   val rx_config = Output(UInt(32.W))
+  val rx_depth = Output(UInt(32.W))
   val rx_frame = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
 
   val tx_status = Output(UInt(32.W))
   val tx_config = Output(UInt(32.W))
+  val tx_depth = Output(UInt(32.W))
   val tx_dlen = Output(UInt(32.W))
   val tx_frame = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
   
