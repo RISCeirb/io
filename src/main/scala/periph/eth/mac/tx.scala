@@ -1,10 +1,10 @@
 /*
- * File: tx.scala
+ * File: tx.scala                                                              *
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-20 02:49:26 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-27 02:35:28 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -320,27 +320,32 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   })  
 
   val m_afifo = Module(new GenAFifo(p, Bool(), UInt(8.W), 8, 2))
-  val m_dcnt = Module(new Counter(3))
+  val m_dcnt = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new Counter(3))}
+
+  val r_mii_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
+  val r_mii_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
 
   // ******************************
-  //        ASYNC FIFO / MII
+  //             INPUT
   // ******************************
-  val r_mii_valid = RegInit(false.B)
-  val r_mii_data = Reg(UInt(8.W))
-
   m_afifo.io.clk_in := clock
   m_afifo.io.rst_in := reset.asBool
 
+  m_afifo.io.b_in <> io.b_frame
+
+  // ******************************
+  //            OUTPUT
+  // ******************************
+  // ------------------------------
+  //           ASYNC FIFO
+  // ------------------------------
   m_afifo.io.clk_out := io.clk_tx
   m_afifo.io.rst_out := io.rst_tx
 
+  m_afifo.io.b_out.ready := ~r_mii_valid | m_dcnt.io.o_flag
+
   // ------------------------------
-  //             INPUT
-  // ------------------------------
-  m_afifo.io.b_in <> io.b_frame
-  
-  // ------------------------------
-  //            OUTPUT
+  //              MII
   // ------------------------------
   m_dcnt.io.i_limit := 2.U
   m_dcnt.io.i_init := ~r_mii_valid
@@ -353,9 +358,8 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
     r_mii_data := (r_mii_data >> 4.U)
   }
 
-  m_afifo.io.b_out.ready := ~r_mii_valid | m_dcnt.io.o_flag
   io.b_tx.en := r_mii_valid
-  io.b_tx.data := r_mii_data
+  io.b_tx.data := r_mii_data      
 }
 
 class EthMacTx (p: EthMacParams) extends Module {

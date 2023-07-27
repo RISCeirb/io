@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 08:31:57 am                                       *
+ * Last Modified: 2023-07-27 02:33:21 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,29 +34,22 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
     val b_frame = new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W))
   })  
 
-  val m_dcnt = Module(new Counter(3))
-  val m_ecnt = Module(new Counter(8))
+  val m_dcnt = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new Counter(3))}
+  val m_ecnt = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new Counter(8))}
   val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
 
-  val r_ipg = RegInit(true.B)
+  val r_mii_valid = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(0.B)}
+  val r_mii_err = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(Bool())}
+  val r_mii_data = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(UInt(8.W))}
+  val r_ipg = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(true.B)}
 
   val w_ipg = Wire(Bool())
 
   // ******************************
-  //        ASYNC FIFO / MII
-  // ******************************
-  val r_mii_valid = Reg(UInt(8.W))
-  val r_mii_err = Reg(Bool())
-  val r_mii_data = Reg(UInt(8.W))
-
-  m_afifo.io.clk_in := io.clk_rx
-  m_afifo.io.rst_in := io.rst_rx
-
-  m_afifo.io.clk_out := clock
-  m_afifo.io.rst_out := reset.asBool
-
-  // ------------------------------
   //             INPUT
+  // ******************************
+  // ------------------------------
+  //              MII
   // ------------------------------
   m_dcnt.io.i_limit := 2.U
   m_dcnt.io.i_init := false.B
@@ -74,17 +67,25 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
 
   r_ipg := (r_ipg & ~io.b_rx.dv) | w_ipg
 
+  // ------------------------------
+  //           ASYNC FIFO
+  // ------------------------------
+  m_afifo.io.clk_in := io.clk_rx
+  m_afifo.io.rst_in := io.rst_rx
+
   m_afifo.io.b_in.valid := r_mii_valid | w_ipg
   m_afifo.io.b_in.ctrl.get.err := r_mii_err
   m_afifo.io.b_in.ctrl.get.end := w_ipg
-  m_afifo.io.b_in.data.get := r_mii_data
+  m_afifo.io.b_in.data.get := r_mii_data  
 
-  // ------------------------------
+  // ******************************
   //            OUTPUT
-  // ------------------------------
+  // ******************************
+  m_afifo.io.clk_out := clock
+  m_afifo.io.rst_out := reset.asBool
+
   io.b_frame <> m_afifo.io.b_out
 }
-
 
 class EthMacRxCtrl (p: EthMacParams) extends Module {
   import herd.io.periph.eth.EthMacRxFSM._
