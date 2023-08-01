@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-20 02:49:52 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-07-31 09:27:18 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -65,7 +65,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
     val o_irq_mei = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
     val o_irq_lsi = if (p.useChamp) Some(Output(Vec(p.nHart, Vec(p.nChampTrapLvl, Bool())))) else None
-    val o_irq_lei = if (p.useChamp) Some(Output(Vec(p.nHart, Vec(p.nChampTrapLvl, Bool())))) else None    
+    val o_irq_lei = if (p.useChamp) Some(Output(Vec(p.nHart, Vec(p.nChampTrapLvl, Bool())))) else None  
   })
 
   // ******************************

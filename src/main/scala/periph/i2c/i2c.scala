@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:09:23 am                                       *
+ * Last Modified: 2023-07-31 09:27:07 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -367,7 +367,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   // ******************************
   //             I/Os
   // ******************************
-  io.o_idle := false.B
+  io.o_idle := (r_fsm === s0IDLE)
   io.o_err_aa := r_err_aa
   io.o_err_da := r_err_da
   io.b_req.ready := false.B
