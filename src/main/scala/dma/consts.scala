@@ -20,7 +20,7 @@ import chisel3.util._
 import chisel3.experimental.ChiselEnum
 
 
-object DmaMb4sFSM extends ChiselEnum {
+object DmaMilkFSM extends ChiselEnum {
   val s0IDLE, s1READ, s2WRITE, s3WAIT = Value
 }
 
@@ -36,13 +36,13 @@ object MMODE {
   def NBIT      = 1
 
   def DATA      = 0.U(NBIT.W)
-  def MB4S      = 1.U(NBIT.W)
+  def MILK      = 1.U(NBIT.W)
 }
 
 object SMODE {
   def NBIT      = 3
 
-  def MB4S      = 1.U(NBIT.W)
+  def MILK      = 1.U(NBIT.W)
   def SPI0      = 4.U(NBIT.W)
   def SPI1      = 5.U(NBIT.W)
   def SPI2      = 6.U(NBIT.W)

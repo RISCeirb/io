@@ -22,22 +22,22 @@ import scala.math._
 
 import herd.common.gen._
 import herd.common.field._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
 class Dma (p: DmaParams) extends Module {
-  require((p.nBufferDepth > p.nMb4sDepth), "Dma buffer must be greater than buffers in master and slave.")
+  require((p.nBufferDepth > p.nMilkDepth), "Dma buffer must be greater than buffers in master and slave.")
 
   val io =  IO( new Bundle {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
-    val b_port = Flipped(new Mb4sIO(p.pPort(0)))
+    val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val o_irq = Output(Bool())
 
-    val b_mmb4s = new Mb4sIO(p.pMb4s) 
-    val b_smb4s = new Mb4sIO(p.pMb4s) 
+    val b_mmilk = new MilkIO(p.pMilk) 
+    val b_smilk = new MilkIO(p.pMilk) 
   })
 
   val m_regmem = Module(new RegMem(p))
@@ -232,21 +232,21 @@ class Dma (p: DmaParams) extends Module {
   //             MASTER
   // ******************************
   m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
-  m_master.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMb4sDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMb4sDepth).valid 
+  m_master.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
   m_master.io.i_status := w_status 
   m_master.io.i_config := w_config 
 
-  m_master.io.b_mb4s <> io.b_mmb4s
+  m_master.io.b_milk <> io.b_mmilk
 
   // ******************************
   //             SLAVE
   // ******************************
   m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
-  m_slave.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMb4sDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMb4sDepth).valid 
+  m_slave.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
   m_slave.io.i_status := w_status 
   m_slave.io.i_config := w_config 
 
-  m_slave.io.b_mb4s <> io.b_smb4s
+  m_slave.io.b_milk <> io.b_smilk
 
   // ******************************
   //            BUFFER

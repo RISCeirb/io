@@ -19,11 +19,11 @@ import chisel3._
 import chisel3.experimental.IO
 import chisel3.util._
 
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
 object DmaConfigBase extends DmaConfig (
-  pMb4s = new Mb4sConfig(
+  pMilk = new MilkConfig(
     debug = true,
     readOnly = false,
     nHart = 1,
@@ -34,7 +34,7 @@ object DmaConfigBase extends DmaConfig (
     nField = 2,
     multiField = true
   ),
-  pPort = Array(new Mb4sConfig(
+  pPort = Array(new MilkConfig(
     debug = true,
     readOnly = false,
     nHart = 1,
@@ -50,7 +50,7 @@ object DmaConfigBase extends DmaConfig (
 
   useReqReg = true,
   nSpi = 1,
-  nMb4sDepth = 4,
+  nMilkDepth = 4,
   nBufferDepth = 8
 )
 

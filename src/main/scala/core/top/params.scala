@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.experimental.IO
 import chisel3.util._
 
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 import herd.io.core.regmem._
 import herd.io.core.clint._
 import herd.io.core.hpm._
@@ -29,7 +29,7 @@ import herd.io.periph.timer._
 trait IOCoreParams extends RegMemParams
                     with ClintParams
                     with HpmParams {
-  def pPort: Array[Mb4sParams]
+  def pPort: Array[MilkParams]
 
   def debug: Boolean  
   def nHart: Int
@@ -50,7 +50,7 @@ trait IOCoreParams extends RegMemParams
 }
 
 case class IOCoreConfig (
-  pPort: Array[Mb4sParams],
+  pPort: Array[MilkParams],
 
   debug: Boolean,
   nHart: Int,

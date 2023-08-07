@@ -19,11 +19,11 @@ import chisel3._
 import chisel3.experimental.IO
 import chisel3.util._
 
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
 object IOCoreConfigBase extends IOCoreConfig (
-  pPort = Array(new Mb4sConfig (
+  pPort = Array(new MilkConfig (
     debug = true,
     readOnly = false,
     nHart = 2,

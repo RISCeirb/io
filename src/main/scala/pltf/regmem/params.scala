@@ -20,14 +20,14 @@ import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 import herd.io.pltf.plic._
 
 
-trait RegMemParams extends Mb4sMemParams 
+trait RegMemParams extends MilkMemParams 
                   with GenParams
                   with PlicParams {
-  def pPort: Array[Mb4sParams]
+  def pPort: Array[MilkParams]
 
   def debug: Boolean  
   def nDataByte: Int = pPort(0).nDataByte
@@ -81,7 +81,7 @@ trait RegMemParams extends Mb4sMemParams
 }
 
 case class RegMemConfig (
-  pPort: Array[Mb4sParams],
+  pPort: Array[MilkParams],
 
   debug: Boolean,
   nAddrBit: Int,

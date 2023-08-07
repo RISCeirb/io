@@ -20,7 +20,7 @@ import chisel3.util._
 
 import herd.common.field._
 import herd.common.core.{HpcPipelineBus,HpcMemoryBus}
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 import herd.common.isa.priv.{IRQ => PIRQ}
 import herd.common.isa.champ.{IRQ => HFIRQ}
 import herd.common.isa.custom.{IRQ => CIRQ}
@@ -40,7 +40,7 @@ class IOCore (p: IOCoreParams) extends Module {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None 
-    val b_port = Flipped(new Mb4sIO(p.pPort(0)))
+    val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val b_clint = new ClintIO(p.nDataBit)
     val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus()))

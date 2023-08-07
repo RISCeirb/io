@@ -21,7 +21,7 @@ import chisel3.util._
 import herd.common.bus._
 import herd.common.gen._
 import herd.common.field._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
 class RegMem (p: DmaParams) extends Module {
@@ -29,7 +29,7 @@ class RegMem (p: DmaParams) extends Module {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
-    val b_port  = Flipped(new Mb4sIO(p.pPort(0)))
+    val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_dma = Flipped(new DmaRegMemIO(p))
   })
@@ -46,8 +46,8 @@ class RegMem (p: DmaParams) extends Module {
     return (w_ack.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
 
-  val m_req = Module(new Mb4sReqSReg(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new Mb4sReqBus(p.pPort(0)), UInt(p.nDataBit.W), false, false, true))
+  val m_req = Module(new MilkReqSReg(p.pPort(0), p.useReqReg))
+  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), false, false, true))
 
   val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
   val w_wfield = if (p.useField) Some(Wire(UInt(log2Ceil(p.nField).W))) else None
@@ -90,7 +90,7 @@ class RegMem (p: DmaParams) extends Module {
   // ******************************
   //              REQ
   // ******************************  
-  val w_req = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort(0)), UInt(0.W)))
+  val w_req = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
 
   val w_req_wait = Wire(Bool())  
 
@@ -193,11 +193,11 @@ class RegMem (p: DmaParams) extends Module {
   // ******************************
   //             ACK
   // ******************************  
-  val w_ack = Wire(new GenSVBus(p, new Mb4sReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
+  val w_ack = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_ack_pwait = Wire(Bool())
-  val w_mb4s_wwait = Wire(Bool())
-  val w_mb4s_rwait = Wire(Bool())
+  val w_milk_wwait = Wire(Bool())
+  val w_milk_rwait = Wire(Bool())
   
   // ------------------------------
   //           REGISTER
@@ -223,18 +223,18 @@ class RegMem (p: DmaParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmb4s = Module(new Mb4sDataSReg(p.pPort(0)))
+  val m_wmilk = Module(new MilkDataSReg(p.pPort(0)))
 
   // Write
   w_whart := w_ack.ctrl.get.hart
   if (p.useField) w_wfield.get := w_ack.field.get
 
-  m_wmb4s.io.b_port <> io.b_port.write
+  m_wmilk.io.b_port <> io.b_port.write
 
-  if (p.useFieldSlct) m_wmb4s.io.i_slct.get := w_slct_ack
-  m_wmb4s.io.b_sout.ready := w_ack.valid & w_ack.ctrl.get.wa
+  if (p.useFieldSlct) m_wmilk.io.i_slct.get := w_slct_ack
+  m_wmilk.io.b_sout.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-  w_wdata := m_wmb4s.io.b_sout.data.get
+  w_wdata := m_wmilk.io.b_sout.data.get
 
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
@@ -281,10 +281,10 @@ class RegMem (p: DmaParams) extends Module {
   // ------------------------------
   //             WAIT
   // ------------------------------
-  w_mb4s_wwait := w_ack.ctrl.get.wa & ~m_wmb4s.io.b_sout.valid
-  w_mb4s_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready(w_slct_ack.field) 
+  w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.io.b_sout.valid
+  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready(w_slct_ack.field) 
 
-  w_ack_pwait := w_ack.valid & (w_mb4s_wwait | w_mb4s_rwait)
+  w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
 
   // ******************************
   //             FIELD

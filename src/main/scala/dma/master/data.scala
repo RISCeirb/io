@@ -20,7 +20,7 @@ import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
 class DmaMasterData (p: DmaParams) extends Module {

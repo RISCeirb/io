@@ -20,7 +20,7 @@ import chisel3.util._
 
 import herd.common.bus._
 import herd.common.field._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 import herd.io.periph.gpio._
 import herd.io.periph.timer._
 import herd.io.periph.uart._
@@ -40,7 +40,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
-    val b_port  = Flipped(new Mb4sIO(p.pPort(0)))
+    val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_gpio = Vec(p.nGpio32b, new BiDirectIO(UInt(32.W)))
     val b_ps2_kb = if (p.usePs2Keyboard) Some(new Ps2IO()) else None

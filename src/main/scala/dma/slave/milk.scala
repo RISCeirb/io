@@ -1,9 +1,9 @@
 /*
- * File: mb4s.scala
+ * File: milk.scala
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 11:47:19 am
+ * Last Modified: 2023-05-31 11:47:24 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,11 +20,11 @@ import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 
 
-class DmaMasterMb4sReq (p: DmaParams) extends Module {
-  import herd.io.dma.DmaMb4sFSM._
+class DmaSlaveMilkReq (p: DmaParams) extends Module {
+  import herd.io.dma.DmaMilkFSM._
 
   val io =  IO( new Bundle {
     val o_idle = Output(Bool())
@@ -33,9 +33,9 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_slave = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
+    val b_master = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
 
-    val b_req = new Mb4sReqIO(p.pMb4s)
+    val b_req = new MilkReqIO(p.pMilk)
     val b_ack = new GenRVIO(p, Bool(), UInt(0.W))    
   })
 
@@ -47,22 +47,22 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
   // ******************************
   //              FSM
   // ******************************
-  w_last := (r_addr + SIZE.toByte(io.i_status.size)) >= (io.i_config.maddr + io.i_config.offset)
+  w_last := (r_addr + SIZE.toByte(io.i_status.size)) >= (io.i_config.saddr + io.i_config.offset)
 
   switch (r_fsm) {
     is (s0IDLE) {
       when (io.i_config.start & ~io.i_status.error) {
-        r_addr := io.i_config.maddr
+        r_addr := io.i_config.saddr
         when (io.i_config.rw) {
-          r_fsm := s1READ
+          r_fsm := s2WRITE 
         }.otherwise {
-          r_fsm := s2WRITE
+          r_fsm := s1READ
         }
       }
     }
 
     is (s1READ) {
-      when (io.b_ack.ready & io.b_req.ready(0) & ~io.i_wait) {
+      when (io.b_ack.ready & io.b_req.ready(0) & ~io.i_wait) {        
         when (w_last) {
           r_fsm := s3WAIT
         }.otherwise {
@@ -72,7 +72,7 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
     }
 
     is (s2WRITE) {
-      when (io.b_ack.ready & io.b_req.ready(0) & io.b_slave.valid) {
+      when (io.b_ack.ready & io.b_req.ready(0) & io.b_master.valid) {        
         when (w_last) {
           r_fsm := s3WAIT
         }.otherwise {
@@ -91,7 +91,7 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
   // ******************************
   //         MEMORY REQUEST
   // ******************************
-  io.b_req.valid := io.b_ack.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
+  io.b_req.valid := io.b_ack.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_master.valid))
   if (p.useField) io.b_req.field.get := io.i_status.field.get
   io.b_req.ctrl.hart := io.i_status.hart
   io.b_req.ctrl.op := (r_fsm === s2WRITE)
@@ -101,12 +101,12 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
   // ******************************
   //        ACK, SLAVE & I/Os
   // ******************************
-  io.b_slave.ready := io.b_req.ready(0) & (r_fsm === s2WRITE) & io.b_ack.ready
-  io.b_ack.valid := io.b_req.ready(0) & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
+  io.b_master.ready := io.b_req.ready(0) & (r_fsm === s2WRITE) & io.b_ack.ready
+  io.b_ack.valid := io.b_req.ready(0) & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_master.valid))
   io.b_ack.ctrl.get := w_last
 
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s3WAIT)
-  
+
   // ******************************
   //             DEBUG
   // ******************************
@@ -115,8 +115,8 @@ class DmaMasterMb4sReq (p: DmaParams) extends Module {
   }
 }
 
-class DmaMasterMb4sAck (p: DmaParams) extends Module {
-  import herd.io.dma.DmaMb4sFSM._
+class DmaSlaveMilkAck (p: DmaParams) extends Module {
+  import herd.io.dma.DmaMilkFSM._
 
   val io =  IO( new Bundle {
     val o_idle = Output(Bool())
@@ -126,10 +126,10 @@ class DmaMasterMb4sAck (p: DmaParams) extends Module {
 
     val b_req = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
 
-    val b_ack = new Mb4sAckIO(p.pMb4s) 
+    val b_ack = new MilkAckIO(p.pMilk) 
 
-    val b_data = Flipped(new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W)))
     val b_send = new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W))
+    val b_data = Flipped(new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W)))
   })
 
   val r_fsm = RegInit(s0IDLE)
@@ -145,9 +145,9 @@ class DmaMasterMb4sAck (p: DmaParams) extends Module {
     is (s0IDLE) {
       when (io.i_config.start & ~io.i_status.error) {
         when (io.i_config.rw) {
-          r_fsm := s1READ
-        }.otherwise {
           r_fsm := s2WRITE
+        }.otherwise {
+          r_fsm := s1READ
         }
       }
     }
@@ -204,7 +204,7 @@ class DmaMasterMb4sAck (p: DmaParams) extends Module {
   }
 }
 
-class DmaMasterMb4s (p: DmaParams) extends Module {
+class DmaSlaveMilk (p: DmaParams) extends Module {
   val io =  IO( new Bundle {
     val o_idle = Output(Bool())
     val i_idle = Input(Bool())
@@ -212,14 +212,14 @@ class DmaMasterMb4s (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_port = new Mb4sIO(p.pMb4s) 
+    val b_port = new MilkIO(p.pMilk) 
 
-    val b_slave = new DmaSync(p)
+    val b_master = new DmaSync(p)
   })
 
-  val m_req = Module(new DmaMasterMb4sReq(p))
-  val m_buf = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nMb4sDepth, 1, 1))
-  val m_ack = Module(new DmaMasterMb4sAck(p))
+  val m_req = Module(new DmaSlaveMilkReq(p))
+  val m_buf = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nMilkDepth, 1, 1))
+  val m_ack = Module(new DmaSlaveMilkAck(p))
 
   // ******************************
   //            REQUEST
@@ -230,7 +230,7 @@ class DmaMasterMb4s (p: DmaParams) extends Module {
   m_req.io.i_config := io.i_config
 
   m_req.io.b_req <> io.b_port.req
-  m_req.io.b_slave <> io.b_slave.req
+  m_req.io.b_master <> io.b_master.req
 
   // ******************************
   //             BUFFER
@@ -249,8 +249,8 @@ class DmaMasterMb4s (p: DmaParams) extends Module {
 
   m_ack.io.b_ack.read <> io.b_port.read
   m_ack.io.b_ack.write <> io.b_port.write
-  m_ack.io.b_data <> io.b_slave.data
-  m_ack.io.b_send <> io.b_slave.send
+  m_ack.io.b_data <> io.b_master.data
+  m_ack.io.b_send <> io.b_master.send
 
   // ******************************
   //              I/Os
@@ -265,14 +265,14 @@ class DmaMasterMb4s (p: DmaParams) extends Module {
   }
 }
 
-object DmaMasterMb4sReq extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaMasterMb4sReq(DmaConfigBase), args)
+object DmaSlaveMilkReq extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilkReq(DmaConfigBase), args)
 }
 
-object DmaMasterMb4sAck extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaMasterMb4sAck(DmaConfigBase), args)
+object DmaSlaveMilkAck extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilkAck(DmaConfigBase), args)
 }
 
-object DmaMasterMb4s extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaMasterMb4s(DmaConfigBase), args)
+object DmaSlaveMilk extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilk(DmaConfigBase), args)
 }

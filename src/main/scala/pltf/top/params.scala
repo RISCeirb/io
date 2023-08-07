@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.experimental.IO
 import chisel3.util._
 
-import herd.common.mem.mb4s._
+import herd.common.mem.milk._
 import herd.io.pltf.regmem._
 import herd.io.periph.gpio._
 import herd.io.periph.spi._
@@ -31,7 +31,7 @@ import herd.io.periph.eth._
 
 
 trait IOPltfParams extends RegMemParams {
-  def pPort: Array[Mb4sParams]
+  def pPort: Array[MilkParams]
 
   def debug: Boolean
   def nAddrBit: Int
@@ -114,7 +114,7 @@ trait IOPltfParams extends RegMemParams {
 }
 
 case class IOPltfConfig (
-  pPort: Array[Mb4sParams],
+  pPort: Array[MilkParams],
 
   debug: Boolean,
   nAddrBit: Int,
