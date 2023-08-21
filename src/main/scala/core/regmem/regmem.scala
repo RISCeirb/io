@@ -1,10 +1,10 @@
 /*
- * File: regmem.scala                                                          *
+ * File: regmem.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-03-02 01:37:36 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-08-21 02:57:20 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -19,6 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.bus._
+import herd.common.core.{HpcBus}
 import herd.common.gen._
 import herd.common.field._
 import herd.common.mem.mb4s._
@@ -41,6 +42,8 @@ class RegMem (p: RegMemParams) extends Module {
     val b_mtimer = if (!p.useChamp) Some(Flipped(new TimerRegMemIO())) else None
     val b_ltimer = if (p.useChamp) Some(Vec(p.nChampTrapLvl, Flipped(new TimerRegMemIO()))) else None
     val b_ctimer = if (p.nCTimer > 0) Some(Vec(p.nCTimer, Flipped(new TimerRegMemIO()))) else None
+
+    val i_hpc = Input(new HpcBus())
   })
 
   def isReqAddr(off: UInt): Bool = {
@@ -246,6 +249,26 @@ class RegMem (p: RegMemParams) extends Module {
         w_rdata := r_scratch(s)
       }
     }
+
+    // HPC
+    when (isReqAddr(COMMON.HPC_CYCLE.U)) {
+      w_rdata := io.i_hpc.cycle
+    } 
+    when (isReqAddr(COMMON.HPC_CYCLEH.U)) {
+      w_rdata := io.i_hpc.cycle(63, 0)
+    } 
+    when (isReqAddr(COMMON.HPC_TIME.U)) {
+      w_rdata := io.i_hpc.time
+    } 
+    when (isReqAddr(COMMON.HPC_TIMEH.U)) {
+      w_rdata := io.i_hpc.time(63, 0)
+    } 
+    when (isReqAddr(COMMON.HPC_INSTRET.U)) {
+      w_rdata := io.i_hpc.instret
+    } 
+    when (isReqAddr(COMMON.HPC_INSTRETH.U)) {
+      w_rdata := io.i_hpc.instret(63, 0)
+    } 
 
     // ''''''''''''''''''''''''''''''
     //            64 BITS

@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-27 06:19:39 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-08-21 02:50:21 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -30,7 +30,7 @@ trait RegMemParams extends Mb4sMemParams
   def debug: Boolean  
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
-  def nByte: String = "00001000"
+  def nByte: String = "00020000"
   def nAddrBit: Int
   def nAddrBase: String
   def readOnly: Boolean = pPort(0).readOnly

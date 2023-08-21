@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-03-21 04:51:45 pm
+ * Last Modified: 2023-08-21 02:59:54 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -74,6 +74,8 @@ class IOCore (p: IOCoreParams) extends Module {
 
   if (p.useFieldSlct) m_regmem.io.i_slct.get := io.i_slct.get
   m_regmem.io.b_port <> io.b_port
+
+  m_regmem.io.i_hpc := m_hpm.io.o_hpc(0)
 
   // ******************************
   //             CLINT
