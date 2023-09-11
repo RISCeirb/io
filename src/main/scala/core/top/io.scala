@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-08-21 02:59:54 pm
+ * Last Modified: 2023-09-11 02:50:37 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -166,6 +166,18 @@ class IOCore (p: IOCoreParams) extends Module {
     for (f <- 0 until p.nField) {
       io.b_field.get(f).free := m_regmem.io.b_field.get(f).free
     }
+  }
+  
+  // ******************************
+  //            REPORT
+  // ******************************
+  def report(): Unit = {
+    println("------------------------------")
+    println("Memory: CORE I/Os")
+    println("Address base: 0x" + p.nAddrBase)
+    println("Memory size:  0x" + p.nByte)
+    println("Data size: " + p.nDataBit)
+    println("------------------------------")
   }
 
   // ******************************
