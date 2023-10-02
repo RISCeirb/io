@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-09-11 02:51:00 pm
+ * Last Modified: 2023-09-26 09:32:10 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -203,6 +203,15 @@ class IOPltf (p: IOPltfParams) extends Module {
     println("Address base: 0x" + p.nAddrBase)
     println("Memory size:  0x" + p.nByte)
     println("Data size: " + p.nDataBit)
+    println("GPIOs: " + p.nGpio)
+    println("Platform timers: " + p.nPTimer)
+    println("UART: " + p.nUart)
+    println("SPI: " + p.nSpi)
+    println("I2C: " + p.nI2c)
+    if (p.usePs2Keyboard) {
+      println("PS/2 keyboard: 1")
+    }
+    println("Ethernet MAC: " + p.nEthMac)
     println("------------------------------")
   }
 
