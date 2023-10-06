@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 09:00:36 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-09-04 09:29:00 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -41,7 +41,7 @@ trait RegMemParams extends MilkMemParams
     }    
   }
   def nHart64b: Int = (nHart + 64 - 1) / 64
-  def nByte: String = "04020000"
+  def nByte: String = "04020010"
   def nAddrBit: Int
   def nAddrBase: String
   def readOnly: Boolean = pPort(0).readOnly

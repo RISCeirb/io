@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-20 03:14:37 pm
+ * Last Modified: 2023-09-04 09:28:50 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -117,6 +117,10 @@ object COMMON {
   def ETH_MAC0_TX_DEPTH     = "h4011868"
   def ETH_MAC0_TX_DLEN      = "h401186c"
   def ETH_MAC0_TX_FRAME     = "h4011870"
+
+  // Sim Ext
+  def SIMEXT_IDATA          = "h4020000"
+  def SIMEXT_ODATA          = "h4020004"
 }
 
 object PRIV {
