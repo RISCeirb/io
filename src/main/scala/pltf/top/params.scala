@@ -20,7 +20,7 @@ import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.mem.milk._
-import herd.io.pltf.regmem._
+import herd.io.pltf.mmap._
 import herd.io.periph.gpio._
 import herd.io.periph.spi._
 import herd.io.periph.uart._
@@ -30,7 +30,7 @@ import herd.io.periph.i2c._
 import herd.io.periph.eth._
 
 
-trait IOPltfParams extends RegMemParams {
+trait IOPltfParams extends MMapParams {
   def pPort: Array[MilkParams]
 
   def debug: Boolean
@@ -68,14 +68,14 @@ trait IOPltfParams extends RegMemParams {
   def pPs2Keyboard: Ps2Params = new Ps2Config (
     debug = debug,
     nDataByte = nDataByte,
-    useRegMem = true,
+    useMMap = true,
     nBufferDepth = nDataByte * 2
   )
   
   def pUart: UartParams = new UartConfig (
     debug = debug,
     nDataByte = nDataByte,
-    useRegMem = true,
+    useMMap = true,
     nBufferDepth = nUartFifoDepth
   )
 
@@ -90,7 +90,7 @@ trait IOPltfParams extends RegMemParams {
         } else {
           1
         },
-        useRegMem = true,
+        useMMap = true,
         nBufferDepth = nSpiFifoDepth
       ))
     }
@@ -100,14 +100,14 @@ trait IOPltfParams extends RegMemParams {
   def pI2c: I2cParams = new I2cConfig (
     debug = debug,
     nDataByte = nDataByte,
-    useRegMem = true,
+    useMMap = true,
     nBufferDepth = nI2cFifoDepth
   )
 
   def pEthMac: EthMacParams = new EthMacConfig (
     debug = debug,
     nDataByte = nDataByte,
-    useRegMem = true,
+    useMMap = true,
     nRxBufferDepth = nEthMacRxDepth,
     nTxBufferDepth = nEthMacTxDepth
   )

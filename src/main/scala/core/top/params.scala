@@ -20,13 +20,13 @@ import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.mem.milk._
-import herd.io.core.regmem._
+import herd.io.core.mmap._
 import herd.io.core.clint._
 import herd.io.core.hpm._
 import herd.io.periph.timer._
 
 
-trait IOCoreParams extends RegMemParams
+trait IOCoreParams extends MMapParams
                     with ClintParams
                     with HpmParams {
   def pPort: Array[MilkParams]

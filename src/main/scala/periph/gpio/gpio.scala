@@ -23,7 +23,7 @@ import herd.common.bus._
 
 class Gpio (p: GpioParams) extends Module {
   val io = IO(new Bundle {
-    val b_regmem = new GpioRegMemIO(p.nGpio32b)    
+    val b_mmap = new GpioMMapIO(p.nGpio32b)    
 
     val b_gpio = Vec(p.nGpio32b, new BiDirectIO(UInt(32.W)))
   })
@@ -40,14 +40,14 @@ class Gpio (p: GpioParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  io.b_regmem.eno := r_eno
+  io.b_mmap.eno := r_eno
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
   for (g32 <- 0 until p.nGpio32b) {
-    when (io.b_regmem.wen(g32 * 2)) {
-      r_eno(g32) := io.b_regmem.wdata
+    when (io.b_mmap.wen(g32 * 2)) {
+      r_eno(g32) := io.b_mmap.wdata
     }
   }
 
@@ -65,14 +65,14 @@ class Gpio (p: GpioParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  io.b_regmem.reg := w_reg
+  io.b_mmap.reg := w_reg
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
   for (g32 <- 0 until p.nGpio32b) {
-    when (io.b_regmem.wen(g32 * 2 + 1)) {
-      r_out(g32) := io.b_regmem.wdata
+    when (io.b_mmap.wen(g32 * 2 + 1)) {
+      r_out(g32) := io.b_mmap.wdata
     }
   }
 

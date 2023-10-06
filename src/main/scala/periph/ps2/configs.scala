@@ -23,7 +23,7 @@ import chisel3.util._
 object Ps2ConfigBase extends Ps2Config (
   debug = true,
   nDataByte = 4,
-  useRegMem = false,
+  useMMap = false,
   nBufferDepth = 8
 )
 

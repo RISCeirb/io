@@ -1,9 +1,9 @@
 /*
- * File: regmem.scala
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-08-21 02:57:20 pm
+ * Last Modified: 2023-10-06 10:33:37 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.core.regmem
+package herd.io.core.mmap
 
 import chisel3._
 import chisel3.util._
@@ -27,9 +27,9 @@ import herd.io.periph.uart._
 import herd.io.periph.timer._
 
 
-class RegMem (p: RegMemParams) extends Module {
-  require((p.pPort.size == 1), "Only one port is available for RegMem.")
-  require(((p.nDataBit == 32) || (p.nDataBit == 64)), "RegMem must have 32 or 64 data bits.")
+class MMap (p: MMapParams) extends Module {
+  require((p.pPort.size == 1), "Only one port is available for MMap.")
+  require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
   require((p.nCTimer <= CST.MAXCTIMER), "Only " + CST.MAXCTIMER + " core timers are possible.")
   require((p.nScratch <= CST.MAXSCRATCH), "Only " + CST.MAXSCRATCH + " scratch registers are possible.")
 
@@ -39,9 +39,9 @@ class RegMem (p: RegMemParams) extends Module {
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_mtimer = if (!p.useChamp) Some(Flipped(new TimerRegMemIO())) else None
-    val b_ltimer = if (p.useChamp) Some(Vec(p.nChampTrapLvl, Flipped(new TimerRegMemIO()))) else None
-    val b_ctimer = if (p.nCTimer > 0) Some(Vec(p.nCTimer, Flipped(new TimerRegMemIO()))) else None
+    val b_mtimer = if (!p.useChamp) Some(Flipped(new TimerMMapIO())) else None
+    val b_ltimer = if (p.useChamp) Some(Vec(p.nChampTrapLvl, Flipped(new TimerMMapIO()))) else None
+    val b_ctimer = if (p.nCTimer > 0) Some(Vec(p.nCTimer, Flipped(new TimerMMapIO()))) else None
 
     val i_hpc = Input(new HpcBus())
   })
@@ -510,8 +510,8 @@ class RegMem (p: RegMemParams) extends Module {
   } 
 }
 
-object RegMem extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new RegMem(RegMemConfigBase), args)
+object MMap extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(MMapConfigBase), args)
 }
 
 

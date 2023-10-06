@@ -40,7 +40,7 @@ class Dma (p: DmaParams) extends Module {
     val b_smilk = new MilkIO(p.pMilk) 
   })
 
-  val m_regmem = Module(new RegMem(p))
+  val m_mmap = Module(new MMap(p))
   val m_master = Module(new DmaMaster(p))
   val m_buf_req = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1))
   val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1))
@@ -54,12 +54,12 @@ class Dma (p: DmaParams) extends Module {
   val w_end = Wire(Bool())  
 
   // ******************************
-  //            REGMEM
+  //             MMAP 
   // ******************************
-  if (p.useField) m_regmem.io.b_field.get <> io.b_field.get
+  if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
 
-  if (p.useFieldSlct) m_regmem.io.i_slct.get := io.i_slct.get
-  m_regmem.io.b_port <> io.b_port
+  if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
+  m_mmap.io.b_port <> io.b_port
 
   // ******************************
   //            STATUS
@@ -83,13 +83,13 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  m_regmem.io.b_dma.status := Cat(
+  m_mmap.io.b_dma.status := Cat(
     0.U(8.W),
     0.U(8.W),
     0.U(8.W),
     0.U(6 - SIZE.NBIT), r_status.size, r_status.error, r_status.idle
   ) 
-  m_regmem.io.b_dma.hart := r_status.hart
+  m_mmap.io.b_dma.hart := r_status.hart
 
   // ------------------------------
   //             WRITE
@@ -98,9 +98,9 @@ class Dma (p: DmaParams) extends Module {
   r_status.error := w_status.error
 
   // Update at start
-  when (m_regmem.io.b_dma.wen(1) & r_status.idle) {
-    r_status.hart := m_regmem.io.b_dma.whart
-    if (p.useField) r_status.field.get := m_regmem.io.b_dma.wfield.get
+  when (m_mmap.io.b_dma.wen(1) & r_status.idle) {
+    r_status.hart := m_mmap.io.b_dma.whart
+    if (p.useField) r_status.field.get := m_mmap.io.b_dma.wfield.get
 
     r_status.size := SIZE.B1.U
     for (b <- 1 to log2Ceil(p.nDataByte)) {
@@ -129,15 +129,15 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  m_regmem.io.b_dma.config := Cat(  0.U(8.W),
+  m_mmap.io.b_dma.config := Cat(  0.U(8.W),
                                   0.U((8 - SMODE.NBIT).W), r_config.smode,
                                   0.U((8 - MMODE.NBIT).W), r_config.mmode,
                                   0.U((6 - SIZE.NBIT).W), r_config.size, r_config.rw, r_config.start)
-  m_regmem.io.b_dma.maddr := r_config.maddr
-  m_regmem.io.b_dma.saddr := r_config.saddr
-  m_regmem.io.b_dma.offset := r_config.offset
-  m_regmem.io.b_dma.data := r_config.data
-  m_regmem.io.b_dma.cmd := r_config.cmd  
+  m_mmap.io.b_dma.maddr := r_config.maddr
+  m_mmap.io.b_dma.saddr := r_config.saddr
+  m_mmap.io.b_dma.offset := r_config.offset
+  m_mmap.io.b_dma.data := r_config.data
+  m_mmap.io.b_dma.cmd := r_config.cmd  
 
   // ------------------------------
   //             WRITE
@@ -145,85 +145,85 @@ class Dma (p: DmaParams) extends Module {
   r_config.start := false.B
   when (~r_config.start & r_status.idle) {
     // Config
-    when (m_regmem.io.b_dma.wen(1)) {
-      r_config.start := m_regmem.io.b_dma.wdata(0)
-      r_config.rw := m_regmem.io.b_dma.wdata(1)
-      r_config.size := m_regmem.io.b_dma.wdata(2 + SIZE.NBIT - 1, 2)
-      r_config.mmode := m_regmem.io.b_dma.wdata(8 + MMODE.NBIT - 1, 8)
-      r_config.smode := m_regmem.io.b_dma.wdata(16 + SMODE.NBIT - 1, 16)
+    when (m_mmap.io.b_dma.wen(1)) {
+      r_config.start := m_mmap.io.b_dma.wdata(0)
+      r_config.rw := m_mmap.io.b_dma.wdata(1)
+      r_config.size := m_mmap.io.b_dma.wdata(2 + SIZE.NBIT - 1, 2)
+      r_config.mmode := m_mmap.io.b_dma.wdata(8 + MMODE.NBIT - 1, 8)
+      r_config.smode := m_mmap.io.b_dma.wdata(16 + SMODE.NBIT - 1, 16)
     }
     // Master address
-    when (m_regmem.io.b_dma.wen(4)) {
-      r_config.maddr := Cat(r_config.maddr(63, 32), m_regmem.io.b_dma.wdata)
+    when (m_mmap.io.b_dma.wen(4)) {
+      r_config.maddr := Cat(r_config.maddr(63, 32), m_mmap.io.b_dma.wdata)
     }
-    when (m_regmem.io.b_dma.wen(5)) {
-      r_config.maddr := Cat(m_regmem.io.b_dma.wdata, r_config.maddr(31, 0))
+    when (m_mmap.io.b_dma.wen(5)) {
+      r_config.maddr := Cat(m_mmap.io.b_dma.wdata, r_config.maddr(31, 0))
     }
-    when (m_regmem.io.b_dma.wen(4) & m_regmem.io.b_dma.wen(5)) {
-      r_config.maddr := m_regmem.io.b_dma.wdata
+    when (m_mmap.io.b_dma.wen(4) & m_mmap.io.b_dma.wen(5)) {
+      r_config.maddr := m_mmap.io.b_dma.wdata
     }
     // Slave Address
-    when (m_regmem.io.b_dma.wen(6)) {
-      r_config.saddr := Cat(r_config.saddr(63, 32), m_regmem.io.b_dma.wdata)
+    when (m_mmap.io.b_dma.wen(6)) {
+      r_config.saddr := Cat(r_config.saddr(63, 32), m_mmap.io.b_dma.wdata)
     }
-    when (m_regmem.io.b_dma.wen(7)) {
-      r_config.saddr := Cat(m_regmem.io.b_dma.wdata, r_config.saddr(31, 0))
+    when (m_mmap.io.b_dma.wen(7)) {
+      r_config.saddr := Cat(m_mmap.io.b_dma.wdata, r_config.saddr(31, 0))
     }
-    when (m_regmem.io.b_dma.wen(6) & m_regmem.io.b_dma.wen(7)) {
-      r_config.saddr := m_regmem.io.b_dma.wdata
+    when (m_mmap.io.b_dma.wen(6) & m_mmap.io.b_dma.wen(7)) {
+      r_config.saddr := m_mmap.io.b_dma.wdata
     }
     // Address offset
-    when (m_regmem.io.b_dma.wen(8)) {
-      r_config.offset := Cat(r_config.offset(63, 32), m_regmem.io.b_dma.wdata)
+    when (m_mmap.io.b_dma.wen(8)) {
+      r_config.offset := Cat(r_config.offset(63, 32), m_mmap.io.b_dma.wdata)
     }
-    when (m_regmem.io.b_dma.wen(9)) {
-      r_config.offset := Cat(m_regmem.io.b_dma.wdata, r_config.offset(31, 0))
+    when (m_mmap.io.b_dma.wen(9)) {
+      r_config.offset := Cat(m_mmap.io.b_dma.wdata, r_config.offset(31, 0))
     }
-    when (m_regmem.io.b_dma.wen(8) & m_regmem.io.b_dma.wen(9)) {
-      r_config.offset := m_regmem.io.b_dma.wdata
+    when (m_mmap.io.b_dma.wen(8) & m_mmap.io.b_dma.wen(9)) {
+      r_config.offset := m_mmap.io.b_dma.wdata
     }
     // Data
-    when (m_regmem.io.b_dma.wen(10)) {
-      r_config.data := Cat(r_config.data(255, 64),  r_config.data(63, 32),    m_regmem.io.b_dma.wdata)
+    when (m_mmap.io.b_dma.wen(10)) {
+      r_config.data := Cat(r_config.data(255, 64),  r_config.data(63, 32),    m_mmap.io.b_dma.wdata)
     }
-    when (m_regmem.io.b_dma.wen(11)) {
-      r_config.data := Cat(r_config.data(255, 64),  m_regmem.io.b_dma.wdata,    r_config.data(31, 0))
+    when (m_mmap.io.b_dma.wen(11)) {
+      r_config.data := Cat(r_config.data(255, 64),  m_mmap.io.b_dma.wdata,    r_config.data(31, 0))
     }
-    when (m_regmem.io.b_dma.wen(10) & m_regmem.io.b_dma.wen(11)) {
-      r_config.data := Cat(r_config.data(255, 64),  m_regmem.io.b_dma.wdata)
+    when (m_mmap.io.b_dma.wen(10) & m_mmap.io.b_dma.wen(11)) {
+      r_config.data := Cat(r_config.data(255, 64),  m_mmap.io.b_dma.wdata)
     }
-    when (m_regmem.io.b_dma.wen(12)) {
-      r_config.data := Cat(r_config.data(255, 128), r_config.data(128, 96),   m_regmem.io.b_dma.wdata,    r_config.data(63, 0))
+    when (m_mmap.io.b_dma.wen(12)) {
+      r_config.data := Cat(r_config.data(255, 128), r_config.data(128, 96),   m_mmap.io.b_dma.wdata,    r_config.data(63, 0))
     }
-    when (m_regmem.io.b_dma.wen(13)) {
-      r_config.data := Cat(r_config.data(255, 128), m_regmem.io.b_dma.wdata,    r_config.data(95, 64),    r_config.data(63, 0))
+    when (m_mmap.io.b_dma.wen(13)) {
+      r_config.data := Cat(r_config.data(255, 128), m_mmap.io.b_dma.wdata,    r_config.data(95, 64),    r_config.data(63, 0))
     }
-    when (m_regmem.io.b_dma.wen(12) & m_regmem.io.b_dma.wen(13)) {
-      r_config.data := Cat(r_config.data(255, 128), m_regmem.io.b_dma.wdata,    r_config.data(63, 0))
+    when (m_mmap.io.b_dma.wen(12) & m_mmap.io.b_dma.wen(13)) {
+      r_config.data := Cat(r_config.data(255, 128), m_mmap.io.b_dma.wdata,    r_config.data(63, 0))
     } 
-    when (m_regmem.io.b_dma.wen(14)) {
-      r_config.data := Cat(r_config.data(255, 192), r_config.data(191, 128),  m_regmem.io.b_dma.wdata,    r_config.data(127, 0))
+    when (m_mmap.io.b_dma.wen(14)) {
+      r_config.data := Cat(r_config.data(255, 192), r_config.data(191, 128),  m_mmap.io.b_dma.wdata,    r_config.data(127, 0))
     }
-    when (m_regmem.io.b_dma.wen(15)) {
-      r_config.data := Cat(r_config.data(255, 192), m_regmem.io.b_dma.wdata,    r_config.data(159, 128),  r_config.data(127, 0))
+    when (m_mmap.io.b_dma.wen(15)) {
+      r_config.data := Cat(r_config.data(255, 192), m_mmap.io.b_dma.wdata,    r_config.data(159, 128),  r_config.data(127, 0))
     }
-    when (m_regmem.io.b_dma.wen(14) & m_regmem.io.b_dma.wen(15)) {
-      r_config.data := Cat(r_config.data(255, 192), m_regmem.io.b_dma.wdata,    r_config.data(127, 0))
+    when (m_mmap.io.b_dma.wen(14) & m_mmap.io.b_dma.wen(15)) {
+      r_config.data := Cat(r_config.data(255, 192), m_mmap.io.b_dma.wdata,    r_config.data(127, 0))
     }
-    when (m_regmem.io.b_dma.wen(16)) {
-      r_config.data := Cat(r_config.data(255, 224), r_config.data(191, 128),  m_regmem.io.b_dma.wdata,    r_config.data(191, 0))
+    when (m_mmap.io.b_dma.wen(16)) {
+      r_config.data := Cat(r_config.data(255, 224), r_config.data(191, 128),  m_mmap.io.b_dma.wdata,    r_config.data(191, 0))
     }
-    when (m_regmem.io.b_dma.wen(17)) {
-      r_config.data := Cat(m_regmem.io.b_dma.wdata,   r_config.data(223, 192),  r_config.data(191, 0))
+    when (m_mmap.io.b_dma.wen(17)) {
+      r_config.data := Cat(m_mmap.io.b_dma.wdata,   r_config.data(223, 192),  r_config.data(191, 0))
     }
-    when (m_regmem.io.b_dma.wen(16) & m_regmem.io.b_dma.wen(17)) {
-      r_config.data := Cat(m_regmem.io.b_dma.wdata,   r_config.data(191, 0))
+    when (m_mmap.io.b_dma.wen(16) & m_mmap.io.b_dma.wen(17)) {
+      r_config.data := Cat(m_mmap.io.b_dma.wdata,   r_config.data(191, 0))
     }
 
     // Command
     for (c <- 0 until 2) {
-      when (m_regmem.io.b_dma.wen(18 + c)) {
-        r_config.cmd(c) := m_regmem.io.b_dma.wdata
+      when (m_mmap.io.b_dma.wen(18 + c)) {
+        r_config.cmd(c) := m_mmap.io.b_dma.wdata
       }
     }
   } 

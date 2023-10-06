@@ -31,7 +31,7 @@ class PlicConfigBus extends Bundle {
 // ******************************
 //       MEMORY REGISTER BUS
 // ******************************
-class PlicRegMemIO (p: PlicParams) extends Bundle {
+class PlicMMapIO (p: PlicParams) extends Bundle {
   val wsip = Input(Vec(p.nPlicCause, Bool()))  
   val wip = Input(Vec(p.nPlicCause32b, Bool())) 
   val wattr = Input(Vec(p.nPlicCause, Bool()))  

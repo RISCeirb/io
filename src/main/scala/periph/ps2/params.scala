@@ -32,13 +32,13 @@ trait Ps2Params extends GenParams {
   def multiField: Boolean = false
   def nPart: Int = 1
   
-  def useRegMem: Boolean
+  def useMMap: Boolean
   def nBufferDepth: Int
 }
 
 case class Ps2Config (
   debug: Boolean,
   nDataByte: Int,
-  useRegMem: Boolean,
+  useMMap: Boolean,
   nBufferDepth: Int
 ) extends Ps2Params

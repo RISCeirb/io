@@ -50,7 +50,7 @@ class DmaConfigBus (p: DmaParams) extends Bundle {
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class DmaRegMemIO(p: GenParams) extends Bundle {
+class DmaMMapIO(p: GenParams) extends Bundle {
   val wen = Input(Vec(20, Bool()))
   val wdata = Input(UInt(64.W))
   val whart = Input(UInt(32.W))

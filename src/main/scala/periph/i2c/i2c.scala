@@ -409,11 +409,11 @@ class I2c (p: I2cParams) extends Module {
     val o_irq_req = Output(Bool())
     val o_irq_read = Output(Bool())    
 
-    val b_regmem = if (p.useRegMem) Some(new I2cRegMemIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new I2cMMapIO(p, p.nDataByte)) else None    
 
-    val o_status = if (!p.useRegMem) Some(Output(new I2cStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new I2cConfigBus())) else None
-    val b_port = if (!p.useRegMem) Some(new I2cPortIO(p, p.nDataByte)) else None
+    val o_status = if (!p.useMMap) Some(Output(new I2cStatusBus())) else None
+    val i_config = if (!p.useMMap) Some(Input(new I2cConfigBus())) else None
+    val b_port = if (!p.useMMap) Some(new I2cPortIO(p, p.nDataByte)) else None
 
     val b_i2c = new I2cIO()
   })
@@ -461,8 +461,8 @@ class I2c (p: I2cParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.status := Cat(  0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.status := Cat(  0.U(8.W),
                                     0.U(4.W), w_status.av.asUInt,
                                     0.U(4.W), w_status.full.asUInt,
                                     w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
@@ -483,30 +483,30 @@ class I2c (p: I2cParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  if (p.useRegMem) {
-    io.b_regmem.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
+  if (p.useMMap) {
+    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
                                     0.U(8.W),
                                     0.U(8.W), 
                                     0.U(7.W), r_config.en)
-    io.b_regmem.get.cycle := r_config.cycle
-    io.b_regmem.get.addr := r_config.addr
+    io.b_mmap.get.cycle := r_config.cycle
+    io.b_mmap.get.addr := r_config.addr
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1)) {
-      r_config.en := io.b_regmem.get.wdata(0)
-      r_config.irq := io.b_regmem.get.wdata(24 + IRQ.NBIT - 1, 24)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(1)) {
+      r_config.en := io.b_mmap.get.wdata(0)
+      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
     }
   
-    when (io.b_regmem.get.wen(2)) {
-      r_config.cycle := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(2)) {
+      r_config.cycle := io.b_mmap.get.wdata
     }
   
-    when (io.b_regmem.get.wen(3)) {
-      r_config.addr := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(3)) {
+      r_config.addr := io.b_mmap.get.wdata
     }
   }
 
@@ -519,15 +519,15 @@ class I2c (p: I2cParams) extends Module {
   m_creq.io.i_flush := false.B
   m_dreq.io.i_flush := false.B
 
-  if (p.useRegMem) {
+  if (p.useMMap) {
     for (b <- 0 until p.nDataByte) {
-      io.b_regmem.get.creq(b).ready := m_creq.io.b_in(b).ready
-      m_creq.io.b_in(b).valid := io.b_regmem.get.creq(b).valid
-      m_creq.io.b_in(b).ctrl.get.rw := io.b_regmem.get.creq(b).ctrl.get(0)
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_regmem.get.creq(b).ctrl.get(7)
+      io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
+      m_creq.io.b_in(b).valid := io.b_mmap.get.creq(b).valid
+      m_creq.io.b_in(b).ctrl.get.rw := io.b_mmap.get.creq(b).ctrl.get(0)
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.creq(b).ctrl.get(7)
     }
 
-    m_dreq.io.b_in <> io.b_regmem.get.dreq
+    m_dreq.io.b_in <> io.b_mmap.get.dreq
   } else {
     m_creq.io.b_in <> io.b_port.get.creq
     m_dreq.io.b_in <> io.b_port.get.dreq
@@ -554,8 +554,8 @@ class I2c (p: I2cParams) extends Module {
   m_read.io.i_flush := false.B
 
   m_read.io.b_in(0) <> m_i2c.io.b_read
-  if (p.useRegMem) {
-    io.b_regmem.get.read <> m_read.io.b_out
+  if (p.useMMap) {
+    io.b_mmap.get.read <> m_read.io.b_out
   } else {
     io.b_port.get.read <> m_read.io.b_out
   }

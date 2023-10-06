@@ -34,7 +34,7 @@ class TimerConfigBus extends Bundle {
 // ******************************
 //       MEMORY REGISTER BUS
 // ******************************
-class TimerRegMemIO extends Bundle {
+class TimerMMapIO extends Bundle {
   val wen = Input(Vec(6, Bool()))  
   val wdata = Input(UInt(64.W))    
   

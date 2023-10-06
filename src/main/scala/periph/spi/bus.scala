@@ -61,7 +61,7 @@ class SpiCtrlBus extends Bundle {
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class SpiRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
+class SpiMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val wen = Input(Vec(3, Bool()))  
   val wdata = Input(UInt(32.W))    
 

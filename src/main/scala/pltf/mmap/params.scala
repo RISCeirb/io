@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-08-21 02:50:21 pm
+ * Last Modified: 2023-09-04 09:29:00 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.core.regmem
+package herd.io.pltf.mmap
 
 import chisel3._
 import chisel3.experimental.IO
@@ -21,16 +21,27 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.mem.milk._
+import herd.io.pltf.plic._
 
 
-trait RegMemParams extends MilkMemParams 
-                  with GenParams {
+trait MMapParams extends MilkMemParams 
+                  with GenParams
+                  with PlicParams {
   def pPort: Array[MilkParams]
-  
+
   def debug: Boolean  
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
-  def nByte: String = "00020000"
+  def nHart: Int = pPort(0).nHart
+  def nHart32b: Int = {
+    if (nDataBit >= 64) {
+      return (nHart + 64 - 1) / 32
+    } else {
+      return (nHart + 32 - 1) / 32
+    }    
+  }
+  def nHart64b: Int = (nHart + 64 - 1) / 64
+  def nByte: String = "04020010"
   def nAddrBit: Int
   def nAddrBase: String
   def readOnly: Boolean = pPort(0).readOnly
@@ -43,11 +54,33 @@ trait RegMemParams extends MilkMemParams
   def nPart: Int = pPort(0).nPart
 
   def useReqReg: Boolean
-  def nScratch: Int  
-  def nCTimer: Int  
+  def nPlicContext: Int = {
+    if (useChamp) {
+      return nHart * nChampTrapLvl
+    } else {
+      return nHart
+    }
+  }
+  def nPlicPrio: Int
+  def nGpio: Int
+  def nGpio32b: Int = (nGpio + 32 - 1) / 32
+  def useDma: Boolean
+  def nUart: Int
+  def nPTimer: Int 
+  def usePs2Keyboard: Boolean
+  def nSpi: Int 
+  def nI2c: Int 
+  def nEthMac: Int
+  def nEthMacRxDepth: Int
+  def nEthMacTxDepth: Int
+  def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
+    useDma = useDma,
+    nUart = nUart,
+    nPTimer = nPTimer
+  )
 }
 
-case class RegMemConfig (
+case class MMapConfig (
   pPort: Array[MilkParams],
 
   debug: Boolean,
@@ -57,6 +90,15 @@ case class RegMemConfig (
   nChampTrapLvl: Int,
 
   useReqReg: Boolean,
-  nScratch: Int,  
-  nCTimer : Int
-) extends RegMemParams
+  nPlicPrio: Int,
+  nGpio: Int,
+  useDma: Boolean,
+  nUart: Int,
+  nPTimer: Int,
+  usePs2Keyboard: Boolean,
+  nSpi: Int, 
+  nI2c: Int,
+  nEthMac: Int,
+  nEthMacRxDepth: Int,
+  nEthMacTxDepth: Int
+) extends MMapParams

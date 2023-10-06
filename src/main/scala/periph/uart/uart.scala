@@ -29,11 +29,11 @@ class Uart(p: UartParams) extends Module {
     val o_irq_tx = Output(Bool())
     val o_irq_rx = Output(Bool())
 
-    val b_regmem = if (p.useRegMem) Some(new UartRegMemIO(p, p.nDataByte)) else None
+    val b_mmap = if (p.useMMap) Some(new UartMMapIO(p, p.nDataByte)) else None
 
-    val o_status = if (!p.useRegMem) Some(Output(new UartStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new UartConfigBus())) else None
-    val b_port = if (!p.useRegMem) Some(new UartPortIO(p, p.nDataByte)) else None
+    val o_status = if (!p.useMMap) Some(Output(new UartStatusBus())) else None
+    val i_config = if (!p.useMMap) Some(Input(new UartConfigBus())) else None
+    val b_port = if (!p.useMMap) Some(new UartPortIO(p, p.nDataByte)) else None
 
     val b_uart = new UartIO()
   })
@@ -70,8 +70,8 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.status := Cat(  0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.status := Cat(  0.U(8.W),
                                     0.U(4.W), w_status.av.asUInt,
                                     0.U(4.W), w_status.full.asUInt,
                                     0.U(7.W), w_status.idle)
@@ -92,28 +92,28 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
+  if (p.useMMap) {
+    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
                                     0.U(8.W),
                                     0.U(8.W),
                                     0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
-    io.b_regmem.get.cycle := r_config.cycle
+    io.b_mmap.get.cycle := r_config.cycle
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1)) {
-      r_config.en := io.b_regmem.get.wdata(0)
-      r_config.is8bit := io.b_regmem.get.wdata(1)
-      r_config.parity := io.b_regmem.get.wdata(2)
-      r_config.stop := io.b_regmem.get.wdata(4, 3)
-      r_config.irq := io.b_regmem.get.wdata(24 + IRQ.NBIT - 1, 24)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(1)) {
+      r_config.en := io.b_mmap.get.wdata(0)
+      r_config.is8bit := io.b_mmap.get.wdata(1)
+      r_config.parity := io.b_mmap.get.wdata(2)
+      r_config.stop := io.b_mmap.get.wdata(4, 3)
+      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
     }
   
-    when (io.b_regmem.get.wen(2)) {
-      r_config.cycle := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(2)) {
+      r_config.cycle := io.b_mmap.get.wdata
     } 
   } else {
     r_config := io.i_config.get
@@ -126,8 +126,8 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   m_tx_fifo.io.i_flush := false.B
 
-  if (p.useRegMem) {
-    io.b_regmem.get.tx <> m_tx_fifo.io.b_in
+  if (p.useMMap) {
+    io.b_mmap.get.tx <> m_tx_fifo.io.b_in
   } else {
     io.b_port.get.tx <> m_tx_fifo.io.b_in
   } 
@@ -158,8 +158,8 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   m_rx_fifo.io.i_flush := false.B
 
-  if (p.useRegMem) {
-    m_rx_fifo.io.b_out <> io.b_regmem.get.rx
+  if (p.useMMap) {
+    m_rx_fifo.io.b_out <> io.b_mmap.get.rx
   } else {
     m_rx_fifo.io.b_out <> io.b_port.get.rx
   }

@@ -50,7 +50,7 @@ class Plic (p: PlicParams) extends Module {
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "PLIC must have 32 or 64 bits.")  
   
   val io = IO( new Bundle {
-    val b_regmem = new PlicRegMemIO(p)
+    val b_mmap = new PlicMMapIO(p)
 
     val o_irq_ei = Output(Vec(p.nPlicContext, Bool()))
     val i_irq = Input(Vec(p.nPlicCause, Bool()))
@@ -101,20 +101,20 @@ class Plic (p: PlicParams) extends Module {
   // Priority
   r_sip(0) := 0.U
   for (ca <- 1 until p.nPlicCause) {
-    when (io.b_regmem.wsip(ca)) {
-      r_sip(ca) := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_regmem.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+    when (io.b_mmap.wsip(ca)) {
+      r_sip(ca) := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
     }
   }
 
   // Pending
 //  for (ca <- 0 until p.nPlicCause32b) {
 //    w_wip_clear(ca) := Cat(Fill(32, 1.B))
-//    when (io.b_regmem.wip(ca)) {
-//      w_wip_clear(ca) := ~io.b_regmem.wdata
+//    when (io.b_mmap.wip(ca)) {
+//      w_wip_clear(ca) := ~io.b_mmap.wdata
 //    }
 //    if ((p.nDataBit >= 64) && (ca > 0)) {
-//      when (io.b_regmem.wip(ca - 1) & io.b_regmem.wip(ca)) {
-//        w_wip_clear(ca) := ~(io.b_regmem.wdata(63, 32))
+//      when (io.b_mmap.wip(ca - 1) & io.b_mmap.wip(ca)) {
+//        w_wip_clear(ca) := ~(io.b_mmap.wdata(63, 32))
 //      }
 //    }
 //  }
@@ -122,19 +122,19 @@ class Plic (p: PlicParams) extends Module {
   // Attribute
   r_attr(0) := 0.U
   for (ca <- 1 until p.nPlicCause) {
-    when (io.b_regmem.wattr(ca)) {
-      r_attr(ca) := Cat(0.U(5.W), io.b_regmem.wdata(2, 1), 0.U(1.W))
+    when (io.b_mmap.wattr(ca)) {
+      r_attr(ca) := Cat(0.U(5.W), io.b_mmap.wdata(2, 1), 0.U(1.W))
     }
   }
 
   // Enable
   for (co <- 0 until p.nPlicContext) {
     for (ca <- 0 until p.nPlicCause32b) {
-      when (io.b_regmem.wen(co)(ca)) {
+      when (io.b_mmap.wen(co)(ca)) {
         if (ca == 0) {
-          r_en(co)(ca) := Cat(io.b_regmem.wdata(31, 1), 0.U(1.W))
+          r_en(co)(ca) := Cat(io.b_mmap.wdata(31, 1), 0.U(1.W))
         } else {
-          r_en(co)(ca) := io.b_regmem.wdata
+          r_en(co)(ca) := io.b_mmap.wdata
         }        
       } 
     }
@@ -145,20 +145,20 @@ class Plic (p: PlicParams) extends Module {
 //    w_wclaim_en(co) := false.B
 //    w_wclaim_id(co) := 0.U
 //
-//    when (io.b_regmem.wcfg(co)(0)) {
-//      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_regmem.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+//    when (io.b_mmap.wcfg(co)(0)) {
+//      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
 //    }     
 //    r_cfg(co).claim := w_rclaim_id(co)
-//    when (io.b_regmem.wcfg(co)(1)) {
+//    when (io.b_mmap.wcfg(co)(1)) {
 //      w_wclaim_en(co) := true.B
-//      w_wclaim_id(co) := io.b_regmem.wdata(log2Ceil(p.nPlicCause) - 1, 0)
+//      w_wclaim_id(co) := io.b_mmap.wdata(log2Ceil(p.nPlicCause) - 1, 0)
 //    }  
 //  }
 
   // Config: Threshold
   for (co <- 0 until p.nPlicContext) {
-    when (io.b_regmem.wcfg(co)(0)) {
-      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_regmem.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+    when (io.b_mmap.wcfg(co)(0)) {
+      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
     }  
   }
 
@@ -169,7 +169,7 @@ class Plic (p: PlicParams) extends Module {
   
   for (co <- 0 until p.nPlicContext) {
     for (ca <- 0 until p.nPlicCause) {
-      when (io.b_regmem.wcfg(co)(1) & (ca.U === io.b_regmem.wdata)) {
+      when (io.b_mmap.wcfg(co)(1) & (ca.U === io.b_mmap.wdata)) {
         w_wclaim_clear(ca) := false.B
       }
     }
@@ -194,11 +194,11 @@ class Plic (p: PlicParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  io.b_regmem.sip := r_sip
-  io.b_regmem.ip := r_ip
-  io.b_regmem.attr := r_attr
-  io.b_regmem.en := r_en
-  io.b_regmem.cfg := r_cfg
+  io.b_mmap.sip := r_sip
+  io.b_mmap.ip := r_ip
+  io.b_mmap.attr := r_attr
+  io.b_mmap.en := r_en
+  io.b_mmap.cfg := r_cfg
 
   // ******************************
   //        PENDING INTERRUPTS

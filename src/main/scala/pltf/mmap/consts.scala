@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.pltf.regmem
+package herd.io.pltf.mmap
 
 import chisel3._
 import chisel3.util._

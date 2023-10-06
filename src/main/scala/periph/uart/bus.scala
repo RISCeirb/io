@@ -59,7 +59,7 @@ class UartPortIO(p: GenParams, nDataByte: Int) extends Bundle {
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class UartRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
+class UartMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val wen = Input(Vec(3, Bool()))  
   val wdata = Input(UInt(32.W))    
 

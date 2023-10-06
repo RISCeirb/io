@@ -23,7 +23,7 @@ class Timer(p: TimerParams) extends Module {
   val io = IO(new Bundle {
     val o_irq = Output(Bool())
 
-    val b_regmem = new TimerRegMemIO()    
+    val b_mmap = new TimerMMapIO()    
   })
 
   val r_status = Reg(new TimerStatusBus())
@@ -43,7 +43,7 @@ class Timer(p: TimerParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  io.b_regmem.status := Cat(  0.U(8.W),
+  io.b_mmap.status := Cat(  0.U(8.W),
                               0.U(8.W), 
                               0.U(8.W),
                               0.U(7.W), w_over)
@@ -60,7 +60,7 @@ class Timer(p: TimerParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  io.b_regmem.config := Cat(  0.U(8.W),
+  io.b_mmap.config := Cat(  0.U(8.W),
                               0.U(8.W), 
                               0.U(8.W),
                               0.U(7.W), r_config.en)
@@ -68,8 +68,8 @@ class Timer(p: TimerParams) extends Module {
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  when (io.b_regmem.wen(1)) {
-    r_config.en := io.b_regmem.wdata(0)
+  when (io.b_mmap.wen(1)) {
+    r_config.en := io.b_mmap.wdata(0)
   }
 
   // ******************************
@@ -78,36 +78,36 @@ class Timer(p: TimerParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  io.b_regmem.cnt := r_cnt
-  io.b_regmem.cmp := r_cmp
+  io.b_mmap.cnt := r_cnt
+  io.b_mmap.cmp := r_cmp
 
   // ------------------------------
   //             WRITE
   // ------------------------------   
-  when (io.b_regmem.wen(2)) {
-    r_cnt := Cat(r_cnt(63, 32), io.b_regmem.wdata)
+  when (io.b_mmap.wen(2)) {
+    r_cnt := Cat(r_cnt(63, 32), io.b_mmap.wdata)
   }
-  when (io.b_regmem.wen(3)) {
-    r_cnt := Cat(io.b_regmem.wdata, r_cnt(31, 0))
+  when (io.b_mmap.wen(3)) {
+    r_cnt := Cat(io.b_mmap.wdata, r_cnt(31, 0))
   }
-  when (io.b_regmem.wen(2) & io.b_regmem.wen(3)) {
-    r_cnt := io.b_regmem.wdata
+  when (io.b_mmap.wen(2) & io.b_mmap.wen(3)) {
+    r_cnt := io.b_mmap.wdata
   }
 
-  when (io.b_regmem.wen(4)) {
-    r_cmp := Cat(r_cmp(63, 32), io.b_regmem.wdata)
+  when (io.b_mmap.wen(4)) {
+    r_cmp := Cat(r_cmp(63, 32), io.b_mmap.wdata)
   }
-  when (io.b_regmem.wen(5)) {
-    r_cmp := Cat(io.b_regmem.wdata, r_cmp(31, 0))
+  when (io.b_mmap.wen(5)) {
+    r_cmp := Cat(io.b_mmap.wdata, r_cmp(31, 0))
   }
-  when (io.b_regmem.wen(4) & io.b_regmem.wen(5)) {
-    r_cmp := io.b_regmem.wdata
+  when (io.b_mmap.wen(4) & io.b_mmap.wen(5)) {
+    r_cmp := io.b_mmap.wdata
   }
 
   // ******************************
   //            TIMER
   // ******************************
-  when (~(io.b_regmem.wen(4) | io.b_regmem.wen(5))) {
+  when (~(io.b_mmap.wen(4) | io.b_mmap.wen(5))) {
     when (r_config.en) {
       r_cnt := r_cnt + 1.U
     }.otherwise {

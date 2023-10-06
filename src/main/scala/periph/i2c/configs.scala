@@ -23,7 +23,7 @@ import chisel3.util._
 object I2cConfigBase extends I2cConfig (
   debug = true,
   nDataByte = 4,
-  useRegMem = true,
+  useMMap = true,
   nBufferDepth = 8
 )
 

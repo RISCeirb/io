@@ -52,7 +52,7 @@ class Ps2KeyboardConfigBus extends Bundle {
 // ------------------------------
 //        MEMORY REGISTER
 // ------------------------------
-class Ps2KeyboardRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
+class Ps2KeyboardMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val wen = Input(Vec(3, Bool()))  
   val wdata = Input(UInt(32.W))    
 

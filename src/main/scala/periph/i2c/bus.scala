@@ -57,7 +57,7 @@ class I2cCtrlBus extends Bundle {
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class I2cRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
+class I2cMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val wen = Input(Vec(4, Bool()))  
   val wdata = Input(UInt(32.W))    
 

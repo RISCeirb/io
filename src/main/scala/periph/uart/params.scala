@@ -32,13 +32,13 @@ trait UartParams extends GenParams {
   def multiField: Boolean = false
   def nPart: Int = 1
   
-  def useRegMem: Boolean
+  def useMMap: Boolean
   def nBufferDepth: Int
 }
 
 case class UartConfig (
   debug: Boolean,
   nDataByte: Int,
-  useRegMem: Boolean,
+  useMMap: Boolean,
   nBufferDepth: Int
 ) extends UartParams

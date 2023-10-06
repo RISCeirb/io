@@ -24,7 +24,7 @@ object SpiConfigBase extends SpiConfig (
   debug = true,
   nDataByte = 4,
   nSlave = 1,
-  useRegMem = true,
+  useMMap = true,
   nBufferDepth = 8
 )
 

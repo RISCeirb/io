@@ -23,11 +23,11 @@ import herd.common.gen._
 
 class EthMac (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
-    val b_regmem = if (p.useRegMem) Some(new EthMacRegMemIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new EthMacMMapIO(p, p.nDataByte)) else None    
 
-    val o_status = if (!p.useRegMem) Some(Output(new EthMacStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new EthMacConfigBus())) else None
-    val b_port = if (!p.useRegMem) Some(new EthMacPortIO(p, p.nDataByte)) else None
+    val o_status = if (!p.useMMap) Some(Output(new EthMacStatusBus())) else None
+    val i_config = if (!p.useMMap) Some(Input(new EthMacConfigBus())) else None
+    val b_port = if (!p.useMMap) Some(new EthMacPortIO(p, p.nDataByte)) else None
 
     val clk_mdio = Input(Clock())
     val rst_mdio = Input(Bool())
@@ -57,12 +57,12 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.mdio_status := Cat( 0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.mdio_status := Cat( 0.U(8.W),
                                         0.U(7.W), m_mdio.io.o_status.av,
                                         0.U(7.W), m_mdio.io.o_status.full,
                                         0.U(7.W), m_mdio.io.o_status.idle)
-    io.b_regmem.get.mdio_config := Cat( 0.U(8.W),
+    io.b_mmap.get.mdio_config := Cat( 0.U(8.W),
                                         0.U(8.W),
                                         0.U(8.W), 
                                         0.U(7.W), r_config.mdio.en)
@@ -73,9 +73,9 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1)) {
-      r_config.mdio.en := io.b_regmem.get.wdata(0)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(1)) {
+      r_config.mdio.en := io.b_mmap.get.wdata(0)
     }    
 
     w_config.mdio := r_config.mdio
@@ -86,10 +86,10 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------ 
-  if (p.useRegMem) {
-    m_mdio.io.b_port.creq <> io.b_regmem.get.mdio_creq
-    m_mdio.io.b_port.dreq <> io.b_regmem.get.mdio_dreq
-    m_mdio.io.b_port.read <> io.b_regmem.get.mdio_read
+  if (p.useMMap) {
+    m_mdio.io.b_port.creq <> io.b_mmap.get.mdio_creq
+    m_mdio.io.b_port.dreq <> io.b_mmap.get.mdio_dreq
+    m_mdio.io.b_port.read <> io.b_mmap.get.mdio_read
   } else {
     m_mdio.io.b_port <> io.b_port.get.mdio
   }
@@ -104,23 +104,23 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  if (p.useRegMem) {
-    io.b_regmem.get.mac := r_config.mac
+  if (p.useMMap) {
+    io.b_mmap.get.mac := r_config.mac
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(2)) {
-      r_config.mac := Cat(0.U(16.W), r_config.mac(47, 32), io.b_regmem.get.wdata(31, 0))
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(2)) {
+      r_config.mac := Cat(0.U(16.W), r_config.mac(47, 32), io.b_mmap.get.wdata(31, 0))
     }   
-    when (io.b_regmem.get.wen(3)) {
-      r_config.mac := Cat(0.U(16.W), io.b_regmem.get.wdata(15, 0), r_config.mac(31, 0))
+    when (io.b_mmap.get.wen(3)) {
+      r_config.mac := Cat(0.U(16.W), io.b_mmap.get.wdata(15, 0), r_config.mac(31, 0))
     } 
     if (p.nDataByte >= 8) {
-      when (io.b_regmem.get.wen(2) & io.b_regmem.get.wen(3)) {
-        r_config.mac := Cat(0.U(16.W), io.b_regmem.get.wdata(47, 0))
+      when (io.b_mmap.get.wen(2) & io.b_mmap.get.wen(3)) {
+        r_config.mac := Cat(0.U(16.W), io.b_mmap.get.wdata(47, 0))
       }
     }    
 
@@ -135,24 +135,24 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.fcs_init := r_config.fcs_init
-    io.b_regmem.get.fcs_poly := r_config.fcs_poly
-    io.b_regmem.get.fcs_cmp := r_config.fcs_cmp
+  if (p.useMMap) {
+    io.b_mmap.get.fcs_init := r_config.fcs_init
+    io.b_mmap.get.fcs_poly := r_config.fcs_poly
+    io.b_mmap.get.fcs_cmp := r_config.fcs_cmp
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(4)) {
-      r_config.fcs_init := io.b_regmem.get.wdata(31, 0)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(4)) {
+      r_config.fcs_init := io.b_mmap.get.wdata(31, 0)
     }  
-    when (io.b_regmem.get.wen(5)) {
-      r_config.fcs_poly := io.b_regmem.get.wdata(31, 0)
+    when (io.b_mmap.get.wen(5)) {
+      r_config.fcs_poly := io.b_mmap.get.wdata(31, 0)
     }  
-    when (io.b_regmem.get.wen(6)) {
-      r_config.fcs_cmp := io.b_regmem.get.wdata(31, 0)
+    when (io.b_mmap.get.wen(6)) {
+      r_config.fcs_cmp := io.b_mmap.get.wdata(31, 0)
     }  
 
     w_config.fcs_init := r_config.fcs_init
@@ -170,16 +170,16 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.rx_status := Cat( 0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.rx_status := Cat( 0.U(8.W),
                                       0.U(8.W),
                                       0.U(4.W), m_rx.io.o_status.av.asUInt,
                                       0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
-    io.b_regmem.get.rx_config := Cat( 0.U(8.W),
+    io.b_mmap.get.rx_config := Cat( 0.U(8.W),
                                       0.U(8.W),
                                       r_config.rx.intf.ipg, 
                                       0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
-    io.b_regmem.get.rx_depth := p.nRxBufferDepth.U
+    io.b_mmap.get.rx_depth := p.nRxBufferDepth.U
   } else {
     io.o_status.get.rx := m_rx.io.o_status
   }
@@ -187,11 +187,11 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(8)) {
-      r_config.rx.ctrl.en := io.b_regmem.get.wdata(0)
-      r_config.rx.ctrl.raw := io.b_regmem.get.wdata(1)
-      r_config.rx.intf.ipg := io.b_regmem.get.wdata(15, 8)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(8)) {
+      r_config.rx.ctrl.en := io.b_mmap.get.wdata(0)
+      r_config.rx.ctrl.raw := io.b_mmap.get.wdata(1)
+      r_config.rx.intf.ipg := io.b_mmap.get.wdata(15, 8)
     }    
 
     w_config.rx := r_config.rx
@@ -208,8 +208,8 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------ 
-  if (p.useRegMem) {
-    m_rx.io.b_port <> io.b_regmem.get.rx_frame
+  if (p.useMMap) {
+    m_rx.io.b_port <> io.b_mmap.get.rx_frame
   } else {
     m_rx.io.b_port <> io.b_port.get.rx
   }
@@ -226,17 +226,17 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.tx_status := Cat( 0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.tx_status := Cat( 0.U(8.W),
                                       0.U(8.W),
                                       0.U(4.W), m_tx.io.o_status.full.asUInt,
                                       0.U(6.W), m_tx.io.o_status.deep, m_tx.io.o_status.idle)
-    io.b_regmem.get.tx_config := Cat( 0.U(8.W),
+    io.b_mmap.get.tx_config := Cat( 0.U(8.W),
                                       r_config.tx.ctrl.dpad,
                                       r_config.tx.ctrl.ipg, 
                                       0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
-    io.b_regmem.get.tx_depth := p.nTxBufferDepth.U
-    io.b_regmem.get.tx_dlen := r_config.tx.ctrl.dlen
+    io.b_mmap.get.tx_depth := p.nTxBufferDepth.U
+    io.b_mmap.get.tx_dlen := r_config.tx.ctrl.dlen
   } else {
     io.o_status.get.tx := m_tx.io.o_status
   }
@@ -244,15 +244,15 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(10)) {
-      r_config.tx.ctrl.en := io.b_regmem.get.wdata(0)
-      r_config.tx.ctrl.raw := io.b_regmem.get.wdata(1)
-      r_config.tx.ctrl.ipg := io.b_regmem.get.wdata(15, 8)
-      r_config.tx.ctrl.dpad := io.b_regmem.get.wdata(24, 16)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(10)) {
+      r_config.tx.ctrl.en := io.b_mmap.get.wdata(0)
+      r_config.tx.ctrl.raw := io.b_mmap.get.wdata(1)
+      r_config.tx.ctrl.ipg := io.b_mmap.get.wdata(15, 8)
+      r_config.tx.ctrl.dpad := io.b_mmap.get.wdata(24, 16)
     }    
-    when (io.b_regmem.get.wen(11)) {
-      r_config.tx.ctrl.dlen := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(11)) {
+      r_config.tx.ctrl.dlen := io.b_mmap.get.wdata
     }
 
     w_config.tx := r_config.tx
@@ -271,8 +271,8 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------ 
-  if (p.useRegMem) {
-    m_tx.io.b_port <> io.b_regmem.get.tx_frame
+  if (p.useMMap) {
+    m_tx.io.b_port <> io.b_mmap.get.tx_frame
   } else {
     m_tx.io.b_port <> io.b_port.get.tx
   }

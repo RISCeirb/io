@@ -230,11 +230,11 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     val o_irq_send = Output(Bool())
     val o_irq_rec = Output(Bool())    
 
-    val b_regmem = if (p.useRegMem) Some(new Ps2KeyboardRegMemIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new Ps2KeyboardMMapIO(p, p.nDataByte)) else None    
 
-    val o_status = if (!p.useRegMem) Some(Output(new Ps2KeyboardStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new Ps2KeyboardConfigBus())) else None
-    val b_port = if (!p.useRegMem) Some(new Ps2PortIO(p, p.nDataByte)) else None
+    val o_status = if (!p.useMMap) Some(Output(new Ps2KeyboardStatusBus())) else None
+    val i_config = if (!p.useMMap) Some(Input(new Ps2KeyboardConfigBus())) else None
+    val b_port = if (!p.useMMap) Some(new Ps2PortIO(p, p.nDataByte)) else None
 
     val b_ps2 = new Ps2IO()
   })
@@ -278,8 +278,8 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.status := Cat(  0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.status := Cat(  0.U(8.W),
                                     0.U(4.W), w_status.av.asUInt,
                                     0.U(4.W), w_status.full.asUInt,
                                     0.U(7.W), w_status.idle)
@@ -300,25 +300,25 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  if (p.useRegMem) {
-    io.b_regmem.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
+  if (p.useMMap) {
+    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
                                     0.U(8.W),
                                     0.U(8.W),
                                     0.U(7.W), r_config.en)
-    io.b_regmem.get.cycle := r_config.cycle
+    io.b_mmap.get.cycle := r_config.cycle
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1)) {
-      r_config.en := io.b_regmem.get.wdata(0)
-      r_config.irq := io.b_regmem.get.wdata(24 + IRQ.NBIT - 1, 24)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(1)) {
+      r_config.en := io.b_mmap.get.wdata(0)
+      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
     }
   
-    when (io.b_regmem.get.wen(2)) {
-      r_config.cycle := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(2)) {
+      r_config.cycle := io.b_mmap.get.wdata
     }
   }
 
@@ -330,8 +330,8 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   m_send.io.i_flush := false.B
 
-  if (p.useRegMem) {
-    m_send.io.b_in <> io.b_regmem.get.send    
+  if (p.useMMap) {
+    m_send.io.b_in <> io.b_mmap.get.send    
   } else {
     m_send.io.b_in <> io.b_port.get.send
   }
@@ -351,8 +351,8 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   m_rec.io.i_flush := false.B
 
   m_rec.io.b_in(0) <> m_ps2.io.b_out
-  if (p.useRegMem) {
-    io.b_regmem.get.rec <> m_rec.io.b_out
+  if (p.useMMap) {
+    io.b_mmap.get.rec <> m_rec.io.b_out
   } else {
     io.b_port.get.rec <> m_rec.io.b_out
   }

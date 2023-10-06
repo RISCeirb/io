@@ -132,7 +132,7 @@ class EthMacConfigBus extends Bundle {
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class EthMacRegMemIO(p: GenParams, nDataByte: Int) extends Bundle {
+class EthMacMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val wen = Input(Vec(12, Bool()))  
   val wdata = Input(UInt((nDataByte * 8).W))    
 

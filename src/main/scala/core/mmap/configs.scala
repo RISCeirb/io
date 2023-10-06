@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.core.regmem
+package herd.io.core.mmap
 
 import chisel3._
 import chisel3.experimental.IO
@@ -22,7 +22,7 @@ import chisel3.util._
 import herd.common.mem.milk._
 
 
-object RegMemConfigBase extends RegMemConfig (
+object MMapConfigBase extends MMapConfig (
   pPort = Array(new MilkConfig (
     debug = true,
     readOnly = false,

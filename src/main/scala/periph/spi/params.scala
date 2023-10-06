@@ -33,7 +33,7 @@ trait SpiParams extends GenParams {
   def multiField: Boolean = false
   def nPart: Int = 1
   
-  def useRegMem: Boolean
+  def useMMap: Boolean
   def nBufferDepth: Int
 }
 
@@ -41,6 +41,6 @@ case class SpiConfig (
   debug: Boolean,
   nDataByte: Int,
   nSlave: Int,
-  useRegMem: Boolean,
+  useMMap: Boolean,
   nBufferDepth: Int
 ) extends SpiParams

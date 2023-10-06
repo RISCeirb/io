@@ -1,9 +1,9 @@
 /*
- * File: regmem.scala
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 10:25:56 am
+ * Last Modified: 2023-10-06 10:33:29 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,14 +24,14 @@ import herd.common.field._
 import herd.common.mem.milk._
 
 
-class RegMem (p: DmaParams) extends Module {
+class MMap (p: DmaParams) extends Module {
   val io = IO(new Bundle {        
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_dma = Flipped(new DmaRegMemIO(p))
+    val b_dma = Flipped(new DmaMMapIO(p))
   })
 
   def isReqAddr(off: UInt): Bool = {
@@ -303,8 +303,8 @@ class RegMem (p: DmaParams) extends Module {
   } 
 }
 
-object RegMem extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new RegMem(DmaConfigBase), args)
+object MMap extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(DmaConfigBase), args)
 }
 
 

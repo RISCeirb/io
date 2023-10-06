@@ -24,7 +24,7 @@ import herd.common.mem.milk._
 import herd.common.isa.priv.{IRQ => PIRQ}
 import herd.common.isa.champ.{IRQ => HFIRQ}
 import herd.common.isa.custom.{IRQ => CIRQ}
-import herd.io.core.regmem.{RegMem}
+import herd.io.core.mmap.{MMap}
 import herd.io.core.clint.{Priv => PrivClint, Champ => ChampClint}
 import herd.io.core.clint.{ClintIO}
 import herd.io.core.hpm.{Hpm}
@@ -58,7 +58,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //            MODULE
   // ******************************
-  val m_regmem = Module(new RegMem(p))
+  val m_mmap = Module(new MMap(p))
   val m_mtimer = if (!p.useChamp) Some(Module(new Timer(p.pCTimer))) else None
   val m_ltimer = if (p.useChamp) Some(Seq.fill(p.nChampTrapLvl){Module(new Timer(p.pCTimer))}) else None
   val m_ctimer = Seq.fill(p.nCTimer){Module(new Timer(p.pCTimer))}
@@ -68,14 +68,14 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_hpm = Module(new Hpm(p))
 
   // ******************************
-  //            REGMEM
+  //             MMAP 
   // ******************************
-  if (p.useField) m_regmem.io.b_field.get <> io.b_field.get
+  if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
 
-  if (p.useFieldSlct) m_regmem.io.i_slct.get := io.i_slct.get
-  m_regmem.io.b_port <> io.b_port
+  if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
+  m_mmap.io.b_port <> io.b_port
 
-  m_regmem.io.i_hpc := m_hpm.io.o_hpc(0)
+  m_mmap.io.i_hpc := m_hpm.io.o_hpc(0)
 
   // ******************************
   //             CLINT
@@ -136,20 +136,20 @@ class IOCore (p: IOCoreParams) extends Module {
   //            TIMERS
   // ******************************
   for (c <- 0 until p.nCTimer) {
-    m_ctimer(c).io.b_regmem <> m_regmem.io.b_ctimer.get(c)
+    m_ctimer(c).io.b_mmap <> m_mmap.io.b_ctimer.get(c)
   }
   // ------------------------------
   //            CHAMP
   // ------------------------------
   if (p.useChamp) {
     for (tl <- 0 until p.nChampTrapLvl) {
-      m_ltimer.get(tl).io.b_regmem <> m_regmem.io.b_ltimer.get(tl)
+      m_ltimer.get(tl).io.b_mmap <> m_mmap.io.b_ltimer.get(tl)
     }
   // ------------------------------
   //             PRIV
   // ------------------------------
   } else {
-    m_mtimer.get.io.b_regmem <> m_regmem.io.b_mtimer.get
+    m_mtimer.get.io.b_mmap <> m_mmap.io.b_mtimer.get
   }
 
   // ******************************
@@ -164,7 +164,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   if (p.useField) {
     for (f <- 0 until p.nField) {
-      io.b_field.get(f).free := m_regmem.io.b_field.get(f).free
+      io.b_field.get(f).free := m_mmap.io.b_field.get(f).free
     }
   }
   

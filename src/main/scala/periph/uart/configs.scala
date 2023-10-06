@@ -23,7 +23,7 @@ import chisel3.util._
 object UartConfigBase extends UartConfig (
   debug = true,
   nDataByte = 4,
-  useRegMem = true,
+  useMMap = true,
   nBufferDepth = 8
 )
 

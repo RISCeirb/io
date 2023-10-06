@@ -31,7 +31,7 @@ trait EthMacParams extends GenParams {
   def multiField: Boolean = false
   def nPart: Int = 1
   
-  def useRegMem: Boolean
+  def useMMap: Boolean
   def nRxBufferDepth: Int
   def nTxBufferDepth: Int
 }
@@ -39,7 +39,7 @@ trait EthMacParams extends GenParams {
 case class EthMacConfig (
   debug: Boolean,
   nDataByte: Int,
-  useRegMem: Boolean,
+  useMMap: Boolean,
   nRxBufferDepth: Int,
   nTxBufferDepth: Int
 ) extends EthMacParams

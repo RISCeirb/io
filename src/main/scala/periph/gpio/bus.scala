@@ -22,7 +22,7 @@ import chisel3.util._
 // ******************************
 //       MEMORY REGISTER BUS
 // ******************************
-class GpioRegMemIO (nGpio32b: Int) extends Bundle {
+class GpioMMapIO (nGpio32b: Int) extends Bundle {
   val wen = Input(Vec(2 * nGpio32b, Bool()))  
   val wdata = Input(UInt(32.W))    
 

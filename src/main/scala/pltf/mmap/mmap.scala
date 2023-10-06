@@ -1,9 +1,9 @@
 /*
- * File: regmem.scala
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-20 03:15:30 pm
+ * Last Modified: 2023-10-06 10:26:07 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.pltf.regmem
+package herd.io.pltf.mmap
 
 import chisel3._
 import chisel3.util._
@@ -32,9 +32,9 @@ import herd.io.periph.eth._
 import herd.io.pltf.plic._
 
 
-class RegMem (p: RegMemParams) extends Module {
-  require((p.pPort.size == 1), "Only one port is available for RegMem.")
-  require(((p.nDataBit == 32) || (p.nDataBit == 64)), "RegMem must have 32 or 64 data bits.")
+class MMap (p: MMapParams) extends Module {
+  require((p.pPort.size == 1), "Only one port is available for MMap.")
+  require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
   require((p.nGpio <= (COMMON.GPIOA_MAX * 32)), "Only " + (COMMON.GPIOA_MAX * 32) + " GPIOs are possible.")
   require((p.nPTimer <= COMMON.PTIMER0_MAX), "Only " + COMMON.PTIMER0_MAX + " platform timers are possible.")
   require((p.nUart <= COMMON.UART0_MAX), "Only " + COMMON.UART0_MAX + " UART ports are possible.")
@@ -48,14 +48,14 @@ class RegMem (p: RegMemParams) extends Module {
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_plic = Flipped(new PlicRegMemIO(p))
-    val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioRegMemIO(p.nGpio32b))) else None
-    val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerRegMemIO()))) else None
-    val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardRegMemIO(p, p.nDataByte))) else None
-    val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartRegMemIO(p, p.nDataByte)))) else None
-    val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiRegMemIO(p, p.nDataByte)))) else None
-    val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cRegMemIO(p, p.nDataByte)))) else None
-    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacRegMemIO(p, p.nDataByte)))) else None
+    val b_plic = Flipped(new PlicMMapIO(p))
+    val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioMMapIO(p.nGpio32b))) else None
+    val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerMMapIO()))) else None
+    val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardMMapIO(p, p.nDataByte))) else None
+    val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartMMapIO(p, p.nDataByte)))) else None
+    val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiMMapIO(p, p.nDataByte)))) else None
+    val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p, p.nDataByte)))) else None
+    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p, p.nDataByte)))) else None
 
     val o_irq_msi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
     val o_irq_ssi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
@@ -1147,8 +1147,8 @@ class RegMem (p: RegMemParams) extends Module {
   } 
 }
 
-object RegMem extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new RegMem(RegMemConfigBase), args)
+object MMap extends App {
+  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(MMapConfigBase), args)
 }
 
 

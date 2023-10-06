@@ -299,11 +299,11 @@ class Spi (p: SpiParams) extends Module {
     val o_irq_req = Output(Bool())
     val o_irq_read = Output(Bool())    
 
-    val b_regmem = if (p.useRegMem) Some(new SpiRegMemIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new SpiMMapIO(p, p.nDataByte)) else None    
 
-    val o_status = if (!p.useRegMem) Some(Output(new SpiStatusBus())) else None
-    val i_config = if (!p.useRegMem) Some(Input(new SpiConfigBus(p))) else None
-    val b_port = if (!p.useRegMem) Some(new SpiPortIO(p, p.nDataByte)) else None
+    val o_status = if (!p.useMMap) Some(Output(new SpiStatusBus())) else None
+    val i_config = if (!p.useMMap) Some(Input(new SpiConfigBus(p))) else None
+    val b_port = if (!p.useMMap) Some(new SpiPortIO(p, p.nDataByte)) else None
 
     val b_spi = new SpiIO(p.nSlave)
   })
@@ -348,8 +348,8 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useRegMem) {
-    io.b_regmem.get.status := Cat(  0.U(8.W),
+  if (p.useMMap) {
+    io.b_mmap.get.status := Cat(  0.U(8.W),
                                     0.U(4.W), w_status.av.asUInt,
                                     0.U(4.W), w_status.full.asUInt,
                                     0.U(7.W), w_status.idle)
@@ -370,30 +370,30 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  if (p.useRegMem) {
-    io.b_regmem.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
+  if (p.useMMap) {
+    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
                                     0.U(8.W),
                                     0.U(5.W), (r_config.slave + 0.U(3.W)), 
                                     0.U(2.W), r_config.big, r_config.mode, r_config.cpha, r_config.cpol, r_config.en)
-    io.b_regmem.get.cycle := r_config.cycle
+    io.b_mmap.get.cycle := r_config.cycle
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------
-  if (p.useRegMem) {
-    when (io.b_regmem.get.wen(1)) {
-      r_config.en := io.b_regmem.get.wdata(0)
-      r_config.cpol := io.b_regmem.get.wdata(1)
-      r_config.cpha := io.b_regmem.get.wdata(2)
-      r_config.mode := io.b_regmem.get.wdata(4, 3)
-      r_config.big := io.b_regmem.get.wdata(5)
-      r_config.slave := io.b_regmem.get.wdata(10, 8)
-      r_config.irq := io.b_regmem.get.wdata(24 + IRQ.NBIT - 1, 24)
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(1)) {
+      r_config.en := io.b_mmap.get.wdata(0)
+      r_config.cpol := io.b_mmap.get.wdata(1)
+      r_config.cpha := io.b_mmap.get.wdata(2)
+      r_config.mode := io.b_mmap.get.wdata(4, 3)
+      r_config.big := io.b_mmap.get.wdata(5)
+      r_config.slave := io.b_mmap.get.wdata(10, 8)
+      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
     }
   
-    when (io.b_regmem.get.wen(2)) {
-      r_config.cycle := io.b_regmem.get.wdata
+    when (io.b_mmap.get.wen(2)) {
+      r_config.cycle := io.b_mmap.get.wdata
     }
   }
 
@@ -406,16 +406,16 @@ class Spi (p: SpiParams) extends Module {
   m_creq.io.i_flush := false.B
   m_dreq.io.i_flush := false.B
 
-  if (p.useRegMem) {
+  if (p.useMMap) {
     for (b <- 0 until p.nDataByte) {
-      io.b_regmem.get.creq(b).ready := m_creq.io.b_in(b).ready
-      m_creq.io.b_in(b).valid := io.b_regmem.get.creq(b).valid
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_regmem.get.creq(b).ctrl.get(0)
-      m_creq.io.b_in(b).ctrl.get.mode := io.b_regmem.get.creq(b).ctrl.get(2, 1)
-      m_creq.io.b_in(b).ctrl.get.cmd := io.b_regmem.get.creq(b).ctrl.get(5, 3)
+      io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
+      m_creq.io.b_in(b).valid := io.b_mmap.get.creq(b).valid
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.creq(b).ctrl.get(0)
+      m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.creq(b).ctrl.get(2, 1)
+      m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.creq(b).ctrl.get(5, 3)
     }
 
-    m_dreq.io.b_in <> io.b_regmem.get.dreq
+    m_dreq.io.b_in <> io.b_mmap.get.dreq
   } else {
     m_creq.io.b_in <> io.b_port.get.creq
     m_dreq.io.b_in <> io.b_port.get.dreq
@@ -445,8 +445,8 @@ class Spi (p: SpiParams) extends Module {
   m_read.io.i_flush := false.B
 
   m_read.io.b_in(0) <> m_spi.io.b_read
-  if (p.useRegMem) {
-    io.b_regmem.get.read <> m_read.io.b_out
+  if (p.useMMap) {
+    io.b_mmap.get.read <> m_read.io.b_out
   } else {
     io.b_port.get.read <> m_read.io.b_out
   }

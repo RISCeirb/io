@@ -22,7 +22,7 @@ import chisel3.util._
 object EthMacConfigBase extends EthMacConfig (
   debug = true,
   nDataByte = 4,
-  useRegMem = true,
+  useMMap = true,
   nRxBufferDepth = 32,
   nTxBufferDepth = 32,
 )
