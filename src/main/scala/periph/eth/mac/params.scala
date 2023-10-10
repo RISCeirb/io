@@ -32,6 +32,9 @@ trait EthMacParams extends GenParams {
   def nPart: Int = 1
   
   def useMMap: Boolean
+  def hasFormat: Array[String] = Array("MII", "RMII")
+  def hasMii: Boolean = (hasFormat contains "MII")
+  def hasRmii: Boolean = (hasFormat contains "RMII")
   def nRxBufferDepth: Int
   def nTxBufferDepth: Int
 }

@@ -25,20 +25,21 @@ import herd.common.bus._
 //         ETHERNET MII
 // ******************************
 class EthMiiTxIO extends Bundle {
-  val en = Output(Bool())
+  val valid = Output(Bool())
   val data = Output(UInt(4.W))
 }
 
 class EthMiiRxIO extends Bundle {
-  val dv = Input(Bool())
+  val valid = Input(Bool())
   val err = Input(Bool())
   val data = Input(UInt(4.W))
 }
 
 class EthMiiIO extends Bundle {
   val mdio = new BiDirectIO(Bool())
+  val format = Output(UInt(FORMAT.NBIT.W))
   val tx = new EthMiiTxIO()
   val rx = new EthMiiRxIO()
-  val col = Input(Bool())
   val crs = Input(Bool())
+  val col = Input(Bool())
 }

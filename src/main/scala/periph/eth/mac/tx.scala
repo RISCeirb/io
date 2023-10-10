@@ -312,6 +312,8 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
 class EthMacTxIntf (p: EthMacParams) extends Module {  
   val io = IO(new Bundle {
+    val i_config = Input(new EthMacTxIntfConfigBus())
+
     val b_frame = Flipped(new GenRVIO(p, Bool(), UInt(8.W)))
 
     val clk_tx = Input(Clock())
@@ -322,8 +324,11 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   val m_afifo = Module(new GenAFifo(p, Bool(), UInt(8.W), 8, 2))
   val m_dcnt = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new Counter(3))}
 
-  val r_mii_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
-  val r_mii_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
+  val r_tx_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
+  val r_tx_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
+
+  val w_tx_limit = Wire(UInt(3.W))
+  val w_tx_shift = Wire(UInt(3.W))
 
   // ******************************
   //             INPUT
@@ -337,29 +342,49 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   //            OUTPUT
   // ******************************
   // ------------------------------
+  //             FORMAT
+  // ------------------------------
+  val w_use_mii = Wire(Bool())
+  val w_use_rmii = Wire(Bool())
+
+  w_use_mii := p.hasMii.B & (io.i_config.format === FORMAT.MII)
+  w_use_rmii := p.hasRmii.B & (io.i_config.format === FORMAT.RMII)
+
+  when (w_use_mii) {
+    w_tx_limit := 2.U
+    w_tx_shift := 4.U
+  }.elsewhen(w_use_rmii) {
+    w_tx_limit := 4.U
+    w_tx_shift := 2.U
+  }.otherwise {
+    w_tx_limit := 2.U
+    w_tx_shift := 4.U
+  }
+
+  // ------------------------------
   //           ASYNC FIFO
   // ------------------------------
   m_afifo.io.clk_out := io.clk_tx
   m_afifo.io.rst_out := io.rst_tx
 
-  m_afifo.io.b_out.ready := ~r_mii_valid | m_dcnt.io.o_flag
+  m_afifo.io.b_out.ready := ~r_tx_valid | m_dcnt.io.o_flag
 
   // ------------------------------
-  //              MII
+  //              TX
   // ------------------------------
-  m_dcnt.io.i_limit := 2.U
-  m_dcnt.io.i_init := ~r_mii_valid
-  m_dcnt.io.i_en := r_mii_valid
+  m_dcnt.io.i_limit := w_tx_limit
+  m_dcnt.io.i_init := ~r_tx_valid
+  m_dcnt.io.i_en := r_tx_valid
 
-  when (~r_mii_valid | m_dcnt.io.o_flag) {
-    r_mii_valid := m_afifo.io.b_out.valid & m_afifo.io.b_out.ctrl.get
-    r_mii_data := m_afifo.io.b_out.data.get
+  when (~r_tx_valid | m_dcnt.io.o_flag) {
+    r_tx_valid := m_afifo.io.b_out.valid & m_afifo.io.b_out.ctrl.get
+    r_tx_data := m_afifo.io.b_out.data.get
   }.otherwise {
-    r_mii_data := (r_mii_data >> 4.U)
+    r_tx_data := (r_tx_data >> w_tx_shift)
   }
 
-  io.b_tx.en := r_mii_valid
-  io.b_tx.data := r_mii_data      
+  io.b_tx.valid := r_tx_valid
+  io.b_tx.data := r_tx_data      
 }
 
 class EthMacTx (p: EthMacParams) extends Module {
@@ -374,9 +399,24 @@ class EthMacTx (p: EthMacParams) extends Module {
     val b_tx = new EthMiiTxIO()
   })  
 
+  val m_config = Module(new GenAFifo(p, new EthMacTxIntfConfigBus(), UInt(0.W), 4, 2))
   val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxBufferDepth, p.nDataByte, 1))
   val m_ctrl = Module(new EthMacTxCtrl(p))
   val m_intf = Module(new EthMacTxIntf(p))
+
+  val r_config = Reg(new EthMacTxIntfConfigBus())
+
+  m_config.io.clk_in := clock
+  m_config.io.rst_in := reset.asBool
+  m_config.io.b_in.valid := true.B 
+  m_config.io.b_in.ctrl.get := io.i_config.intf
+   
+  m_config.io.clk_out := io.clk_tx
+  m_config.io.rst_out := io.rst_tx.asBool
+  m_config.io.b_out.ready := true.B
+  when (m_config.io.b_out.valid) {
+    r_config := m_config.io.b_out.ctrl.get
+  }
 
   m_buf.io.i_flush := false.B
 
@@ -385,6 +425,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_ctrl.io.i_config := io.i_config.ctrl
   m_ctrl.io.b_port <> m_buf.io.b_out(0)
 
+  m_intf.io.i_config := r_config
   m_intf.io.b_frame <> m_ctrl.io.b_frame
   m_intf.io.clk_tx := io.clk_tx
   m_intf.io.rst_tx := io.rst_tx

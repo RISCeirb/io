@@ -167,7 +167,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_eth_mac(em).io.clk_tx := io.clk_mii_tx(em)  
     m_eth_mac(em).io.rst_tx := io.rst_mii_tx(em)  
 
-    m_eth_mac(em).io.b_phy <> io.b_mii(em)
+    m_eth_mac(em).io.b_mii <> io.b_mii(em)
   }
 
   // ******************************

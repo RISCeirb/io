@@ -108,6 +108,7 @@ object COMMON {
   def ETH_MAC0_FCS_INIT     = "h4011820"
   def ETH_MAC0_FCS_POLY     = "h4011824"
   def ETH_MAC0_FCS_CMP      = "h4011828"
+  def ETH_MAC0_FORMAT       = "h4011830"
   def ETH_MAC0_RX_STATUS    = "h4011840"
   def ETH_MAC0_RX_CONFIG    = "h4011844"
   def ETH_MAC0_RX_DEPTH     = "h4011848"

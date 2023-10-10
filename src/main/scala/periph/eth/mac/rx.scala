@@ -24,12 +24,16 @@ import herd.common.tools.{Counter}
 
 
 class EthMacRxIntf (p: EthMacParams) extends Module {  
+  require((p.hasMii || p.hasRmii), "At least one valid Ethernet MAC/PHY format must be specified.")
+  
   val io = IO(new Bundle {
     val i_config = Input(new EthMacRxIntfConfigBus())
 
     val clk_rx = Input(Clock())
     val rst_rx = Input(Bool())
     val b_rx = new EthMiiRxIO()
+    val i_col = Input(Bool())
+    val i_crs = Input(Bool())
 
     val b_frame = new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W))
   })  
@@ -38,34 +42,60 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   val m_ecnt = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new Counter(8))}
   val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
 
-  val r_mii_valid = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(0.B)}
-  val r_mii_err = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(Bool())}
-  val r_mii_data = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(UInt(8.W))}
+  val r_rx_valid = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(0.B)}
+  val r_rx_err = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(Bool())}
+  val r_rx_data = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(UInt(8.W))}
   val r_ipg = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(true.B)}
 
   val w_ipg = Wire(Bool())
+  val w_rx_limit = Wire(UInt(3.W))
+  val w_rx_shift = Wire(UInt(3.W))
 
   // ******************************
   //             INPUT
   // ******************************
   // ------------------------------
+  //             FORMAT
+  // ------------------------------
+  val w_use_mii = Wire(Bool())
+  val w_use_rmii = Wire(Bool())
+
+  w_use_mii := p.hasMii.B & (io.i_config.format === FORMAT.MII)
+  w_use_rmii := p.hasRmii.B & (io.i_config.format === FORMAT.RMII)
+
+  when (w_use_mii) {
+    w_rx_limit := 2.U
+    w_rx_shift := 4.U
+  }.elsewhen(w_use_rmii) {
+    w_rx_limit := 4.U
+    w_rx_shift := 2.U
+  }.otherwise {
+    w_rx_limit := 2.U
+    w_rx_shift := 4.U
+  }
+
+  // ------------------------------
   //              MII
   // ------------------------------
-  m_dcnt.io.i_limit := 2.U
+  m_dcnt.io.i_limit := w_rx_limit
   m_dcnt.io.i_init := false.B
-  m_dcnt.io.i_en := io.i_config.en & io.b_rx.dv
+  m_dcnt.io.i_en := io.i_config.en & io.b_rx.valid
 
   m_ecnt.io.i_limit := io.i_config.ipg
-  m_ecnt.io.i_init := r_ipg | io.b_rx.dv
-  m_ecnt.io.i_en := ~io.b_rx.dv
+  m_ecnt.io.i_init := r_ipg | io.b_rx.valid
+  m_ecnt.io.i_en := ~io.b_rx.valid
 
-  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.dv
+  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.valid
 
-  r_mii_valid := m_dcnt.io.o_flag & io.b_rx.dv
-  r_mii_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_mii_err | io.b_rx.err))
-  r_mii_data := Cat(io.b_rx.data, r_mii_data(7, 4))
+  r_rx_valid := m_dcnt.io.o_flag & io.b_rx.valid
+  r_rx_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_rx_err | io.b_rx.err))
+  for (s <- 1 until 8) {
+    when (s.U === w_rx_shift) {
+      r_rx_data := Cat(io.b_rx.data, r_rx_data(7, 8 - s))
+    }
+  } 
 
-  r_ipg := (r_ipg & ~io.b_rx.dv) | w_ipg
+  r_ipg := (r_ipg & ~io.b_rx.valid) | w_ipg
 
   // ------------------------------
   //           ASYNC FIFO
@@ -73,10 +103,10 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   m_afifo.io.clk_in := io.clk_rx
   m_afifo.io.rst_in := io.rst_rx
 
-  m_afifo.io.b_in.valid := r_mii_valid | w_ipg
-  m_afifo.io.b_in.ctrl.get.err := r_mii_err
+  m_afifo.io.b_in.valid := r_rx_valid | w_ipg
+  m_afifo.io.b_in.ctrl.get.err := r_rx_err
   m_afifo.io.b_in.ctrl.get.end := w_ipg
-  m_afifo.io.b_in.data.get := r_mii_data  
+  m_afifo.io.b_in.data.get := r_rx_data  
 
   // ******************************
   //            OUTPUT
@@ -85,6 +115,14 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   m_afifo.io.rst_out := reset.asBool
 
   io.b_frame <> m_afifo.io.b_out
+
+  // ******************************
+  //            DEBUG
+  // ******************************
+  if (p.debug) {
+    dontTouch(w_use_mii)
+    dontTouch(w_use_rmii)
+  }
 }
 
 class EthMacRxCtrl (p: EthMacParams) extends Module {
@@ -298,6 +336,8 @@ class EthMacRx (p: EthMacParams) extends Module {
     val clk_rx = Input(Clock())
     val rst_rx = Input(Bool())
     val b_rx = new EthMiiRxIO()
+    val i_col = Input(Bool())
+    val i_crs = Input(Bool())
 
     val b_port = Vec(p.nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
   })  
@@ -325,6 +365,8 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_intf.io.clk_rx := io.clk_rx
   m_intf.io.rst_rx := io.rst_rx
   m_intf.io.b_rx <> io.b_rx
+  m_intf.io.i_col := io.i_col
+  m_intf.io.i_crs := io.i_crs
 
   m_ctrl.io.i_config := io.i_config.ctrl
   m_ctrl.io.b_frame <> m_intf.io.b_frame

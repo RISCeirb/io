@@ -38,7 +38,7 @@ class EthMac (p: EthMacParams) extends Module {
     val clk_tx = Input(Clock())
     val rst_tx = Input(Bool())
 
-    val b_phy = new EthMiiIO()
+    val b_mii = new EthMiiIO()
   })  
 
   val m_mdio = Module(new EthMacMdio(p))
@@ -96,7 +96,7 @@ class EthMac (p: EthMacParams) extends Module {
 
   m_mdio.io.clk_mdio := io.clk_mdio
   m_mdio.io.rst_mdio := io.rst_mdio  
-  io.b_phy.mdio <> m_mdio.io.b_mdio
+  io.b_mii.mdio <> m_mdio.io.b_mdio
 
   // ******************************
   //              MAC
@@ -165,6 +165,31 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   // ******************************
+  //            FORMAT
+  // ******************************
+  // ------------------------------
+  //             READ
+  // ------------------------------ 
+  if (p.useMMap) {
+    io.b_mmap.get.format := r_config.format
+  }
+
+  // ------------------------------
+  //             WRITE
+  // ------------------------------ 
+  if (p.useMMap) {
+    when (io.b_mmap.get.wen(7)) {
+      r_config.format := io.b_mmap.get.wdata
+    }
+
+    w_config.format := r_config.format
+  } else {
+    w_config.format := io.i_config.get.format
+  }
+
+  io.b_mii.format := w_config.format
+
+  // ******************************
   //              RX
   // ******************************
   // ------------------------------
@@ -172,13 +197,13 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   if (p.useMMap) {
     io.b_mmap.get.rx_status := Cat( 0.U(8.W),
-                                      0.U(8.W),
-                                      0.U(4.W), m_rx.io.o_status.av.asUInt,
-                                      0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
+                                    0.U(8.W),
+                                    0.U(4.W), m_rx.io.o_status.av.asUInt,
+                                    0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
     io.b_mmap.get.rx_config := Cat( 0.U(8.W),
-                                      0.U(8.W),
-                                      r_config.rx.intf.ipg, 
-                                      0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
+                                    0.U(8.W),
+                                    r_config.rx.intf.ipg, 
+                                    0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
     io.b_mmap.get.rx_depth := p.nRxBufferDepth.U
   } else {
     io.o_status.get.rx := m_rx.io.o_status
@@ -188,7 +213,7 @@ class EthMac (p: EthMacParams) extends Module {
   //             WRITE
   // ------------------------------ 
   if (p.useMMap) {
-    when (io.b_mmap.get.wen(8)) {
+    when (io.b_mmap.get.wen(9)) {
       r_config.rx.ctrl.en := io.b_mmap.get.wdata(0)
       r_config.rx.ctrl.raw := io.b_mmap.get.wdata(1)
       r_config.rx.intf.ipg := io.b_mmap.get.wdata(15, 8)
@@ -201,6 +226,7 @@ class EthMac (p: EthMacParams) extends Module {
     w_config.rx.ctrl.fcs_init := r_config.fcs_init
     w_config.rx.ctrl.fcs_poly := r_config.fcs_poly
     w_config.rx.ctrl.fcs_cmp := r_config.fcs_cmp
+    w_config.rx.intf.format := r_config.format
   } else {
     w_config.rx := io.i_config.get.rx
   }
@@ -218,23 +244,25 @@ class EthMac (p: EthMacParams) extends Module {
 
   m_rx.io.clk_rx := io.clk_rx
   m_rx.io.rst_rx := io.rst_rx
-  m_rx.io.b_rx <> io.b_phy.rx
+  m_rx.io.b_rx <> io.b_mii.rx
+  m_rx.io.i_crs := io.b_mii.crs
+  m_rx.io.i_col := io.b_mii.col
 
   // ******************************
-  //               TX
+  //              TX
   // ******************************
   // ------------------------------
   //             READ
   // ------------------------------ 
   if (p.useMMap) {
     io.b_mmap.get.tx_status := Cat( 0.U(8.W),
-                                      0.U(8.W),
-                                      0.U(4.W), m_tx.io.o_status.full.asUInt,
-                                      0.U(6.W), m_tx.io.o_status.deep, m_tx.io.o_status.idle)
+                                    0.U(8.W),
+                                    0.U(4.W), m_tx.io.o_status.full.asUInt,
+                                    0.U(6.W), m_tx.io.o_status.deep, m_tx.io.o_status.idle)
     io.b_mmap.get.tx_config := Cat( 0.U(8.W),
-                                      r_config.tx.ctrl.dpad,
-                                      r_config.tx.ctrl.ipg, 
-                                      0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
+                                    r_config.tx.ctrl.dpad,
+                                    r_config.tx.ctrl.ipg, 
+                                    0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
     io.b_mmap.get.tx_depth := p.nTxBufferDepth.U
     io.b_mmap.get.tx_dlen := r_config.tx.ctrl.dlen
   } else {
@@ -245,13 +273,13 @@ class EthMac (p: EthMacParams) extends Module {
   //             WRITE
   // ------------------------------ 
   if (p.useMMap) {
-    when (io.b_mmap.get.wen(10)) {
+    when (io.b_mmap.get.wen(11)) {
       r_config.tx.ctrl.en := io.b_mmap.get.wdata(0)
       r_config.tx.ctrl.raw := io.b_mmap.get.wdata(1)
       r_config.tx.ctrl.ipg := io.b_mmap.get.wdata(15, 8)
       r_config.tx.ctrl.dpad := io.b_mmap.get.wdata(24, 16)
     }    
-    when (io.b_mmap.get.wen(11)) {
+    when (io.b_mmap.get.wen(12)) {
       r_config.tx.ctrl.dlen := io.b_mmap.get.wdata
     }
 
@@ -264,6 +292,7 @@ class EthMac (p: EthMacParams) extends Module {
     w_config.tx.ctrl.dlen := r_config.tx.ctrl.dlen
     w_config.tx.ctrl.fcs_init := r_config.fcs_init
     w_config.tx.ctrl.fcs_poly := r_config.fcs_poly
+    w_config.tx.intf.format := r_config.format
   } else {
     w_config.tx := io.i_config.get.tx
   }
@@ -281,7 +310,7 @@ class EthMac (p: EthMacParams) extends Module {
 
   m_tx.io.clk_tx := io.clk_tx
   m_tx.io.rst_tx := io.rst_tx
-  m_tx.io.b_tx <> io.b_phy.tx  
+  m_tx.io.b_tx <> io.b_mii.tx  
 
   // ******************************
   //             DEBUG

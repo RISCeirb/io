@@ -222,7 +222,7 @@ class MMap (p: MMapParams) extends Module {
   // Ethernet MAC
   if (p.nEthMac > 0) {
     for (em <- 0 until p.nEthMac) {
-      for (w <- 0 until 12) {
+      for (w <- 0 until 13) {
         io.b_eth_mac.get(em).wen(w) := false.B
       }
       io.b_eth_mac.get(em).wdata := w_wdata
@@ -551,6 +551,9 @@ class MMap (p: MMapParams) extends Module {
         }
         when (isReqAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).fcs_cmp        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_FORMAT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).format        
         }
         when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).rx_status        
@@ -982,9 +985,10 @@ class MMap (p: MMapParams) extends Module {
           io.b_eth_mac.get(em).wen(4) := isAckAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(5) := isAckAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(6) := isAckAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(8) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(10) := isAckAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(11) := isAckAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(7) := isAckAddr(COMMON.ETH_MAC0_FORMAT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(9) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(11) := isAckAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(12) := isAckAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).mdio_creq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_CMD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).mdio_dreq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           switch (w_ack.ctrl.get.size) {

@@ -62,6 +62,7 @@ class EthMacRxStatusBus extends Bundle {
 class EthMacRxIntfConfigBus extends Bundle {
   val en = Bool()
   val ipg = UInt(8.W)
+  val format = UInt(FORMAT.NBIT.W)
 }
 
 class EthMacRxCtrlConfigBus extends Bundle {
@@ -92,6 +93,10 @@ class EthMacTxStatusBus extends Bundle {
   val full = Vec(4, Bool())
 }
 
+class EthMacTxIntfConfigBus extends Bundle {
+  val format = UInt(FORMAT.NBIT.W)
+}
+
 class EthMacTxCtrlConfigBus extends Bundle {
   val en = Bool()
   val raw = Bool()
@@ -105,6 +110,7 @@ class EthMacTxCtrlConfigBus extends Bundle {
 
 class EthMacTxConfigBus extends Bundle {
   val ctrl = new EthMacTxCtrlConfigBus()
+  val intf = new EthMacTxIntfConfigBus()
 }
 
 // ******************************
@@ -125,6 +131,8 @@ class EthMacConfigBus extends Bundle {
   val fcs_poly = UInt(32.W)
   val fcs_cmp = UInt(32.W)
 
+  val format = UInt(FORMAT.NBIT.W)
+
   val rx = new EthMacRxConfigBus()
   val tx = new EthMacTxConfigBus()
 }
@@ -133,7 +141,7 @@ class EthMacConfigBus extends Bundle {
 //        MEMORY REGISTER
 // ******************************
 class EthMacMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
-  val wen = Input(Vec(12, Bool()))  
+  val wen = Input(Vec(13, Bool()))  
   val wdata = Input(UInt((nDataByte * 8).W))    
 
   val mdio_status = Output(UInt(32.W))
@@ -147,6 +155,8 @@ class EthMacMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val fcs_init = Output(UInt(32.W))
   val fcs_poly = Output(UInt(32.W))
   val fcs_cmp = Output(UInt(32.W))
+
+  val format = Output(UInt(FORMAT.NBIT.W))
 
   val rx_status = Output(UInt(32.W))
   val rx_config = Output(UInt(32.W))
