@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-27 02:33:21 pm                                       *
+ * Last Modified: 2023-10-11 03:29:40 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,12 +42,14 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   val m_ecnt = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new Counter(8))}
   val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
 
+  val r_rx_pend = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(0.B)}
   val r_rx_valid = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(0.B)}
   val r_rx_err = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(Bool())}
   val r_rx_data = withClockAndReset(io.clk_rx, io.rst_rx) {Reg(UInt(8.W))}
   val r_ipg = withClockAndReset(io.clk_rx, io.rst_rx) {RegInit(true.B)}
 
   val w_ipg = Wire(Bool())
+  val w_rx_valid = Wire(Bool())
   val w_rx_limit = Wire(UInt(3.W))
   val w_rx_shift = Wire(UInt(3.W))
 
@@ -75,19 +77,32 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   }
 
   // ------------------------------
-  //              MII
+  //              RX
   // ------------------------------
+  // Pending & valid
+  when (w_use_mii) {
+    w_rx_valid := io.b_rx.valid
+    r_rx_pend := false.B
+  }.elsewhen(w_use_rmii) {
+    w_rx_valid := io.i_crs & (r_rx_pend | io.b_rx.data(1, 0).asUInt.orR)
+    r_rx_pend := w_rx_valid
+  }.otherwise {
+    w_rx_valid := false.B
+    r_rx_pend := false.B
+  }
+
+  // Data
   m_dcnt.io.i_limit := w_rx_limit
   m_dcnt.io.i_init := false.B
-  m_dcnt.io.i_en := io.i_config.en & io.b_rx.valid
+  m_dcnt.io.i_en := io.i_config.en & w_rx_valid
 
   m_ecnt.io.i_limit := io.i_config.ipg
-  m_ecnt.io.i_init := r_ipg | io.b_rx.valid
-  m_ecnt.io.i_en := ~io.b_rx.valid
+  m_ecnt.io.i_init := r_ipg | w_rx_valid
+  m_ecnt.io.i_en := ~w_rx_valid
 
-  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.valid
+  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~w_rx_valid
 
-  r_rx_valid := m_dcnt.io.o_flag & io.b_rx.valid
+  r_rx_valid := m_dcnt.io.o_flag & w_rx_valid
   r_rx_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_rx_err | io.b_rx.err))
   for (s <- 1 until 8) {
     when (s.U === w_rx_shift) {
@@ -95,7 +110,7 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
     }
   } 
 
-  r_ipg := (r_ipg & ~io.b_rx.valid) | w_ipg
+  r_ipg := (r_ipg & ~w_rx_valid) | w_ipg
 
   // ------------------------------
   //           ASYNC FIFO
