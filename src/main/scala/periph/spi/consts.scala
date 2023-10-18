@@ -23,7 +23,7 @@ import scala.math._
 
 
 object SpiFSM extends ChiselEnum {
-  val s0IDLE, s1SYNC, s2DATA, s3END, s4DELAY = Value
+  val s0IDLE, s1SYNC, s2DATA, s3END, s4DELAY, s5SCLK = Value
 }
 
 object MODE {

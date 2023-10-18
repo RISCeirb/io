@@ -39,7 +39,7 @@ class SpiCtrl (p: SpiParams) extends Module {
   val r_config = Reg(new SpiConfigBus(p))
   val r_ctrl = Reg(new SpiCtrlBus())
   
-  val r_csn = RegInit(VecInit(Seq.fill(p.nSlave)(1.B)))
+  val r_csn = RegInit(VecInit(Seq.fill(p.nSlave)(true.B)))
   val r_sclk = RegInit(0.B)
   val r_rdata = Reg(UInt(8.W))
   val r_wdata = Reg(UInt(8.W))
@@ -81,11 +81,18 @@ class SpiCtrl (p: SpiParams) extends Module {
     // ------------------------------
     is (s0IDLE) {
       when (io.b_req.valid) {
-        r_fsm := s1SYNC
         r_config := io.i_config
         r_ctrl := io.b_req.ctrl.get
 
-        r_csn(io.i_config.slave) := false.B        
+        when (r_ctrl.cmd =/= CMD.NO) {
+          r_fsm := s1SYNC
+          r_csn(io.i_config.slave) := false.B  
+        }.otherwise {
+          r_fsm := s5SCLK
+
+          r_csn(io.i_config.slave) := true.B  
+        }
+              
       }
     }
 
@@ -142,7 +149,7 @@ class SpiCtrl (p: SpiParams) extends Module {
     //            DELAY
     // ------------------------------
     is (s4DELAY) {
-      when (io.b_req.valid & (io.i_config.slave === r_config.slave)) {
+      when (io.b_req.valid & (io.i_config.slave =/= r_config.slave)) {
         r_fsm := s1SYNC
         r_config := io.i_config
         r_ctrl := io.b_req.ctrl.get
@@ -153,6 +160,18 @@ class SpiCtrl (p: SpiParams) extends Module {
         when (m_ccnt.io.o_flag) {
           r_fsm := s0IDLE
         }
+      }
+    }
+
+    // ------------------------------
+    //             SCLK
+    // ------------------------------
+    is (s5SCLK) {
+      m_bcnt.io.i_init := m_ccnt.io.o_flag & m_bcnt.io.o_flag
+      m_bcnt.io.i_en := m_ccnt.io.o_flag    
+
+      when (m_ccnt.io.o_flag & m_bcnt.io.o_flag) {
+        r_fsm := s0IDLE        
       }
     }
   }
