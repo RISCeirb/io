@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:08:42 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:27:08 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -18,7 +18,6 @@ package herd.io.periph.i2c
 
 import chisel3._
 import chisel3.util._
-import chisel3.experimental.ChiselEnum
 import scala.math._
 
 

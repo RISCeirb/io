@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 07:03:12 pm
+ * Last Modified: 2023-10-20 02:11:33 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -477,10 +477,30 @@ class Spi (p: SpiParams) extends Module {
 }
 
 object SpiCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new SpiCtrl(SpiConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new SpiCtrl(SpiConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object Spi extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Spi(SpiConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Spi(SpiConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 

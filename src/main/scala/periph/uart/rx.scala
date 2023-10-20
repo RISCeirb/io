@@ -1,10 +1,10 @@
 /*
- * File: rx.scala                                                              *
+ * File: rx.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:11:27 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:07:54 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -198,5 +198,15 @@ class Rx (p: UartParams) extends Module {
 }
 
 object Rx extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Rx(UartConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Rx(UartConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

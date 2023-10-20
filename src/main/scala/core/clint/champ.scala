@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-04 07:31:18 pm
+ * Last Modified: 2023-10-20 01:58:50 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -100,6 +100,16 @@ class Champ (p: ClintParams) extends Module {
 }
 
 object Champ extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Champ(ClintConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Champ(ClintConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-04 07:50:03 pm
+ * Last Modified: 2023-10-20 01:59:04 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -105,6 +105,16 @@ class Priv (p: ClintParams) extends Module {
 }
 
 object Priv extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Priv(ClintConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Priv(ClintConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-09-26 09:32:10 pm
+ * Last Modified: 2023-10-20 02:09:24 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -224,7 +224,17 @@ class IOPltf (p: IOPltfParams) extends Module {
 }
 
 object IOPltf extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new IOPltf(IOPltfConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new IOPltf(IOPltfConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 

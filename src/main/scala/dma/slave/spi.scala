@@ -1,10 +1,10 @@
 /*
- * File: spi.scala                                                             *
+ * File: spi.scala
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-05 08:50:41 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:19:50 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -129,5 +129,16 @@ class DmaSlaveSpi (p: DmaParams) extends Module {
 }
 
 object DmaSlaveSpi extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveSpi(DmaConfigBase), args)
-}*/
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new DmaSlaveSpi(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
+}
+*/

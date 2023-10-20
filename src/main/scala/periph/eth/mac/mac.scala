@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-20 03:12:39 pm
+ * Last Modified: 2023-10-20 02:03:10 pm
  * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
@@ -290,5 +290,15 @@ class EthMac (p: EthMacParams) extends Module {
 }
 
 object EthMac extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMac(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMac(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

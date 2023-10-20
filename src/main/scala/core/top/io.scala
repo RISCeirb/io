@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-09-11 02:50:37 pm
+ * Last Modified: 2023-10-20 02:00:27 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -189,7 +189,17 @@ class IOCore (p: IOCoreParams) extends Module {
 }
 
 object IOCore extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new IOCore(IOCoreConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new IOCore(IOCoreConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 

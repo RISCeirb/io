@@ -1,10 +1,10 @@
 /*
- * File: tx.scala                                                              *
+ * File: tx.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:11:32 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:08:05 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -188,5 +188,15 @@ class Tx (p: UartParams) extends Module {
 }
 
 object Tx extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Tx(UartConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Tx(UartConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

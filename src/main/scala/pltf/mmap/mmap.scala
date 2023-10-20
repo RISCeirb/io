@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-06 10:26:07 am
+ * Last Modified: 2023-10-20 02:00:06 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -1148,7 +1148,15 @@ class MMap (p: MMapParams) extends Module {
 }
 
 object MMap extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(MMapConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new MMap(MMapConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
-
-

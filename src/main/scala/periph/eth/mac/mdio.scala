@@ -1,10 +1,10 @@
 /*
- * File: mdio.scala                                                            *
+ * File: mdio.scala
  * Created Date: 2023-06-18 10:27:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-05 10:12:33 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:03:29 pm
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -316,10 +316,30 @@ class EthMacMdio (p: EthMacParams) extends Module {
 }
 
 object EthMacMdioCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacMdioCtrl(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacMdioCtrl(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object EthMacMdio extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacMdio(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacMdio(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
