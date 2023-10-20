@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:50:11 pm
+ * Last Modified: 2023-10-20 03:13:04 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -16,7 +16,6 @@
 package herd.io.dma
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 import scala.math._ 
 
