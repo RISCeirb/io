@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:09:24 pm
+ * Last Modified: 2023-10-22 02:47:08 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,6 +28,7 @@ import herd.io.periph.ps2._
 import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
+import herd.io.periph.d32._
 import herd.io.pltf.mmap.{MMap, CST}
 import herd.io.pltf.plic._
 
@@ -59,6 +60,8 @@ class IOPltf (p: IOPltfParams) extends Module {
     val clk_mii_tx = Input(Vec(p.nEthMac, Clock()))
     val rst_mii_tx = Input(Vec(p.nEthMac, Bool()))
     val b_mii = Vec(p.nEthMac, new EthMiiIO())
+    
+    val b_d32 = Vec(p.nD32, new D32IO())
 
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
@@ -83,6 +86,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   } 
   val m_i2c = Seq.fill(p.nI2c){Module(new I2c(p.pI2c))}
   val m_eth_mac = Seq.fill(p.nEthMac){Module(new EthMac(p.pEthMac))}
+  val m_d32 = Seq.fill(p.nD32){Module(new D32(p.pD32))}
 
   // ******************************
   //             MMAP 
@@ -168,6 +172,14 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_eth_mac(em).io.rst_tx := io.rst_mii_tx(em)  
 
     m_eth_mac(em).io.b_phy <> io.b_mii(em)
+  }
+
+  // ******************************
+  //            DATA 32
+  // ******************************
+  for (d32 <- 0 until p.nD32) {
+    m_d32(d32).io.b_mmap <> m_mmap.io.b_d32.get(d32)
+    m_d32(d32).io.b_d32 <> io.b_d32(d32)
   }
 
   // ******************************

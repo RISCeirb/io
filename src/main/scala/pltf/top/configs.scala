@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:14:09 pm
+ * Last Modified: 2023-10-22 02:46:00 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -55,5 +55,7 @@ object IOPltfConfigBase extends IOPltfConfig (
   nI2cFifoDepth = 8,
   nEthMac = 1,
   nEthMacRxDepth = 32,
-  nEthMacTxDepth = 32
+  nEthMacTxDepth = 32,
+  nD32 = 0,
+  nD32Depth = 4
 )

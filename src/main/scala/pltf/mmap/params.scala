@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:13:47 pm
+ * Last Modified: 2023-10-22 02:37:07 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -72,6 +72,7 @@ trait MMapParams extends MilkMemParams
   def nEthMac: Int
   def nEthMacRxDepth: Int
   def nEthMacTxDepth: Int
+  def nD32: Int
   def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
     useDma = useDma,
     nUart = nUart,
@@ -99,5 +100,6 @@ case class MMapConfig (
   nI2c: Int,
   nEthMac: Int,
   nEthMacRxDepth: Int,
-  nEthMacTxDepth: Int
+  nEthMacTxDepth: Int,
+  nD32: Int
 ) extends MMapParams

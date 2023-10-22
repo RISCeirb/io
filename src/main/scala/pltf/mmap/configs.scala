@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:13:40 pm
+ * Last Modified: 2023-10-22 02:37:16 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -51,5 +51,6 @@ object MMapConfigBase extends MMapConfig (
   nI2c = 1,
   nEthMac = 1,
   nEthMacRxDepth = 32,
-  nEthMacTxDepth = 32
+  nEthMacTxDepth = 32,
+  nD32 = 1
 )
