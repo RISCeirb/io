@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 06:59:46 pm
+ * Last Modified: 2023-10-20 02:27:21 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -18,7 +18,6 @@ package herd.io.periph.spi
 
 import chisel3._
 import chisel3.util._
-import chisel3.experimental.ChiselEnum
 import scala.math._
 
 

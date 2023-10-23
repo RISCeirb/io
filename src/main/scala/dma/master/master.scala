@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 11:47:12 am
+ * Last Modified: 2023-10-20 03:12:22 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -16,7 +16,6 @@
 package herd.io.dma
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._
@@ -116,5 +115,15 @@ class DmaMaster (p: DmaParams) extends Module {
 }
 
 object DmaMaster extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaMaster(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new DmaMaster(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

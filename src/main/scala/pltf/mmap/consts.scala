@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-09-04 09:28:50 am
+ * Last Modified: 2023-10-22 02:30:32 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -119,9 +119,13 @@ object COMMON {
   def ETH_MAC0_TX_DLEN      = "h401186c"
   def ETH_MAC0_TX_FRAME     = "h4011870"
 
-  // Sim Ext
-  def SIMEXT_IDATA          = "h4020000"
-  def SIMEXT_ODATA          = "h4020004"
+  // Data 32
+  def D32_MAX               = 8
+  def D32_NBYTE             = 0x10
+  def D32_IN_VALID          = "h4020000"
+  def D32_IN_DATA           = "h4020004"
+  def D32_OUT_READY         = "h4020008"
+  def D32_OUT_DATA          = "h402000c"
 }
 
 object PRIV {

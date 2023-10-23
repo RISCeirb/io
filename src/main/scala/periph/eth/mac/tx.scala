@@ -1,10 +1,10 @@
 /*
- * File: tx.scala                                                              *
+ * File: tx.scala
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-07-27 02:35:28 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:04:38 pm
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -442,15 +442,44 @@ class EthMacTx (p: EthMacParams) extends Module {
   }
 }
 
-
 object EthMacTxCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxCtrl(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacTxCtrl(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object EthMacTxIntf extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTxIntf(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacTxIntf(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object EthMacTx extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacTx(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacTx(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

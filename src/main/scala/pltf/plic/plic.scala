@@ -1,10 +1,10 @@
 /*
- * File: plic.scala                                                            *
+ * File: plic.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:11:06 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 03:14:04 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -16,7 +16,6 @@
 package herd.io.pltf.plic
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 
 class PlicPriority (p: PlicParams) extends Module {
@@ -102,7 +101,7 @@ class Plic (p: PlicParams) extends Module {
   r_sip(0) := 0.U
   for (ca <- 1 until p.nPlicCause) {
     when (io.b_mmap.wsip(ca)) {
-      r_sip(ca) := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+      r_sip(ca) := Cat(0.U((32 - log2Ceil(p.nPlicPrio)).W), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
     }
   }
 
@@ -158,7 +157,7 @@ class Plic (p: PlicParams) extends Module {
   // Config: Threshold
   for (co <- 0 until p.nPlicContext) {
     when (io.b_mmap.wcfg(co)(0)) {
-      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+      r_cfg(co).threshold := Cat(0.U((32 - log2Ceil(p.nPlicPrio)).W), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
     }  
   }
 
@@ -279,10 +278,30 @@ class Plic (p: PlicParams) extends Module {
 }
 
 object PlicPriority extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new PlicPriority(PlicConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new PlicPriority(PlicConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object Plic extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Plic(PlicConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Plic(PlicConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 

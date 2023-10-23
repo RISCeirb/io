@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-03 08:41:16 am
+ * Last Modified: 2023-10-20 01:59:23 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -230,5 +230,15 @@ class Hpm(p: HpmParams) extends Module {
 }
 
 object Hpm extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Hpm(HpmConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Hpm(HpmConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

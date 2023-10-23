@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-05 08:52:57 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-22 02:37:33 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -16,7 +16,6 @@
 package herd.io.pltf
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.mem.milk._
@@ -28,6 +27,7 @@ import herd.io.periph.timer._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
+import herd.io.periph.d32._
 
 
 trait IOPltfParams extends MMapParams {
@@ -55,6 +55,8 @@ trait IOPltfParams extends MMapParams {
   def nEthMac: Int
   def nEthMacRxDepth: Int
   def nEthMacTxDepth: Int
+  def nD32: Int
+  def nD32Depth: Int
 
   def pGpio: GpioParams = new GpioConfig (
     debug = debug,
@@ -111,6 +113,13 @@ trait IOPltfParams extends MMapParams {
     nRxBufferDepth = nEthMacRxDepth,
     nTxBufferDepth = nEthMacTxDepth
   )
+
+  def pD32: D32Params = new D32Config (
+    debug = debug,
+    nDataByte = nDataByte,
+    useMMap = true,
+    nBufferDepth = nD32Depth
+  )
 }
 
 case class IOPltfConfig (
@@ -137,5 +146,7 @@ case class IOPltfConfig (
   nI2cFifoDepth: Int,
   nEthMac: Int,
   nEthMacRxDepth: Int,
-  nEthMacTxDepth: Int
+  nEthMacTxDepth: Int,
+  nD32: Int,
+  nD32Depth: Int
 ) extends IOPltfParams

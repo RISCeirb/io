@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-08-21 02:50:21 pm
+ * Last Modified: 2023-10-20 03:10:52 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -16,7 +16,6 @@
 package herd.io.core.mmap
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._

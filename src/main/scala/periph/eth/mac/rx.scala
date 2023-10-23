@@ -1,10 +1,10 @@
 /*
- * File: rx.scala                                                              *
+ * File: rx.scala
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-11 03:29:40 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-23 08:17:19 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -406,13 +406,43 @@ class EthMacRx (p: EthMacParams) extends Module {
 }
 
 object EthMacRxIntf extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRxIntf(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacRxIntf(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object EthMacRxCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRxCtrl(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacRxCtrl(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object EthMacRx extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthMacRx(EthMacConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthMacRx(EthMacConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

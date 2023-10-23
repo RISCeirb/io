@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-06 10:33:29 am
+ * Last Modified: 2023-10-20 02:02:36 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -304,7 +304,17 @@ class MMap (p: DmaParams) extends Module {
 }
 
 object MMap extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new MMap(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 

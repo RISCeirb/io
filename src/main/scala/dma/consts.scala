@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 09:51:58 am
+ * Last Modified: 2023-10-20 02:27:57 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -17,7 +17,6 @@ package herd.io.dma
 
 import chisel3._
 import chisel3.util._
-import chisel3.experimental.ChiselEnum
 
 
 object DmaMilkFSM extends ChiselEnum {

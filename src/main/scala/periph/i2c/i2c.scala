@@ -1,10 +1,10 @@
 /*
- * File: i2c.scala                                                             *
+ * File: i2c.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-31 09:27:07 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:13:44 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -586,10 +586,29 @@ class I2c (p: I2cParams) extends Module {
 }
 
 object I2cCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new I2cCtrl(I2cConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new I2cCtrl(I2cConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object I2c extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new I2c(I2cConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new I2c(I2cConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
-

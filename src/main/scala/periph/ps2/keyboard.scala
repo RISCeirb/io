@@ -1,10 +1,10 @@
 /*
- * File: keyboard.scala                                                        *
+ * File: keyboard.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:09:50 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-10-20 02:06:35 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -383,10 +383,30 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
 }
 
 object Ps2KeyboardCtrl extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Ps2KeyboardCtrl(Ps2ConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Ps2KeyboardCtrl(Ps2ConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object Ps2Keyboard extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Ps2Keyboard(Ps2ConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Ps2Keyboard(Ps2ConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 

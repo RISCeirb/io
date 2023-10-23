@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-06-27 02:03:14 pm
+ * Last Modified: 2023-10-20 02:05:00 pm
  * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
@@ -64,5 +64,15 @@ class EthCrc32(nBit: Int) extends Module {
 }
 
 object EthCrc32 extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new EthCrc32(8), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new EthCrc32(8),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

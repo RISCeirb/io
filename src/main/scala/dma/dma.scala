@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 11:47:06 am
+ * Last Modified: 2023-10-20 03:13:04 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -16,7 +16,6 @@
 package herd.io.dma
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 import scala.math._ 
 
@@ -87,7 +86,7 @@ class Dma (p: DmaParams) extends Module {
     0.U(8.W),
     0.U(8.W),
     0.U(8.W),
-    0.U(6 - SIZE.NBIT), r_status.size, r_status.error, r_status.idle
+    0.U((6 - SIZE.NBIT).W), r_status.size, r_status.error, r_status.idle
   ) 
   m_mmap.io.b_dma.hart := r_status.hart
 
@@ -299,5 +298,15 @@ class Dma (p: DmaParams) extends Module {
 }
 
 object Dma extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new Dma(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new Dma(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }

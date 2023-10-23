@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-06 10:26:07 am
+ * Last Modified: 2023-10-22 02:45:43 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ import herd.io.periph.spi._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
+import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
 
@@ -56,6 +57,7 @@ class MMap (p: MMapParams) extends Module {
     val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiMMapIO(p, p.nDataByte)))) else None
     val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p, p.nDataByte)))) else None
     val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p, p.nDataByte)))) else None
+    val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
 
     val o_irq_msi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
     val o_irq_ssi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
@@ -237,6 +239,15 @@ class MMap (p: MMapParams) extends Module {
         io.b_eth_mac.get(em).tx_frame(b).valid := false.B
         io.b_eth_mac.get(em).tx_frame(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       }
+    }
+  }
+
+  // Data 32
+  if (p.nD32 > 0) {
+    for (d32 <- 0 until p.nD32) {
+      io.b_d32.get(d32).in.ready := false.B
+      io.b_d32.get(d32).out.valid := false.B
+      io.b_d32.get(d32).out.bits := w_wdata
     }
   }
 
@@ -595,6 +606,22 @@ class MMap (p: MMapParams) extends Module {
         }
         when (isReqAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_dlen        
+        }
+      }
+    }
+
+    // Data 32
+    if (p.nD32 > 0) {
+      for (d32 <- 0 until p.nD32) {
+        when (isReqAddr(COMMON.D32_IN_VALID.U + (d32 * COMMON.D32_NBYTE).U)) {
+          w_rdata := io.b_d32.get(d32).valid
+        }
+        when (isReqAddr(COMMON.D32_IN_DATA.U + (d32 * COMMON.D32_NBYTE).U)) {
+          io.b_d32.get(d32).in.ready := true.B
+          w_rdata := io.b_d32.get(d32).in.bits
+        }
+        when (isReqAddr(COMMON.D32_OUT_READY.U + (d32 * COMMON.D32_NBYTE).U)) {
+          w_rdata := io.b_d32.get(d32).ready
         }
       }
     }
@@ -1008,6 +1035,11 @@ class MMap (p: MMapParams) extends Module {
           }  
         }
       }
+
+      // Data 32
+      for (d32 <- 0 until p.nD32) {
+        io.b_d32.get(d32).out.valid := isReqAddr(COMMON.D32_OUT_DATA.U + (d32 * COMMON.D32_NBYTE).U)
+      }      
   
       // ''''''''''''''''''''''''''''''
       //            64 BITS
@@ -1152,7 +1184,15 @@ class MMap (p: MMapParams) extends Module {
 }
 
 object MMap extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new MMap(MMapConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new MMap(MMapConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
-
-

@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-05-31 11:47:24 am
+ * Last Modified: 2023-10-20 03:12:32 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -16,7 +16,6 @@
 package herd.io.dma
 
 import chisel3._
-import chisel3.experimental.IO
 import chisel3.util._
 
 import herd.common.gen._
@@ -266,13 +265,43 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
 }
 
 object DmaSlaveMilkReq extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilkReq(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new DmaSlaveMilkReq(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object DmaSlaveMilkAck extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilkAck(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new DmaSlaveMilkAck(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
 
 object DmaSlaveMilk extends App {
-  (new chisel3.stage.ChiselStage).emitVerilog(new DmaSlaveMilk(DmaConfigBase), args)
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new DmaSlaveMilk(DmaConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
 }
