@@ -29,6 +29,7 @@ import herd.io.periph.spi._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
+import herd.io.periph.pwm._
 import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
@@ -57,6 +58,7 @@ class MMap (p: MMapParams) extends Module {
     val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiMMapIO(p, p.nDataByte)))) else None
     val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p, p.nDataByte)))) else None
     val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p, p.nDataByte)))) else None
+    val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
     val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
 
     val o_irq_msi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
@@ -239,6 +241,16 @@ class MMap (p: MMapParams) extends Module {
         io.b_eth_mac.get(em).tx_frame(b).valid := false.B
         io.b_eth_mac.get(em).tx_frame(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       }
+    }
+  }
+
+  // PWM
+  if (p.nPwm > 0) {
+    for (pwm <- 0 until p.nPwm) {
+      for (w <- 0 until 6) {
+        io.b_pwm.get(pwm).wen(w) := false.B
+      }
+      io.b_pwm.get(pwm).wdata := w_wdata
     }
   }
 
@@ -606,6 +618,30 @@ class MMap (p: MMapParams) extends Module {
         }
         when (isReqAddr(COMMON.ETH_MAC0_TX_DLEN.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_dlen        
+        }
+      }
+    }
+
+    // PWM
+    if (p.nPwm > 0) {
+      for (pwm <- 0 until p.nPwm) {
+        when (isReqAddr(COMMON.PWM_STATUS.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).status
+        }
+        when (isReqAddr(COMMON.PWM_CONFIG.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).config
+        }
+        when (isReqAddr(COMMON.PWM_PRE.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).pre
+        }
+        when (isReqAddr(COMMON.PWM_INV.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).inv
+        }
+        when (isReqAddr(COMMON.PWM_PERIOD.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).period
+        }
+        when (isReqAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)) {
+          w_rdata := io.b_pwm.get(pwm).cnt
         }
       }
     }
@@ -1036,9 +1072,18 @@ class MMap (p: MMapParams) extends Module {
         }
       }
 
+      // PWM
+      for (pwm <- 0 until p.nPwm) {
+        io.b_pwm.get(pwm).wen(1) := isAckAddr(COMMON.PWM_CONFIG.U + (pwm * COMMON.PWM_NBYTE).U)
+        io.b_pwm.get(pwm).wen(2) := isAckAddr(COMMON.PWM_PRE.U + (pwm * COMMON.PWM_NBYTE).U)
+        io.b_pwm.get(pwm).wen(3) := isAckAddr(COMMON.PWM_INV.U + (pwm * COMMON.PWM_NBYTE).U)
+        io.b_pwm.get(pwm).wen(4) := isAckAddr(COMMON.PWM_PERIOD.U + (pwm * COMMON.PWM_NBYTE).U)
+        io.b_pwm.get(pwm).wen(5) := isAckAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)
+      }    
+
       // Data 32
       for (d32 <- 0 until p.nD32) {
-        io.b_d32.get(d32).out.valid := isReqAddr(COMMON.D32_OUT_DATA.U + (d32 * COMMON.D32_NBYTE).U)
+        io.b_d32.get(d32).out.valid := isAckAddr(COMMON.D32_OUT_DATA.U + (d32 * COMMON.D32_NBYTE).U)
       }      
   
       // ''''''''''''''''''''''''''''''

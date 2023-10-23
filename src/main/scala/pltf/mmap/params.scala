@@ -72,6 +72,7 @@ trait MMapParams extends MilkMemParams
   def nEthMac: Int
   def nEthMacRxDepth: Int
   def nEthMacTxDepth: Int
+  def nPwm: Int
   def nD32: Int
   def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
     useDma = useDma,
@@ -101,5 +102,6 @@ case class MMapConfig (
   nEthMac: Int,
   nEthMacRxDepth: Int,
   nEthMacTxDepth: Int,
+  nPwm: Int,
   nD32: Int
 ) extends MMapParams

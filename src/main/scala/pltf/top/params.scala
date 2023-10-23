@@ -27,6 +27,7 @@ import herd.io.periph.timer._
 import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
+import herd.io.periph.pwm._
 import herd.io.periph.d32._
 
 
@@ -55,6 +56,7 @@ trait IOPltfParams extends MMapParams {
   def nEthMac: Int
   def nEthMacRxDepth: Int
   def nEthMacTxDepth: Int
+  def nPwm: Int
   def nD32: Int
   def nD32Depth: Int
 
@@ -114,6 +116,10 @@ trait IOPltfParams extends MMapParams {
     nTxBufferDepth = nEthMacTxDepth
   )
 
+  def pPwm: PwmParams = new PwmConfig (
+    debug = debug
+  )
+
   def pD32: D32Params = new D32Config (
     debug = debug,
     nDataByte = nDataByte,
@@ -147,6 +153,7 @@ case class IOPltfConfig (
   nEthMac: Int,
   nEthMacRxDepth: Int,
   nEthMacTxDepth: Int,
+  nPwm: Int,
   nD32: Int,
   nD32Depth: Int
 ) extends IOPltfParams

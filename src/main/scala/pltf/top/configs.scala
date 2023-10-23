@@ -56,6 +56,7 @@ object IOPltfConfigBase extends IOPltfConfig (
   nEthMac = 1,
   nEthMacRxDepth = 32,
   nEthMacTxDepth = 32,
+  nPwm = 6,
   nD32 = 0,
   nD32Depth = 4
 )

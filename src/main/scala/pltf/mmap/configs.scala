@@ -52,5 +52,6 @@ object MMapConfigBase extends MMapConfig (
   nEthMac = 1,
   nEthMacRxDepth = 32,
   nEthMacTxDepth = 32,
+  nPwm = 6,
   nD32 = 1
 )
