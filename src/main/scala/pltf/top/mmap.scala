@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.pltf.mmap
+package herd.io.pltf
 
 import chisel3._
 import chisel3.util._
@@ -34,7 +34,7 @@ import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
 
-class MMap (p: MMapParams) extends Module {
+class MMap (p: IOPltfParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for MMap.")
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
   require((p.nGpio <= (COMMON.GPIOA_MAX * 32)), "Only " + (COMMON.GPIOA_MAX * 32) + " GPIOs are possible.")
@@ -53,11 +53,15 @@ class MMap (p: MMapParams) extends Module {
     val b_plic = Flipped(new PlicMMapIO(p))
     val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioMMapIO(p.nGpio32b))) else None
     val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerMMapIO()))) else None
-    val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardMMapIO(p, p.nDataByte))) else None
-    val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartMMapIO(p, p.nDataByte)))) else None
-    val b_spi = if (p.nSpi > 0) Some(Vec(p.nSpi, Flipped(new SpiMMapIO(p, p.nDataByte)))) else None
-    val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p, p.nDataByte)))) else None
-    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p, p.nDataByte)))) else None
+    val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardMMapIO(p.pPs2Keyboard, p.nDataByte))) else None
+    val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartMMapIO(p.pUart, p.nDataByte)))) else None
+    val b_spi = if (p.nSpi > 0) Some(MixedVec(
+      for (ps <- p.pSpi) yield {
+        Flipped(new SpiMMapIO(ps, p.nDataByte))
+      }
+    )) else None
+    val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p.pI2c, p.nDataByte)))) else None
+    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p.pEthMac, p.nDataByte)))) else None
     val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
     val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
 
@@ -1230,7 +1234,7 @@ class MMap (p: MMapParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(MMapConfigBase),
+    new MMap(IOPltfConfigBase),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

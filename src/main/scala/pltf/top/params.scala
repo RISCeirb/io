@@ -18,8 +18,9 @@ package herd.io.pltf
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
 import herd.common.mem.milk._
-import herd.io.pltf.mmap._
+import herd.io.pltf.plic._
 import herd.io.periph.gpio._
 import herd.io.periph.spi._
 import herd.io.periph.uart._
@@ -31,18 +32,46 @@ import herd.io.periph.pwm._
 import herd.io.periph.d32._
 
 
-trait IOPltfParams extends MMapParams {
+trait IOPltfParams extends MilkMemParams 
+                  with GenParams
+                  with PlicParams {
   def pPort: Array[MilkParams]
 
   def debug: Boolean
+  def nHart: Int = pPort(0).nHart
+  def nHart32b: Int = {
+    if (nDataBit >= 64) {
+      return (nHart + 64 - 1) / 32
+    } else {
+      return (nHart + 32 - 1) / 32
+    }    
+  }
+  def nHart64b: Int = (nHart + 64 - 1) / 64
+  def nByte: String = "04020010"
   def nAddrBit: Int
   def nAddrBase: String
+  def nDataByte: Int = pPort(0).nDataByte
+  def nDataBit: Int = nDataByte * 8
+  def readOnly: Boolean = pPort(0).readOnly
 
+  def useChamp: Boolean = pPort(0).useField
   def nChampTrapLvl: Int
+  def useField: Boolean = pPort(0).useField
+  def nField: Int = pPort(0).nField
+  def multiField: Boolean = pPort(0).multiField
+  def nPart: Int = pPort(0).nPart
 
   def useReqReg: Boolean
   def nPlicPrio: Int
+  def nPlicContext: Int = {
+    if (useChamp) {
+      return nHart * nChampTrapLvl
+    } else {
+      return nHart
+    }
+  }
   def nGpio: Int
+  def nGpio32b: Int = (nGpio + 32 - 1) / 32
   def useDma: Boolean
   def nUart: Int
   def nUartFifoDepth: Int
@@ -59,6 +88,12 @@ trait IOPltfParams extends MMapParams {
   def nPwm: Int
   def nD32: Int
   def nD32Depth: Int
+
+  def nPlicCauseUse: Array[Boolean] = CAUSE.USE(
+    useDma = useDma,
+    nUart = nUart,
+    nPTimer = nPTimer
+  )
 
   def pGpio: GpioParams = new GpioConfig (
     debug = debug,

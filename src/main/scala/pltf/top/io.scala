@@ -30,7 +30,6 @@ import herd.io.periph.i2c._
 import herd.io.periph.eth._
 import herd.io.periph.pwm._
 import herd.io.periph.d32._
-import herd.io.pltf.mmap.{MMap, CST}
 import herd.io.pltf.plic._
 
 
