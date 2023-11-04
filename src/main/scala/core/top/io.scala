@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 10:29:47 am                                       *
+ * Last Modified: 2023-11-04 03:22:48 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -156,6 +156,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   m_hpm.io.i_pipe := io.i_hpc_pipe
   m_hpm.io.i_mem := io.i_hpc_mem
+  m_hpm.io.i_rdcycle := m_mmap.io.o_rdcycle
   io.o_hpm := m_hpm.io.o_csr
   
   // ******************************
