@@ -463,9 +463,9 @@ class I2c (p: I2cParams) extends Module {
   // ------------------------------ 
   if (p.useMMap) {
     io.b_mmap.get.status := Cat(  0.U(8.W),
-                                    0.U(4.W), w_status.av.asUInt,
-                                    0.U(4.W), w_status.full.asUInt,
-                                    w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
+                                  0.U(4.W), w_status.av.asUInt,
+                                  0.U(4.W), w_status.full.asUInt,
+                                  w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
   } else {
     io.o_status.get := r_status
   }
@@ -485,9 +485,9 @@ class I2c (p: I2cParams) extends Module {
   // ------------------------------  
   if (p.useMMap) {
     io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                    0.U(8.W),
-                                    0.U(8.W), 
-                                    0.U(7.W), r_config.en)
+                                  0.U(8.W),
+                                  0.U(8.W), 
+                                  0.U(7.W), r_config.en)
     io.b_mmap.get.cycle := r_config.cycle
     io.b_mmap.get.addr := r_config.addr
   }

@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.pltf.mmap
+package herd.io.pltf
 
 import chisel3._
 import chisel3.util._
@@ -118,6 +118,16 @@ object COMMON {
   def ETH_MAC0_TX_DEPTH     = "h4011868"
   def ETH_MAC0_TX_DLEN      = "h401186c"
   def ETH_MAC0_TX_FRAME     = "h4011870"
+
+  // PWM (First 0)
+  def PWM_MAX               = 32  
+  def PWM_NBYTE             = 0x20
+  def PWM_STATUS            = "h4011c00"
+  def PWM_CONFIG            = "h4011c04"
+  def PWM_PRE               = "h4011c10"
+  def PWM_INV               = "h4011c14"
+  def PWM_PERIOD            = "h4011c18"
+  def PWM_CNT               = "h4011c1c"  
 
   // Data 32
   def D32_MAX               = 8

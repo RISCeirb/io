@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.core.mmap
+package herd.io.core
 
 import chisel3._
 import chisel3.util._
@@ -27,7 +27,7 @@ import herd.io.periph.uart._
 import herd.io.periph.timer._
 
 
-class MMap (p: MMapParams) extends Module {
+class MMap (p: IOCoreParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for MMap.")
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
   require((p.nCTimer <= CST.MAXCTIMER), "Only " + CST.MAXCTIMER + " core timers are possible.")
@@ -512,7 +512,7 @@ class MMap (p: MMapParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(MMapConfigBase),
+    new MMap(IOCoreConfigBase),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

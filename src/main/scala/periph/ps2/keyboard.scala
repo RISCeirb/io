@@ -280,9 +280,9 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------ 
   if (p.useMMap) {
     io.b_mmap.get.status := Cat(  0.U(8.W),
-                                    0.U(4.W), w_status.av.asUInt,
-                                    0.U(4.W), w_status.full.asUInt,
-                                    0.U(7.W), w_status.idle)
+                                  0.U(4.W), w_status.av.asUInt,
+                                  0.U(4.W), w_status.full.asUInt,
+                                  0.U(7.W), w_status.idle)
   } else {
     io.o_status.get := r_status
   }
@@ -302,9 +302,9 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------  
   if (p.useMMap) {
     io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                    0.U(8.W),
-                                    0.U(8.W),
-                                    0.U(7.W), r_config.en)
+                                  0.U(8.W),
+                                  0.U(8.W),
+                                  0.U(7.W), r_config.en)
     io.b_mmap.get.cycle := r_config.cycle
   }
 

@@ -24,7 +24,6 @@ import herd.common.mem.milk._
 import herd.common.isa.priv.{IRQ => PIRQ}
 import herd.common.isa.champ.{IRQ => HFIRQ}
 import herd.common.isa.custom.{IRQ => CIRQ}
-import herd.io.core.mmap.{MMap}
 import herd.io.core.clint.{Priv => PrivClint, Champ => ChampClint}
 import herd.io.core.clint.{ClintIO}
 import herd.io.core.hpm.{Hpm}

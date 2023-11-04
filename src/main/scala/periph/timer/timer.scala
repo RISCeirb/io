@@ -44,9 +44,9 @@ class Timer(p: TimerParams) extends Module {
   //             READ
   // ------------------------------ 
   io.b_mmap.status := Cat(  0.U(8.W),
-                              0.U(8.W), 
-                              0.U(8.W),
-                              0.U(7.W), w_over)
+                            0.U(8.W), 
+                            0.U(8.W),
+                            0.U(7.W), w_over)
 
   // ------------------------------
   //             WRITE
@@ -61,9 +61,9 @@ class Timer(p: TimerParams) extends Module {
   //             READ
   // ------------------------------ 
   io.b_mmap.config := Cat(  0.U(8.W),
-                              0.U(8.W), 
-                              0.U(8.W),
-                              0.U(7.W), r_config.en)
+                            0.U(8.W), 
+                            0.U(8.W),
+                            0.U(7.W), r_config.en)
 
   // ------------------------------
   //             WRITE

@@ -369,9 +369,9 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------ 
   if (p.useMMap) {
     io.b_mmap.get.status := Cat(  0.U(8.W),
-                                    0.U(4.W), w_status.av.asUInt,
-                                    0.U(4.W), w_status.full.asUInt,
-                                    0.U(7.W), w_status.idle)
+                                  0.U(4.W), w_status.av.asUInt,
+                                  0.U(4.W), w_status.full.asUInt,
+                                  0.U(7.W), w_status.idle)
   } else {
     io.o_status.get := r_status
   }
@@ -391,9 +391,9 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------  
   if (p.useMMap) {
     io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                    0.U(8.W),
-                                    0.U(5.W), (r_config.slave + 0.U(3.W)), 
-                                    0.U(2.W), r_config.big, r_config.mode, r_config.cpha, r_config.cpol, r_config.en)
+                                  0.U(8.W),
+                                  0.U(5.W), (r_config.slave + 0.U(3.W)), 
+                                  0.U(2.W), r_config.big, r_config.mode, r_config.cpha, r_config.cpol, r_config.en)
     io.b_mmap.get.cycle := r_config.cycle
   }
 

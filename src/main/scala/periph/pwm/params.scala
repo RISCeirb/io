@@ -1,9 +1,9 @@
 /*
- * File: configs.scala
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-22 02:37:16 pm
+ * Last Modified: 2023-10-20 03:15:20 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,44 +13,23 @@
  */
 
 
-package herd.io.pltf.mmap
+package herd.io.periph.pwm
 
 import chisel3._
 import chisel3.util._
 
-import herd.common.mem.milk._
+import herd.common.gen._
 
 
-object MMapConfigBase extends MMapConfig (
-  pPort = Array(new MilkConfig (
-    debug = true,
-    readOnly = false,
-    nHart = 2,
-    nAddrBit = 32,
-    useAmo = false,
-    nDataByte = 4,
-    useField = true,
-    nField = 2,
-    multiField = false
-  )),
+trait PwmParams extends GenParams {
+  def debug: Boolean
 
-  debug = true,
-  nAddrBit = 32,
-  nAddrBase = "00000000",
+  def useField: Boolean = false
+  def nField: Int = 1
+  def multiField: Boolean = false
+  def nPart: Int = 1
+}
 
-  nChampTrapLvl = 2,
-
-  useReqReg = false,
-  nPlicPrio = 8,
-  nGpio = 128,
-  useDma = false,
-  nUart = 1,
-  nPTimer = 4,  
-  usePs2Keyboard = true,
-  nSpi = 1,
-  nI2c = 1,
-  nEthMac = 1,
-  nEthMacRxDepth = 32,
-  nEthMacTxDepth = 32,
-  nD32 = 1
-)
+case class PwmConfig (
+  debug: Boolean
+) extends PwmParams
