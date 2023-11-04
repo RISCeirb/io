@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:00:27 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-04 10:29:47 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -43,7 +43,7 @@ class IOCore (p: IOCoreParams) extends Module {
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val b_clint = new ClintIO(p.nDataBit)
-    val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus()))
+    val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nCommit)))
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus()))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     

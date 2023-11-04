@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:10:35 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-04 10:28:56 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -26,6 +26,10 @@ trait HpmParams {
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
   def nHpmMap: Int = hasHpmMap.size
+
+  def nBackPort: Int
+  def nRrWait: Int
+  def nCommit: Int
 }
 
 case class HpmConfig (
@@ -33,5 +37,9 @@ case class HpmConfig (
   nHart: Int, 
 
   isHpmAct: Array[String],
-  hasHpmMap: Array[String]
+  hasHpmMap: Array[String],
+  
+  nBackPort: Int,
+  nRrWait: Int,
+  nCommit: Int
 ) extends HpmParams

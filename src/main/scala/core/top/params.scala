@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:11:14 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-04 10:30:40 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -37,6 +37,10 @@ trait IOCoreParams extends MMapParams
 
   def nChampTrapLvl: Int
 
+  def nBackPort: Int
+  def nRrWait: Int
+  def nCommit: Int
+
   def useReqReg: Boolean
   def nScratch: Int  
   def nCTimer: Int 
@@ -57,6 +61,10 @@ case class IOCoreConfig (
   nAddrBase: String,
 
   nChampTrapLvl: Int,
+  
+  nBackPort: Int,
+  nRrWait: Int,
+  nCommit: Int,
 
   useReqReg: Boolean,
   nScratch: Int,  
