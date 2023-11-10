@@ -1,10 +1,10 @@
 /*
- * File: hpm.scala                                                             *
+ * File: hpm.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 03:21:26 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-08 07:35:02 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -81,13 +81,17 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).call := r_hpc(h).call + PopCount(io.i_pipe(h).call.asUInt)
         io.o_hpc(h).call := r_hpc(h).call
       }
-      if (List("ECOMMIT", "ALL").contains(str)) {
-        r_hpc(h).ecommit := r_hpc(h).ecommit + PopCount(io.i_pipe(h).ecommit.asUInt)
-        io.o_hpc(h).ecommit := r_hpc(h).ecommit
+      if (List("EIMISALIGN", "ALL").contains(str)) {
+        r_hpc(h).eimisalign := r_hpc(h).eimisalign + PopCount(io.i_pipe(h).eimisalign.asUInt)
+        io.o_hpc(h).eimisalign := r_hpc(h).eimisalign
       }
       if (List("EFETCH", "ALL").contains(str)) {
         r_hpc(h).efetch := r_hpc(h).efetch + PopCount(io.i_pipe(h).efetch.asUInt)
         io.o_hpc(h).efetch := r_hpc(h).efetch
+      }
+      if (List("ECOMMIT", "ALL").contains(str)) {
+        r_hpc(h).ecommit := r_hpc(h).ecommit + PopCount(io.i_pipe(h).ecommit.asUInt)
+        io.o_hpc(h).ecommit := r_hpc(h).ecommit
       }
       if (List("I16", "ALL").contains(str)) {
         r_hpc(h).i16 := r_hpc(h).i16 + PopCount(io.i_pipe(h).i16.asUInt)
@@ -177,6 +181,10 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).srcdep := r_hpc(h).srcdep + PopCount(io.i_pipe(h).srcdep.asUInt)
         io.o_hpc(h).srcdep := r_hpc(h).srcdep
       }
+      if (List("IPART", "ALL").contains(str)) {
+        r_hpc(h).ipart := r_hpc(h).ipart + PopCount(io.i_pipe(h).ipart.asUInt)
+        io.o_hpc(h).ipart := r_hpc(h).ipart
+      }
       if (List("CFLUSH", "ALL").contains(str)) {
         r_hpc(h).cflush := r_hpc(h).cflush + PopCount(io.i_pipe(h).cflush.asUInt)
         io.o_hpc(h).cflush := r_hpc(h).cflush
@@ -214,7 +222,9 @@ class Hpm(p: HpmParams) extends Module {
         case "CYCLE"        => {io.o_csr(h)(3 + nm) := r_hpc(h).cycle}
         case "ECOMMIT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}
         case "EFETCH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
+        case "EIMISALIGN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
         case "INSTRET"      => {io.o_csr(h)(3 + nm) := r_hpc(h).instret}
+        case "IPART"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
         case "I16"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i16}
         case "I32"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i32}
         case "JAL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).jal}

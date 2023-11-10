@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala                                                            *
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 03:18:00 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-08 07:37:57 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -341,6 +341,14 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.mispred(63, 32)
         } 
       }
+      if (List("EIMISALIGN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_EIMISALIGN.U)) {
+          w_rdata := io.i_hpc.eimisalign
+        } 
+        when (isReqAddr(COMMON.HPC_EIMISALIGNH.U)) {
+          w_rdata := io.i_hpc.eimisalign(63, 32)
+        } 
+      }
       if (List("EFETCH", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_EFETCH.U)) {
           w_rdata := io.i_hpc.efetch
@@ -419,6 +427,14 @@ class MMap (p: IOCoreParams) extends Module {
         } 
         when (isReqAddr(COMMON.HPC_SRCDEPH.U)) {
           w_rdata := io.i_hpc.srcdep(63, 32)
+        } 
+      }
+      if (List("IPART", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_IPART.U)) {
+          w_rdata := io.i_hpc.ipart
+        } 
+        when (isReqAddr(COMMON.HPC_IPARTH.U)) {
+          w_rdata := io.i_hpc.ipart(63, 32)
         } 
       }
       if (List("CFLUSH", "ALL").contains(str)) {
