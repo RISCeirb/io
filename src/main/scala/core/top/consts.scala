@@ -1,10 +1,10 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-08 07:36:47 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-11 05:47:17 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -89,8 +89,8 @@ object COMMON {
   def HPC_JALH          = "h1009c"
   def HPC_JALR          = "h100a0"
   def HPC_JALRH         = "h100a4"
-  def HPC_SRCDEP        = "h100a8"
-  def HPC_SRCDEPH       = "h100ac"
+  def HPC_WAITSRC       = "h100a8"
+  def HPC_WAITSRCH      = "h100ac"
   def HPC_IPART         = "h100b0"
   def HPC_IPARTH        = "h100b4"
   def HPC_CFLUSH        = "h100b8"

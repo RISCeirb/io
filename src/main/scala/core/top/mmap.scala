@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala
+ * File: mmap.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-08 07:37:57 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-11 05:47:43 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -421,12 +421,12 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.jalr(63, 32)
         } 
       }
-      if (List("SRCDEP", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_SRCDEP.U)) {
-          w_rdata := io.i_hpc.srcdep
+      if (List("WAITSRC", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITSRC.U)) {
+          w_rdata := io.i_hpc.waitsrc
         } 
-        when (isReqAddr(COMMON.HPC_SRCDEPH.U)) {
-          w_rdata := io.i_hpc.srcdep(63, 32)
+        when (isReqAddr(COMMON.HPC_WAITSRCH.U)) {
+          w_rdata := io.i_hpc.waitsrc(63, 32)
         } 
       }
       if (List("IPART", "ALL").contains(str)) {

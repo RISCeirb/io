@@ -1,10 +1,10 @@
 /*
- * File: hpm.scala
+ * File: hpm.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-08 07:35:02 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2023-11-11 05:47:35 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -177,9 +177,9 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).rport2 := r_hpc(h).rport2 + PopCount(io.i_pipe(h).rport2.asUInt)
         io.o_hpc(h).rport2 := r_hpc(h).rport2
       }
-      if (List("SRCDEP", "ALL").contains(str)) {
-        r_hpc(h).srcdep := r_hpc(h).srcdep + PopCount(io.i_pipe(h).srcdep.asUInt)
-        io.o_hpc(h).srcdep := r_hpc(h).srcdep
+      if (List("WAITSRC", "ALL").contains(str)) {
+        r_hpc(h).waitsrc := r_hpc(h).waitsrc + PopCount(io.i_pipe(h).waitsrc.asUInt)
+        io.o_hpc(h).waitsrc := r_hpc(h).waitsrc
       }
       if (List("IPART", "ALL").contains(str)) {
         r_hpc(h).ipart := r_hpc(h).ipart + PopCount(io.i_pipe(h).ipart.asUInt)
@@ -245,7 +245,7 @@ class Hpm(p: HpmParams) extends Module {
         case "RPORT0"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport0}
         case "RPORT1"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport1}
         case "RPORT2"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
-        case "SRCDEP"       => {io.o_csr(h)(3 + nm) := r_hpc(h).srcdep}
+        case "WAITSRC"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
         case "ST"           => {io.o_csr(h)(3 + nm) := r_hpc(h).st}
         case "TIME"         => {io.o_csr(h)(3 + nm) := r_hpc(h).time}
         case "W100INSTRET"  => {io.o_csr(h)(3 + nm) := r_hpc(h).w100instret}
