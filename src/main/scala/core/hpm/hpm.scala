@@ -1,10 +1,10 @@
 /*
- * File: hpm.scala                                                             *
+ * File: hpm.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-11 05:47:35 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-14 02:05:19 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -25,7 +25,7 @@ import herd.common.core.{HpcBus,HpcPipelineBus,HpcMemoryBus}
 class Hpm(p: HpmParams) extends Module {  
   val io = IO( new Bundle {
     val i_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nCommit)))
-    val i_mem = Input(Vec(p.nHart, new HpcMemoryBus()))
+    val i_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
 
     val i_rdcycle = Input(Vec(p.nHart, Bool()))
     val o_hpc = Output(Vec(p.nHart, new HpcBus()))
@@ -77,9 +77,97 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).bru := r_hpc(h).bru + PopCount(io.i_pipe(h).bru.asUInt)
         io.o_hpc(h).bru := r_hpc(h).bru
       }
+      if (List("MUL", "ALL").contains(str)) {
+        r_hpc(h).mul := r_hpc(h).mul + PopCount(io.i_pipe(h).mul.asUInt)
+        io.o_hpc(h).mul := r_hpc(h).mul
+      }
+      if (List("DIV", "ALL").contains(str)) {
+        r_hpc(h).div := r_hpc(h).div + PopCount(io.i_pipe(h).div.asUInt)
+        io.o_hpc(h).div := r_hpc(h).div
+      }
+      if (List("LD", "ALL").contains(str)) {
+        r_hpc(h).ld := r_hpc(h).ld + PopCount(io.i_pipe(h).ld.asUInt)
+        io.o_hpc(h).ld := r_hpc(h).ld
+      }
+      if (List("ST", "ALL").contains(str)) {
+        r_hpc(h).st := r_hpc(h).st + PopCount(io.i_pipe(h).st.asUInt)
+        io.o_hpc(h).st := r_hpc(h).st
+      }
+      if (List("BR", "ALL").contains(str)) {
+        r_hpc(h).br := r_hpc(h).br + PopCount(io.i_pipe(h).br.asUInt)
+        io.o_hpc(h).br := r_hpc(h).br
+      }
+      if (List("BRFOR", "ALL").contains(str)) {
+        r_hpc(h).brfor := r_hpc(h).brfor + PopCount(io.i_pipe(h).brfor.asUInt)
+        io.o_hpc(h).brfor := r_hpc(h).brfor
+      }
+      if (List("BRBACK", "ALL").contains(str)) {
+        r_hpc(h).brback := r_hpc(h).brback + PopCount(io.i_pipe(h).brback.asUInt)
+        io.o_hpc(h).brback := r_hpc(h).brback
+      }
+      if (List("JAL", "ALL").contains(str)) {
+        r_hpc(h).jal := r_hpc(h).jal + PopCount(io.i_pipe(h).jal.asUInt)
+        io.o_hpc(h).jal := r_hpc(h).jal
+      }
+      if (List("JALR", "ALL").contains(str)) {
+        r_hpc(h).jalr := r_hpc(h).jalr + PopCount(io.i_pipe(h).jalr.asUInt)
+        io.o_hpc(h).jalr := r_hpc(h).jalr
+      }
       if (List("CALL", "ALL").contains(str)) {
         r_hpc(h).call := r_hpc(h).call + PopCount(io.i_pipe(h).call.asUInt)
         io.o_hpc(h).call := r_hpc(h).call
+      }
+      if (List("RET", "ALL").contains(str)) {
+        r_hpc(h).ret := r_hpc(h).ret + PopCount(io.i_pipe(h).ret.asUInt)
+        io.o_hpc(h).ret := r_hpc(h).ret
+      }
+      if (List("RDCYCLE", "ALL").contains(str)) {
+        r_hpc(h).rdcycle := r_hpc(h).rdcycle + PopCount(Cat(io.i_rdcycle(h), io.i_pipe(h).rdcycle.asUInt))
+        io.o_hpc(h).rdcycle := r_hpc(h).rdcycle
+      }
+      if (List("CFLUSH", "ALL").contains(str)) {
+        r_hpc(h).cflush := r_hpc(h).cflush + PopCount(io.i_pipe(h).cflush.asUInt)
+        io.o_hpc(h).cflush := r_hpc(h).cflush
+      }
+      if (List("I16", "ALL").contains(str)) {
+        r_hpc(h).i16 := r_hpc(h).i16 + PopCount(io.i_pipe(h).i16.asUInt)
+        io.o_hpc(h).i16 := r_hpc(h).i16
+      }
+      if (List("I32", "ALL").contains(str)) {
+        r_hpc(h).i32 := r_hpc(h).i32 + PopCount(io.i_pipe(h).i32.asUInt)
+        io.o_hpc(h).i32 := r_hpc(h).i32
+      }
+      if (List("RPORT0", "ALL").contains(str)) {
+        r_hpc(h).rport0 := r_hpc(h).rport0 + PopCount(io.i_pipe(h).rport0.asUInt)
+        io.o_hpc(h).rport0 := r_hpc(h).rport0
+      }
+      if (List("RPORT1", "ALL").contains(str)) {
+        r_hpc(h).rport1 := r_hpc(h).rport1 + PopCount(io.i_pipe(h).rport1.asUInt)
+        io.o_hpc(h).rport1 := r_hpc(h).rport1
+      }
+      if (List("RPORT2", "ALL").contains(str)) {
+        r_hpc(h).rport2 := r_hpc(h).rport2 + PopCount(io.i_pipe(h).rport2.asUInt)
+        io.o_hpc(h).rport2 := r_hpc(h).rport2
+      }
+      if (List("BRTAKEN", "ALL").contains(str)) {
+        r_hpc(h).brtaken := r_hpc(h).brtaken + PopCount(io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brtaken := r_hpc(h).brtaken
+      }
+      if (List("MISPRED", "ALL").contains(str)) {
+        r_hpc(h).mispred := r_hpc(h).mispred + PopCount(io.i_pipe(h).mispred.asUInt)
+        io.o_hpc(h).mispred := r_hpc(h).mispred
+      }
+      if (List("IPART", "ALL").contains(str)) {
+        r_hpc(h).ipart := r_hpc(h).ipart + PopCount(io.i_pipe(h).ipart.asUInt)
+        io.o_hpc(h).ipart := r_hpc(h).ipart
+      }
+      if (List("IFULL", "ALL").contains(str)) {
+        r_hpc(h).ifull := r_hpc(h).ifull + PopCount(io.i_pipe(h).ifull.asUInt)
+        io.o_hpc(h).ifull := r_hpc(h).ifull
+      }
+      if (List("WAITSRC", "ALL").contains(str)) {
+        r_hpc(h).waitsrc := r_hpc(h).waitsrc + PopCount(io.i_pipe(h).waitsrc.asUInt)
+        io.o_hpc(h).waitsrc := r_hpc(h).waitsrc
       }
       if (List("EIMISALIGN", "ALL").contains(str)) {
         r_hpc(h).eimisalign := r_hpc(h).eimisalign + PopCount(io.i_pipe(h).eimisalign.asUInt)
@@ -92,34 +180,6 @@ class Hpm(p: HpmParams) extends Module {
       if (List("ECOMMIT", "ALL").contains(str)) {
         r_hpc(h).ecommit := r_hpc(h).ecommit + PopCount(io.i_pipe(h).ecommit.asUInt)
         io.o_hpc(h).ecommit := r_hpc(h).ecommit
-      }
-      if (List("I16", "ALL").contains(str)) {
-        r_hpc(h).i16 := r_hpc(h).i16 + PopCount(io.i_pipe(h).i16.asUInt)
-        io.o_hpc(h).i16 := r_hpc(h).i16
-      }
-      if (List("I32", "ALL").contains(str)) {
-        r_hpc(h).i32 := r_hpc(h).i32 + PopCount(io.i_pipe(h).i32.asUInt)
-        io.o_hpc(h).i32 := r_hpc(h).i32
-      }
-      if (List("JAL", "ALL").contains(str)) {
-        r_hpc(h).jal := r_hpc(h).jal + PopCount(io.i_pipe(h).jal.asUInt)
-        io.o_hpc(h).jal := r_hpc(h).jal
-      }
-      if (List("JALR", "ALL").contains(str)) {
-        r_hpc(h).jalr := r_hpc(h).jalr + PopCount(io.i_pipe(h).jalr.asUInt)
-        io.o_hpc(h).jalr := r_hpc(h).jalr
-      }
-      if (List("MISPRED", "ALL").contains(str)) {
-        r_hpc(h).mispred := r_hpc(h).mispred + PopCount(io.i_pipe(h).mispred.asUInt)
-        io.o_hpc(h).mispred := r_hpc(h).mispred
-      }
-      if (List("LD", "ALL").contains(str)) {
-        r_hpc(h).ld := r_hpc(h).ld + PopCount(io.i_pipe(h).ld.asUInt)
-        io.o_hpc(h).ld := r_hpc(h).ld
-      }
-      if (List("ST", "ALL").contains(str)) {
-        r_hpc(h).st := r_hpc(h).st + PopCount(io.i_pipe(h).st.asUInt)
-        io.o_hpc(h).st := r_hpc(h).st
       }
       if (List("L1IHIT", "ALL").contains(str)) {
         r_hpc(h).l1ihit := r_hpc(h).l1ihit + PopCount(io.i_mem(h).l1ihit.asUInt)
@@ -157,38 +217,6 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).l2miss := r_hpc(h).l2miss + PopCount(io.i_mem(h).l2miss.asUInt)
         io.o_hpc(h).l2miss := r_hpc(h).l2miss
       }
-      if (List("RDCYCLE", "ALL").contains(str)) {
-        r_hpc(h).rdcycle := r_hpc(h).rdcycle + PopCount(Cat(io.i_rdcycle(h), io.i_pipe(h).rdcycle.asUInt))
-        io.o_hpc(h).rdcycle := r_hpc(h).rdcycle
-      }
-      if (List("RET", "ALL").contains(str)) {
-        r_hpc(h).ret := r_hpc(h).ret + PopCount(io.i_pipe(h).ret.asUInt)
-        io.o_hpc(h).ret := r_hpc(h).ret
-      }
-      if (List("RPORT0", "ALL").contains(str)) {
-        r_hpc(h).rport0 := r_hpc(h).rport0 + PopCount(io.i_pipe(h).rport0.asUInt)
-        io.o_hpc(h).rport0 := r_hpc(h).rport0
-      }
-      if (List("RPORT1", "ALL").contains(str)) {
-        r_hpc(h).rport1 := r_hpc(h).rport1 + PopCount(io.i_pipe(h).rport1.asUInt)
-        io.o_hpc(h).rport1 := r_hpc(h).rport1
-      }
-      if (List("RPORT2", "ALL").contains(str)) {
-        r_hpc(h).rport2 := r_hpc(h).rport2 + PopCount(io.i_pipe(h).rport2.asUInt)
-        io.o_hpc(h).rport2 := r_hpc(h).rport2
-      }
-      if (List("WAITSRC", "ALL").contains(str)) {
-        r_hpc(h).waitsrc := r_hpc(h).waitsrc + PopCount(io.i_pipe(h).waitsrc.asUInt)
-        io.o_hpc(h).waitsrc := r_hpc(h).waitsrc
-      }
-      if (List("IPART", "ALL").contains(str)) {
-        r_hpc(h).ipart := r_hpc(h).ipart + PopCount(io.i_pipe(h).ipart.asUInt)
-        io.o_hpc(h).ipart := r_hpc(h).ipart
-      }
-      if (List("CFLUSH", "ALL").contains(str)) {
-        r_hpc(h).cflush := r_hpc(h).cflush + PopCount(io.i_pipe(h).cflush.asUInt)
-        io.o_hpc(h).cflush := r_hpc(h).cflush
-      }
       if (List("W100INSTRET", "ALL").contains(str)) {
         r_hpc(h).w100instret := m_instret(h).io.o_cnt(1)
         io.o_hpc(h).w100instret := r_hpc(h).w100instret
@@ -215,20 +243,37 @@ class Hpm(p: HpmParams) extends Module {
 
     for (nm <- 0 until p.nHpmMap) {
       (p.hasHpmMap(nm).toUpperCase()) match {
+        case "CYCLE"        => {io.o_csr(h)(3 + nm) := r_hpc(h).cycle}
+        case "TIME"         => {io.o_csr(h)(3 + nm) := r_hpc(h).time}
+        case "INSTRET"      => {io.o_csr(h)(3 + nm) := r_hpc(h).instret}
         case "ALU"          => {io.o_csr(h)(3 + nm) := r_hpc(h).alu}
         case "BRU"          => {io.o_csr(h)(3 + nm) := r_hpc(h).bru}
-        case "CALL"         => {io.o_csr(h)(3 + nm) := r_hpc(h).call}
-        case "CFLUSH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).cflush}
-        case "CYCLE"        => {io.o_csr(h)(3 + nm) := r_hpc(h).cycle}
-        case "ECOMMIT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}
-        case "EFETCH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
-        case "EIMISALIGN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
-        case "INSTRET"      => {io.o_csr(h)(3 + nm) := r_hpc(h).instret}
-        case "IPART"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
-        case "I16"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i16}
-        case "I32"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i32}
+        case "MUL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).mul}
+        case "DIV"          => {io.o_csr(h)(3 + nm) := r_hpc(h).div}
+        case "LD"           => {io.o_csr(h)(3 + nm) := r_hpc(h).ld}
+        case "ST"           => {io.o_csr(h)(3 + nm) := r_hpc(h).st}
+        case "BR"           => {io.o_csr(h)(3 + nm) := r_hpc(h).br}
+        case "BRFOR"        => {io.o_csr(h)(3 + nm) := r_hpc(h).brfor}
+        case "BRBACK"       => {io.o_csr(h)(3 + nm) := r_hpc(h).brback}
         case "JAL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).jal}
         case "JALR"         => {io.o_csr(h)(3 + nm) := r_hpc(h).jalr}
+        case "CALL"         => {io.o_csr(h)(3 + nm) := r_hpc(h).call}
+        case "RET"          => {io.o_csr(h)(3 + nm) := r_hpc(h).ret}
+        case "RDCYCLE"      => {io.o_csr(h)(3 + nm) := r_hpc(h).rdcycle}
+        case "CFLUSH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).cflush}
+        case "I16"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i16}
+        case "I32"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i32}
+        case "RPORT0"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport0}
+        case "RPORT1"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport1}
+        case "RPORT2"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
+        case "BRTAKEN"      => {io.o_csr(h)(3 + nm) := r_hpc(h).brtaken}
+        case "MISPRED"      => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
+        case "IPART"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
+        case "IFULL"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ifull}
+        case "WAITSRC"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
+        case "EIMISALIGN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
+        case "EFETCH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
+        case "ECOMMIT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}
         case "L1IHIT"       => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ihit}
         case "L1IMISS"      => {io.o_csr(h)(3 + nm) := r_hpc(h).l1imiss}
         case "L1IPFTCH"     => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ipftch}
@@ -238,16 +283,6 @@ class Hpm(p: HpmParams) extends Module {
         case "L2HIT"        => {io.o_csr(h)(3 + nm) := r_hpc(h).l2hit}
         case "L2MISS"       => {io.o_csr(h)(3 + nm) := r_hpc(h).l2miss}
         case "L2PFTCH"      => {io.o_csr(h)(3 + nm) := r_hpc(h).l2pftch}
-        case "LD"           => {io.o_csr(h)(3 + nm) := r_hpc(h).ld}
-        case "MISPRED"      => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
-        case "RDCYCLE"      => {io.o_csr(h)(3 + nm) := r_hpc(h).rdcycle}
-        case "RET"          => {io.o_csr(h)(3 + nm) := r_hpc(h).ret}
-        case "RPORT0"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport0}
-        case "RPORT1"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport1}
-        case "RPORT2"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
-        case "WAITSRC"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
-        case "ST"           => {io.o_csr(h)(3 + nm) := r_hpc(h).st}
-        case "TIME"         => {io.o_csr(h)(3 + nm) := r_hpc(h).time}
         case "W100INSTRET"  => {io.o_csr(h)(3 + nm) := r_hpc(h).w100instret}
         case "W100RDCYCLE"  => {io.o_csr(h)(3 + nm) := r_hpc(h).w100rdcycle}
         case "W100CFLUSH"   => {io.o_csr(h)(3 + nm) := r_hpc(h).w100cflush}

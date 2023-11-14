@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-11 05:47:17 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-14 12:06:34 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -46,79 +46,125 @@ object COMMON {
   // Scratch
   def SCRATCH           = "h400"
 
-  // HPC
-  def HPC_CYCLE         = "h10000"
-  def HPC_CYCLEH        = "h10004"
-  def HPC_INSTRET       = "h10008"
-  def HPC_INSTRETH      = "h1000c"
-  def HPC_TIME          = "h10010"
-  def HPC_TIMEH         = "h10014"
-  def HPC_ALU           = "h10018"
-  def HPC_ALUH          = "h1001c"
-  def HPC_BRU           = "h10020"
-  def HPC_BRUH          = "h10024"
-  def HPC_I16           = "h10028"
-  def HPC_I16H          = "h1002c"
-  def HPC_I32           = "h10030"
-  def HPC_I32H          = "h10034"
-  def HPC_LD            = "h10038"
-  def HPC_LDH           = "h1003c"
-  def HPC_ST            = "h10040"
-  def HPC_STH           = "h10044"
-  def HPC_RDCYCLE       = "h10048"
-  def HPC_RDCYCLEH      = "h1004c"
-  def HPC_MISPRED       = "h10050"
-  def HPC_MISPREDH      = "h10054"
-  def HPC_EIMISALIGN    = "h10058"
-  def HPC_EIMISALIGNH   = "h1005c"
-  def HPC_EFETCH        = "h10060"
-  def HPC_EFETCHH       = "h10064"
-  def HPC_ECOMMIT       = "h10068"
-  def HPC_ECOMMITH      = "h1006c"
-  def HPC_RPORT0        = "h10070"
-  def HPC_RPORT0H       = "h10074"
-  def HPC_RPORT1        = "h10078"
-  def HPC_RPORT1H       = "h1007c"
-  def HPC_RPORT2        = "h10080"
-  def HPC_RPORT2H       = "h10084"
-  def HPC_CALL          = "h10088"
-  def HPC_CALLH         = "h1008c"
-  def HPC_RET           = "h10090"
-  def HPC_RETH          = "h10094"
-  def HPC_JAL           = "h10098"
-  def HPC_JALH          = "h1009c"
-  def HPC_JALR          = "h100a0"
-  def HPC_JALRH         = "h100a4"
-  def HPC_WAITSRC       = "h100a8"
-  def HPC_WAITSRCH      = "h100ac"
-  def HPC_IPART         = "h100b0"
-  def HPC_IPARTH        = "h100b4"
-  def HPC_CFLUSH        = "h100b8"
-  def HPC_CFLUSHH       = "h100bc"
-  def HPC_L1IHIT        = "h100c0"
-  def HPC_L1IHITH       = "h100c4"
-  def HPC_L1IMISS       = "h100c8"
-  def HPC_L1IMISSH      = "h100cc"
-  def HPC_L1IPFTCH      = "h100d0"
-  def HPC_L1IPFTCHH     = "h100d4"
-  def HPC_L1DHIT        = "h100d8"
-  def HPC_L1DHITH       = "h100dc"
-  def HPC_L1DMISS       = "h100e0"
-  def HPC_L1DMISSH      = "h100e4"
-  def HPC_L1DPFTCH      = "h100e8"
-  def HPC_L1DPFTCHH     = "h100ec"
-  def HPC_L2HIT         = "h100f0"
-  def HPC_L2HITH        = "h100f4"
-  def HPC_L2MISS        = "h100f8"
-  def HPC_L2MISSH       = "h100fc"
-  def HPC_L2PFTCH       = "h10100"
-  def HPC_L2PFTCHH      = "h10104"
-  def HPC_W100INSTRET   = "h10108"
-  def HPC_W100INSTRETH  = "h1010c"
-  def HPC_W100RDCYCLE   = "h10110"
-  def HPC_W100RDCYCLEH  = "h10114"
-  def HPC_W100CFLUSH    = "h10118"
-  def HPC_W100CFLUSHH   = "h1011c"
+  // HPM 
+  def HPM_STATUS        = "h10000"
+  def HPM_CONFIG        = "h10004"
+
+  // HPC Base counters
+  def HPC_BASE          = "h10100"
+  def HPC_CYCLE         = "h10100"
+  def HPC_CYCLEH        = "h10104"
+  def HPC_TIME          = "h10108"
+  def HPC_TIMEH         = "h1010c"
+  def HPC_INSTRET       = "h10110"
+  def HPC_INSTRETH      = "h10114"
+
+  // HPC Instruction: type
+  def HPC_INSTR_TYPE    = "h10400"
+  def HPC_ALU           = "h10400"
+  def HPC_ALUH          = "h10404"
+  def HPC_BRU           = "h10408"
+  def HPC_BRUH          = "h1040c"
+  def HPC_MUL           = "h10410"
+  def HPC_MULH          = "h10414"
+  def HPC_DIV           = "h10418"
+  def HPC_DIVH          = "h1041c"
+  def HPC_LD            = "h10420"
+  def HPC_LDH           = "h10424"
+  def HPC_ST            = "h10428"
+  def HPC_STH           = "h1042c"
+  def HPC_BR            = "h10430"
+  def HPC_BRH           = "h10434"
+  def HPC_BRFOR         = "h10438"
+  def HPC_BRFORH        = "h1043c"
+  def HPC_BRBACK        = "h10440"
+  def HPC_BRBACKH       = "h10444"
+  def HPC_JAL           = "h10448"
+  def HPC_JALH          = "h1044c"
+  def HPC_JALR          = "h10450"
+  def HPC_JALRH         = "h10454"
+  def HPC_CALL          = "h10458"
+  def HPC_CALLH         = "h1045c"
+  def HPC_RET           = "h10460"
+  def HPC_RETH          = "h10464"
+  def HPC_RDCYCLE       = "h10468"
+  def HPC_RDCYCLEH      = "h1046c"
+  def HPC_CFLUSH        = "h10470"
+  def HPC_CFLUSHH       = "h10474"
+
+  // HPC Instruction: extensions
+  def HPC_INSTR_EXT     = "h10800"
+
+  // HPC Instruction: information
+  def HPC_INSTR_INFO    = "h10c00"
+  def HPC_I16           = "h10c00"
+  def HPC_I16H          = "h10c04"
+  def HPC_I32           = "h10c08"
+  def HPC_I32H          = "h10c0c"
+  def HPC_RPORT0        = "h10c10"
+  def HPC_RPORT0H       = "h10c14"
+  def HPC_RPORT1        = "h10c18"
+  def HPC_RPORT1H       = "h10c1c"
+  def HPC_RPORT2        = "h10c20"
+  def HPC_RPORT2H       = "h10c24"
+
+  // HPC Pipeline: event
+  def HPC_PIPE_EVENT    = "h11000"
+  def HPC_BRTAKEN       = "h11000"
+  def HPC_BRTAKENH      = "h11004"
+  def HPC_MISPRED       = "h11008"
+  def HPC_MISPREDH      = "h1100c"
+  def HPC_IPART         = "h11010"
+  def HPC_IPARTH        = "h11014"
+  def HPC_IFULL         = "h11018"
+  def HPC_IFULLH        = "h1101c"
+
+  // HPC Pipeline: wait
+  def HPC_PIPE_WAIT     = "h11400"
+  def HPC_WAITSRC       = "h11400"
+  def HPC_WAITSRCH      = "h11404"
+
+  // HPC Pipeline: empty
+  def HPC_PIPE_EMPTY    = "h11800"
+  def HPC_EIMISALIGN    = "h11800"
+  def HPC_EIMISALIGNH   = "h11804"
+  def HPC_EFETCH        = "h11808"
+  def HPC_EFETCHH       = "h1180c"
+  def HPC_ECOMMIT       = "h11810"
+  def HPC_ECOMMITH      = "h11814"
+
+  // HPC Memory: cache
+  def HPC_MEM_CACHE     = "h11c00"
+  def HPC_L1IHIT        = "h11c00"
+  def HPC_L1IHITH       = "h11c04"
+  def HPC_L1IMISS       = "h11c08"
+  def HPC_L1IMISSH      = "h11c0c"
+  def HPC_L1IPFTCH      = "h11c10"
+  def HPC_L1IPFTCHH     = "h11c14"
+  def HPC_L1DHIT        = "h11c18"
+  def HPC_L1DHITH       = "h11c1c"
+  def HPC_L1DMISS       = "h11c20"
+  def HPC_L1DMISSH      = "h11c24"
+  def HPC_L1DPFTCH      = "h11c28"
+  def HPC_L1DPFTCHH     = "h11c2c"
+  def HPC_L2HIT         = "h11c30"
+  def HPC_L2HITH        = "h11c34"
+  def HPC_L2MISS        = "h11c38"
+  def HPC_L2MISSH       = "h11c3c"
+  def HPC_L2PFTCH       = "h11c40"
+  def HPC_L2PFTCHH      = "h11c44"
+
+  // HPC Time window
+  def HPC_WTIME         = "h12000"
+  def HPC_W100INSTRET   = "h12000"
+  def HPC_W100INSTRETH  = "h12004"
+  def HPC_W100RDCYCLE   = "h12008"
+  def HPC_W100RDCYCLEH  = "h1200c"
+  def HPC_W100CFLUSH    = "h12010"
+  def HPC_W100CFLUSHH   = "h12014"
+
+  // HPC Others
+  def HPC_OTHERS        = "h13000"
 }
 
 object PRIV {

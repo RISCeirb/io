@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 02:56:00 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-13 05:50:44 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -41,6 +41,10 @@ trait HpmParams {
   def nBackPort: Int
   def nRrWait: Int
   def nCommit: Int
+
+  def nL1IPort: Int
+  def nL1DPort: Int
+  def nL2Port: Int
 }
 
 case class HpmConfig (
@@ -52,5 +56,9 @@ case class HpmConfig (
   
   nBackPort: Int,
   nRrWait: Int,
-  nCommit: Int
+  nCommit: Int,
+
+  nL1IPort: Int,
+  nL1DPort: Int,
+  nL2Port: Int
 ) extends HpmParams

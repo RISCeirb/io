@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala                                                            *
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-11 05:47:43 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-14 01:43:35 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -255,7 +255,9 @@ class MMap (p: IOCoreParams) extends Module {
       }
     }
 
-    // HPC
+    // HPM
+
+    // HPC Base counter
     when (isReqAddr(COMMON.HPC_CYCLE.U)) {
       w_rdata := io.i_hpc.cycle
     } 
@@ -276,6 +278,7 @@ class MMap (p: IOCoreParams) extends Module {
       w_rdata := io.i_hpc.instret(63, 32)
     } 
 
+    // HPC Instruction: type
     for (str <- p.hasHpmList) {
       if (List("ALU", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_ALU.U)) {
@@ -293,20 +296,20 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.bru(63, 32)
         } 
       }
-      if (List("I16", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_I16.U)) {
-          w_rdata := io.i_hpc.i16
+      if (List("MUL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MUL.U)) {
+          w_rdata := io.i_hpc.mul
         } 
-        when (isReqAddr(COMMON.HPC_I16H.U)) {
-          w_rdata := io.i_hpc.i16(63, 32)
+        when (isReqAddr(COMMON.HPC_MULH.U)) {
+          w_rdata := io.i_hpc.mul(63, 32)
         } 
       }
-      if (List("I32", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_I32.U)) {
-          w_rdata := io.i_hpc.i32
+      if (List("DIV", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_DIV.U)) {
+          w_rdata := io.i_hpc.div
         } 
-        when (isReqAddr(COMMON.HPC_I32H.U)) {
-          w_rdata := io.i_hpc.i32(63, 32)
+        when (isReqAddr(COMMON.HPC_DIVH.U)) {
+          w_rdata := io.i_hpc.div(63, 32)
         } 
       }
       if (List("LD", "ALL").contains(str)) {
@@ -325,6 +328,62 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.st(63, 32)
         } 
       }
+      if (List("BR", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BR.U)) {
+          w_rdata := io.i_hpc.br
+        } 
+        when (isReqAddr(COMMON.HPC_BRH.U)) {
+          w_rdata := io.i_hpc.br(63, 32)
+        } 
+      }
+      if (List("BRFOR", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRFOR.U)) {
+          w_rdata := io.i_hpc.brfor
+        } 
+        when (isReqAddr(COMMON.HPC_BRFORH.U)) {
+          w_rdata := io.i_hpc.brfor(63, 32)
+        } 
+      }
+      if (List("BRBACK", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRBACK.U)) {
+          w_rdata := io.i_hpc.brback
+        } 
+        when (isReqAddr(COMMON.HPC_BRBACKH.U)) {
+          w_rdata := io.i_hpc.brback(63, 32)
+        } 
+      }
+      if (List("JAL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_JAL.U)) {
+          w_rdata := io.i_hpc.jal
+        } 
+        when (isReqAddr(COMMON.HPC_JALH.U)) {
+          w_rdata := io.i_hpc.jal(63, 32)
+        } 
+      }
+      if (List("JALR", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_JALR.U)) {
+          w_rdata := io.i_hpc.jalr
+        } 
+        when (isReqAddr(COMMON.HPC_JALRH.U)) {
+          w_rdata := io.i_hpc.jalr(63, 32)
+        } 
+      }
+      if (List("CALL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_CALL.U)) {
+          w_rdata := io.i_hpc.call
+        } 
+        when (isReqAddr(COMMON.HPC_CALLH.U)) {
+          w_rdata := io.i_hpc.call(63, 32)
+        } 
+      }
+      if (List("RET", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_RET.U)) {
+          w_rdata := io.i_hpc.ret
+        } 
+        when (isReqAddr(COMMON.HPC_RETH.U)) {
+          w_rdata := io.i_hpc.ret(63, 32)
+        } 
+      }
       if (List("RDCYCLE", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_RDCYCLE.U)) {
           w_rdata := io.i_hpc.rdcycle
@@ -333,36 +392,36 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.rdcycle(63, 32)
         } 
       }
-      if (List("MISPRED", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_MISPRED.U)) {
-          w_rdata := io.i_hpc.mispred
+      if (List("CFLUSH", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_CFLUSH.U)) {
+          w_rdata := io.i_hpc.cflush
         } 
-        when (isReqAddr(COMMON.HPC_MISPREDH.U)) {
-          w_rdata := io.i_hpc.mispred(63, 32)
-        } 
-      }
-      if (List("EIMISALIGN", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_EIMISALIGN.U)) {
-          w_rdata := io.i_hpc.eimisalign
-        } 
-        when (isReqAddr(COMMON.HPC_EIMISALIGNH.U)) {
-          w_rdata := io.i_hpc.eimisalign(63, 32)
+        when (isReqAddr(COMMON.HPC_CFLUSHH.U)) {
+          w_rdata := io.i_hpc.cflush(63, 32)
         } 
       }
-      if (List("EFETCH", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_EFETCH.U)) {
-          w_rdata := io.i_hpc.efetch
+    }
+
+    // HPC Instruction: extension
+    for (str <- p.hasHpmList) {
+    }
+    
+    // HPC Instruction: information
+    for (str <- p.hasHpmList) {
+      if (List("I16", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_I16.U)) {
+          w_rdata := io.i_hpc.i16
         } 
-        when (isReqAddr(COMMON.HPC_EFETCHH.U)) {
-          w_rdata := io.i_hpc.efetch(63, 32)
+        when (isReqAddr(COMMON.HPC_I16H.U)) {
+          w_rdata := io.i_hpc.i16(63, 32)
         } 
       }
-      if (List("ECOMMIT", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_ECOMMIT.U)) {
-          w_rdata := io.i_hpc.ecommit
+      if (List("I32", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_I32.U)) {
+          w_rdata := io.i_hpc.i32
         } 
-        when (isReqAddr(COMMON.HPC_ECOMMITH.U)) {
-          w_rdata := io.i_hpc.ecommit(63, 32)
+        when (isReqAddr(COMMON.HPC_I32H.U)) {
+          w_rdata := io.i_hpc.i32(63, 32)
         } 
       }
       if (List("RPORT0", "ALL").contains(str)) {
@@ -389,44 +448,24 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.rport2(63, 32)
         } 
       }
-      if (List("CALL", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_CALL.U)) {
-          w_rdata := io.i_hpc.call
+    }
+    
+    // HPC Pipeline: event
+    for (str <- p.hasHpmList) {
+      if (List("BRTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRTAKEN.U)) {
+          w_rdata := io.i_hpc.brtaken
         } 
-        when (isReqAddr(COMMON.HPC_CALLH.U)) {
-          w_rdata := io.i_hpc.call(63, 32)
-        } 
-      }
-      if (List("RET", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_RET.U)) {
-          w_rdata := io.i_hpc.ret
-        } 
-        when (isReqAddr(COMMON.HPC_RETH.U)) {
-          w_rdata := io.i_hpc.ret(63, 32)
+        when (isReqAddr(COMMON.HPC_BRTAKENH.U)) {
+          w_rdata := io.i_hpc.brtaken(63, 32)
         } 
       }
-      if (List("JAL", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_JAL.U)) {
-          w_rdata := io.i_hpc.jal
+      if (List("MISPRED", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISPRED.U)) {
+          w_rdata := io.i_hpc.mispred
         } 
-        when (isReqAddr(COMMON.HPC_JALH.U)) {
-          w_rdata := io.i_hpc.jal(63, 32)
-        } 
-      }
-      if (List("JALR", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_JALR.U)) {
-          w_rdata := io.i_hpc.jalr
-        } 
-        when (isReqAddr(COMMON.HPC_JALRH.U)) {
-          w_rdata := io.i_hpc.jalr(63, 32)
-        } 
-      }
-      if (List("WAITSRC", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_WAITSRC.U)) {
-          w_rdata := io.i_hpc.waitsrc
-        } 
-        when (isReqAddr(COMMON.HPC_WAITSRCH.U)) {
-          w_rdata := io.i_hpc.waitsrc(63, 32)
+        when (isReqAddr(COMMON.HPC_MISPREDH.U)) {
+          w_rdata := io.i_hpc.mispred(63, 32)
         } 
       }
       if (List("IPART", "ALL").contains(str)) {
@@ -437,14 +476,58 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.ipart(63, 32)
         } 
       }
-      if (List("CFLUSH", "ALL").contains(str)) {
-        when (isReqAddr(COMMON.HPC_CFLUSH.U)) {
-          w_rdata := io.i_hpc.cflush
+      if (List("IFULL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_IFULL.U)) {
+          w_rdata := io.i_hpc.ifull
         } 
-        when (isReqAddr(COMMON.HPC_CFLUSHH.U)) {
-          w_rdata := io.i_hpc.cflush(63, 32)
+        when (isReqAddr(COMMON.HPC_IFULLH.U)) {
+          w_rdata := io.i_hpc.ifull(63, 32)
         } 
       }
+    }
+    
+    // HPC Pipeline: wait
+    for (str <- p.hasHpmList) {
+      if (List("WAITSRC", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITSRC.U)) {
+          w_rdata := io.i_hpc.waitsrc
+        } 
+        when (isReqAddr(COMMON.HPC_WAITSRCH.U)) {
+          w_rdata := io.i_hpc.waitsrc(63, 32)
+        } 
+      }
+    }
+    
+    // HPC Pipeline: empty
+    for (str <- p.hasHpmList) {
+      if (List("EIMISALIGN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_EIMISALIGN.U)) {
+          w_rdata := io.i_hpc.eimisalign
+        } 
+        when (isReqAddr(COMMON.HPC_EIMISALIGNH.U)) {
+          w_rdata := io.i_hpc.eimisalign(63, 32)
+        } 
+      }
+      if (List("EFETCH", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_EFETCH.U)) {
+          w_rdata := io.i_hpc.efetch
+        } 
+        when (isReqAddr(COMMON.HPC_EFETCHH.U)) {
+          w_rdata := io.i_hpc.efetch(63, 32)
+        } 
+      }
+      if (List("ECOMMIT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_ECOMMIT.U)) {
+          w_rdata := io.i_hpc.ecommit
+        } 
+        when (isReqAddr(COMMON.HPC_ECOMMITH.U)) {
+          w_rdata := io.i_hpc.ecommit(63, 32)
+        } 
+      }
+    }
+    
+    // HPC Memory: cache
+    for (str <- p.hasHpmList) {
       if (List("L1IHIT", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_L1IHIT.U)) {
           w_rdata := io.i_hpc.l1ihit
@@ -517,6 +600,10 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.l2pftch(63, 32)
         } 
       }
+    }
+    
+    // HPC Time window
+    for (str <- p.hasHpmList) {
       if (List("W100INSTRET", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_W100INSTRET.U)) {
           w_rdata := io.i_hpc.w100instret
@@ -541,6 +628,10 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.w100cflush(63, 32)
         } 
       }
+    }
+    
+    // HPC Others
+    for (str <- p.hasHpmList) {
     }
 
     // ''''''''''''''''''''''''''''''

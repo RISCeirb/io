@@ -1,10 +1,10 @@
 /*
- * File: configs.scala                                                         *
+ * File: configs.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 10:30:38 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2023-11-13 05:54:33 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -44,6 +44,10 @@ object IOCoreConfigBase extends IOCoreConfig (
   nBackPort = 1,
   nRrWait = 1,
   nCommit = 1,
+
+  nL1IPort = 1,
+  nL1DPort = 1,
+  nL2Port = 1,
 
   useReqReg = false,
   nScratch = 4,
