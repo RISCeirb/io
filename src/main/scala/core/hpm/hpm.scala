@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 02:05:19 pm
+ * Last Modified: 2023-11-14 03:54:08 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,7 +24,7 @@ import herd.common.core.{HpcBus,HpcPipelineBus,HpcMemoryBus}
 
 class Hpm(p: HpmParams) extends Module {  
   val io = IO( new Bundle {
-    val i_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nCommit)))
+    val i_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nMul, p.nDiv, p.nLsuPort, p.nCommit)))
     val i_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
 
     val i_rdcycle = Input(Vec(p.nHart, Bool()))
@@ -157,6 +157,18 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).mispred := r_hpc(h).mispred + PopCount(io.i_pipe(h).mispred.asUInt)
         io.o_hpc(h).mispred := r_hpc(h).mispred
       }
+      if (List("MISBR", "ALL").contains(str)) {
+        r_hpc(h).misbr := r_hpc(h).misbr + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).br.asUInt)
+        io.o_hpc(h).misbr := r_hpc(h).misbr
+      }
+      if (List("MISJALR", "ALL").contains(str)) {
+        r_hpc(h).misjalr := r_hpc(h).misjalr + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).jalr.asUInt)
+        io.o_hpc(h).misjalr := r_hpc(h).misjalr
+      }
+      if (List("MISRET", "ALL").contains(str)) {
+        r_hpc(h).misret := r_hpc(h).misret + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).ret.asUInt)
+        io.o_hpc(h).misret := r_hpc(h).misret
+      }
       if (List("IPART", "ALL").contains(str)) {
         r_hpc(h).ipart := r_hpc(h).ipart + PopCount(io.i_pipe(h).ipart.asUInt)
         io.o_hpc(h).ipart := r_hpc(h).ipart
@@ -168,6 +180,22 @@ class Hpm(p: HpmParams) extends Module {
       if (List("WAITSRC", "ALL").contains(str)) {
         r_hpc(h).waitsrc := r_hpc(h).waitsrc + PopCount(io.i_pipe(h).waitsrc.asUInt)
         io.o_hpc(h).waitsrc := r_hpc(h).waitsrc
+      }
+      if (List("WAITMUL", "ALL").contains(str)) {
+        r_hpc(h).waitmul := r_hpc(h).waitmul + PopCount(io.i_pipe(h).waitmul.asUInt)
+        io.o_hpc(h).waitmul := r_hpc(h).waitmul
+      }
+      if (List("WAITDIV", "ALL").contains(str)) {
+        r_hpc(h).waitdiv := r_hpc(h).waitdiv + PopCount(io.i_pipe(h).waitdiv.asUInt)
+        io.o_hpc(h).waitdiv := r_hpc(h).waitdiv
+      }
+      if (List("WAITDREQ", "ALL").contains(str)) {
+        r_hpc(h).waitdreq := r_hpc(h).waitdreq + PopCount(io.i_pipe(h).waitdreq.asUInt)
+        io.o_hpc(h).waitdreq := r_hpc(h).waitdreq
+      }
+      if (List("WAITDACK", "ALL").contains(str)) {
+        r_hpc(h).waitdack := r_hpc(h).waitdack + PopCount(io.i_pipe(h).waitdack.asUInt)
+        io.o_hpc(h).waitdack := r_hpc(h).waitdack
       }
       if (List("EIMISALIGN", "ALL").contains(str)) {
         r_hpc(h).eimisalign := r_hpc(h).eimisalign + PopCount(io.i_pipe(h).eimisalign.asUInt)
@@ -268,9 +296,16 @@ class Hpm(p: HpmParams) extends Module {
         case "RPORT2"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
         case "BRTAKEN"      => {io.o_csr(h)(3 + nm) := r_hpc(h).brtaken}
         case "MISPRED"      => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
+        case "MISBR"        => {io.o_csr(h)(3 + nm) := r_hpc(h).misbr}
+        case "MISJALR"      => {io.o_csr(h)(3 + nm) := r_hpc(h).misjalr}
+        case "MISRET"       => {io.o_csr(h)(3 + nm) := r_hpc(h).misret}
         case "IPART"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
         case "IFULL"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ifull}
         case "WAITSRC"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
+        case "WAITMUL"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitmul}
+        case "WAITDIV"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdiv}
+        case "WAITDREQ"     => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdreq}
+        case "WAITDACK"     => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdack}
         case "EIMISALIGN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
         case "EFETCH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
         case "ECOMMIT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}

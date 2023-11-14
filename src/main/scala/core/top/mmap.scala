@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 01:43:35 pm
+ * Last Modified: 2023-11-14 03:56:14 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -468,6 +468,30 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.mispred(63, 32)
         } 
       }
+      if (List("MISBR", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBR.U)) {
+          w_rdata := io.i_hpc.misbr
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRH.U)) {
+          w_rdata := io.i_hpc.misbr(63, 32)
+        } 
+      }
+      if (List("MISJALR", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISJALR.U)) {
+          w_rdata := io.i_hpc.misjalr
+        } 
+        when (isReqAddr(COMMON.HPC_MISJALRH.U)) {
+          w_rdata := io.i_hpc.misjalr(63, 32)
+        } 
+      }
+      if (List("MISRET", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISRET.U)) {
+          w_rdata := io.i_hpc.misret
+        } 
+        when (isReqAddr(COMMON.HPC_MISRETH.U)) {
+          w_rdata := io.i_hpc.misret(63, 32)
+        } 
+      }
       if (List("IPART", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_IPART.U)) {
           w_rdata := io.i_hpc.ipart
@@ -494,6 +518,46 @@ class MMap (p: IOCoreParams) extends Module {
         } 
         when (isReqAddr(COMMON.HPC_WAITSRCH.U)) {
           w_rdata := io.i_hpc.waitsrc(63, 32)
+        } 
+      }
+    }
+    for (str <- p.hasHpmList) {
+      if (List("WAITMUL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITMUL.U)) {
+          w_rdata := io.i_hpc.waitmul
+        } 
+        when (isReqAddr(COMMON.HPC_WAITMULH.U)) {
+          w_rdata := io.i_hpc.waitmul(63, 32)
+        } 
+      }
+    }
+    for (str <- p.hasHpmList) {
+      if (List("WAITDIV", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITDIV.U)) {
+          w_rdata := io.i_hpc.waitdiv
+        } 
+        when (isReqAddr(COMMON.HPC_WAITDIVH.U)) {
+          w_rdata := io.i_hpc.waitdiv(63, 32)
+        } 
+      }
+    }
+    for (str <- p.hasHpmList) {
+      if (List("WAITDREQ", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITDREQ.U)) {
+          w_rdata := io.i_hpc.waitdreq
+        } 
+        when (isReqAddr(COMMON.HPC_WAITDREQH.U)) {
+          w_rdata := io.i_hpc.waitdreq(63, 32)
+        } 
+      }
+    }
+    for (str <- p.hasHpmList) {
+      if (List("WAITDACK", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_WAITDACK.U)) {
+          w_rdata := io.i_hpc.waitdack
+        } 
+        when (isReqAddr(COMMON.HPC_WAITDACKH.U)) {
+          w_rdata := io.i_hpc.waitdack(63, 32)
         } 
       }
     }

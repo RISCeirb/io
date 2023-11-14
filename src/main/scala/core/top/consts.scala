@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 12:06:34 pm
+ * Last Modified: 2023-11-14 03:55:19 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -92,7 +92,7 @@ object COMMON {
   def HPC_CFLUSH        = "h10470"
   def HPC_CFLUSHH       = "h10474"
 
-  // HPC Instruction: extensions
+  // HPC Instruction: extension
   def HPC_INSTR_EXT     = "h10800"
 
   // HPC Instruction: information
@@ -114,15 +114,29 @@ object COMMON {
   def HPC_BRTAKENH      = "h11004"
   def HPC_MISPRED       = "h11008"
   def HPC_MISPREDH      = "h1100c"
-  def HPC_IPART         = "h11010"
-  def HPC_IPARTH        = "h11014"
-  def HPC_IFULL         = "h11018"
-  def HPC_IFULLH        = "h1101c"
+  def HPC_MISBR         = "h11010"
+  def HPC_MISBRH        = "h11014"
+  def HPC_MISJALR       = "h11018"
+  def HPC_MISJALRH      = "h1101c"
+  def HPC_MISRET        = "h11020"
+  def HPC_MISRETH       = "h11024"
+  def HPC_IPART         = "h11028"
+  def HPC_IPARTH        = "h1102c"
+  def HPC_IFULL         = "h11030"
+  def HPC_IFULLH        = "h11034"
 
   // HPC Pipeline: wait
   def HPC_PIPE_WAIT     = "h11400"
   def HPC_WAITSRC       = "h11400"
   def HPC_WAITSRCH      = "h11404"
+  def HPC_WAITMUL       = "h11408"
+  def HPC_WAITMULH      = "h1140c"
+  def HPC_WAITDIV       = "h11410"
+  def HPC_WAITDIVH      = "h11414"
+  def HPC_WAITDREQ      = "h11418"
+  def HPC_WAITDREQH     = "h1141c"
+  def HPC_WAITDACK      = "h11420"
+  def HPC_WAITDACKH     = "h11424"
 
   // HPC Pipeline: empty
   def HPC_PIPE_EMPTY    = "h11800"

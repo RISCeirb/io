@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-13 05:54:33 pm
+ * Last Modified: 2023-11-14 02:57:56 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -43,6 +43,9 @@ object IOCoreConfigBase extends IOCoreConfig (
   
   nBackPort = 1,
   nRrWait = 1,
+  nMul = 1,
+  nDiv = 1,
+  nLsuPort = 1,
   nCommit = 1,
 
   nL1IPort = 1,

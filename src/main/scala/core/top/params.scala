@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-13 05:53:11 pm
+ * Last Modified: 2023-11-14 02:57:47 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,6 +49,9 @@ trait IOCoreParams extends MilkMemParams
 
   def nBackPort: Int
   def nRrWait: Int
+  def nMul: Int
+  def nDiv: Int
+  def nLsuPort: Int
   def nCommit: Int
 
   def nL1IPort: Int
@@ -78,6 +81,9 @@ case class IOCoreConfig (
   
   nBackPort: Int,
   nRrWait: Int,
+  nMul: Int,
+  nDiv: Int,
+  nLsuPort: Int,
   nCommit: Int,
 
   nL1IPort: Int,

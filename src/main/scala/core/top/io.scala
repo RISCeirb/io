@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-13 06:03:55 pm
+ * Last Modified: 2023-11-14 03:00:25 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,7 +42,7 @@ class IOCore (p: IOCoreParams) extends Module {
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val b_clint = new ClintIO(p.nDataBit)
-    val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nCommit)))
+    val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nMul, p.nDiv, p.nLsuPort, p.nCommit)))
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     
