@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 03:56:14 pm
+ * Last Modified: 2023-11-14 04:40:49 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -460,6 +460,22 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.brtaken(63, 32)
         } 
       }
+      if (List("BRFORTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRFORTAKEN.U)) {
+          w_rdata := io.i_hpc.brfortaken
+        } 
+        when (isReqAddr(COMMON.HPC_BRFORTAKENH.U)) {
+          w_rdata := io.i_hpc.brfortaken(63, 32)
+        } 
+      }
+      if (List("BRBACKTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRBACKTAKEN.U)) {
+          w_rdata := io.i_hpc.brbacktaken
+        } 
+        when (isReqAddr(COMMON.HPC_BRBACKTAKENH.U)) {
+          w_rdata := io.i_hpc.brbacktaken(63, 32)
+        } 
+      }
       if (List("MISPRED", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_MISPRED.U)) {
           w_rdata := io.i_hpc.mispred
@@ -474,6 +490,30 @@ class MMap (p: IOCoreParams) extends Module {
         } 
         when (isReqAddr(COMMON.HPC_MISBRH.U)) {
           w_rdata := io.i_hpc.misbr(63, 32)
+        } 
+      }
+      if (List("MISBRTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRTAKEN.U)) {
+          w_rdata := io.i_hpc.misbrtaken
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRTAKENH.U)) {
+          w_rdata := io.i_hpc.misbrtaken(63, 32)
+        } 
+      }
+      if (List("MISBRFORTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRFORTAKEN.U)) {
+          w_rdata := io.i_hpc.misbrfortaken
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRFORTAKENH.U)) {
+          w_rdata := io.i_hpc.misbrfortaken(63, 32)
+        } 
+      }
+      if (List("MISBRBACKTAKEN", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRBACKTAKEN.U)) {
+          w_rdata := io.i_hpc.misbrbacktaken
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRBACKTAKENH.U)) {
+          w_rdata := io.i_hpc.misbrbacktaken(63, 32)
         } 
       }
       if (List("MISJALR", "ALL").contains(str)) {

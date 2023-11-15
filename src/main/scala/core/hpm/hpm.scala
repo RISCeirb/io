@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 03:54:08 pm
+ * Last Modified: 2023-11-14 04:35:35 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -153,6 +153,14 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).brtaken := r_hpc(h).brtaken + PopCount(io.i_pipe(h).brtaken.asUInt)
         io.o_hpc(h).brtaken := r_hpc(h).brtaken
       }
+      if (List("BRFORTAKEN", "ALL").contains(str)) {
+        r_hpc(h).brfortaken := r_hpc(h).brfortaken + PopCount(io.i_pipe(h).brfor.asUInt & io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brfortaken := r_hpc(h).brfortaken
+      }
+      if (List("BRBACKTAKEN", "ALL").contains(str)) {
+        r_hpc(h).brbacktaken := r_hpc(h).brbacktaken + PopCount(io.i_pipe(h).brback.asUInt & io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brbacktaken := r_hpc(h).brbacktaken
+      }
       if (List("MISPRED", "ALL").contains(str)) {
         r_hpc(h).mispred := r_hpc(h).mispred + PopCount(io.i_pipe(h).mispred.asUInt)
         io.o_hpc(h).mispred := r_hpc(h).mispred
@@ -160,6 +168,18 @@ class Hpm(p: HpmParams) extends Module {
       if (List("MISBR", "ALL").contains(str)) {
         r_hpc(h).misbr := r_hpc(h).misbr + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).br.asUInt)
         io.o_hpc(h).misbr := r_hpc(h).misbr
+      }
+      if (List("MISBRTAKEN", "ALL").contains(str)) {
+        r_hpc(h).misbrtaken := r_hpc(h).misbrtaken + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrtaken := r_hpc(h).misbrtaken
+      }
+      if (List("MISBRFORTAKEN", "ALL").contains(str)) {
+        r_hpc(h).misbrfortaken := r_hpc(h).misbrfortaken + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brfor.asUInt & io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrfortaken := r_hpc(h).misbrfortaken
+      }
+      if (List("MISBRBACKTAKEN", "ALL").contains(str)) {
+        r_hpc(h).misbrbacktaken := r_hpc(h).misbrbacktaken + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brback.asUInt & io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrbacktaken := r_hpc(h).misbrbacktaken
       }
       if (List("MISJALR", "ALL").contains(str)) {
         r_hpc(h).misjalr := r_hpc(h).misjalr + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).jalr.asUInt)
@@ -271,56 +291,61 @@ class Hpm(p: HpmParams) extends Module {
 
     for (nm <- 0 until p.nHpmMap) {
       (p.hasHpmMap(nm).toUpperCase()) match {
-        case "CYCLE"        => {io.o_csr(h)(3 + nm) := r_hpc(h).cycle}
-        case "TIME"         => {io.o_csr(h)(3 + nm) := r_hpc(h).time}
-        case "INSTRET"      => {io.o_csr(h)(3 + nm) := r_hpc(h).instret}
-        case "ALU"          => {io.o_csr(h)(3 + nm) := r_hpc(h).alu}
-        case "BRU"          => {io.o_csr(h)(3 + nm) := r_hpc(h).bru}
-        case "MUL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).mul}
-        case "DIV"          => {io.o_csr(h)(3 + nm) := r_hpc(h).div}
-        case "LD"           => {io.o_csr(h)(3 + nm) := r_hpc(h).ld}
-        case "ST"           => {io.o_csr(h)(3 + nm) := r_hpc(h).st}
-        case "BR"           => {io.o_csr(h)(3 + nm) := r_hpc(h).br}
-        case "BRFOR"        => {io.o_csr(h)(3 + nm) := r_hpc(h).brfor}
-        case "BRBACK"       => {io.o_csr(h)(3 + nm) := r_hpc(h).brback}
-        case "JAL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).jal}
-        case "JALR"         => {io.o_csr(h)(3 + nm) := r_hpc(h).jalr}
-        case "CALL"         => {io.o_csr(h)(3 + nm) := r_hpc(h).call}
-        case "RET"          => {io.o_csr(h)(3 + nm) := r_hpc(h).ret}
-        case "RDCYCLE"      => {io.o_csr(h)(3 + nm) := r_hpc(h).rdcycle}
-        case "CFLUSH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).cflush}
-        case "I16"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i16}
-        case "I32"          => {io.o_csr(h)(3 + nm) := r_hpc(h).i32}
-        case "RPORT0"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport0}
-        case "RPORT1"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport1}
-        case "RPORT2"       => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
-        case "BRTAKEN"      => {io.o_csr(h)(3 + nm) := r_hpc(h).brtaken}
-        case "MISPRED"      => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
-        case "MISBR"        => {io.o_csr(h)(3 + nm) := r_hpc(h).misbr}
-        case "MISJALR"      => {io.o_csr(h)(3 + nm) := r_hpc(h).misjalr}
-        case "MISRET"       => {io.o_csr(h)(3 + nm) := r_hpc(h).misret}
-        case "IPART"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
-        case "IFULL"        => {io.o_csr(h)(3 + nm) := r_hpc(h).ifull}
-        case "WAITSRC"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
-        case "WAITMUL"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitmul}
-        case "WAITDIV"      => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdiv}
-        case "WAITDREQ"     => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdreq}
-        case "WAITDACK"     => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdack}
-        case "EIMISALIGN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
-        case "EFETCH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
-        case "ECOMMIT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}
-        case "L1IHIT"       => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ihit}
-        case "L1IMISS"      => {io.o_csr(h)(3 + nm) := r_hpc(h).l1imiss}
-        case "L1IPFTCH"     => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ipftch}
-        case "L1DHIT"       => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dhit}
-        case "L1DMISS"      => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dmiss}
-        case "L1DPFTCH"     => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dpftch}
-        case "L2HIT"        => {io.o_csr(h)(3 + nm) := r_hpc(h).l2hit}
-        case "L2MISS"       => {io.o_csr(h)(3 + nm) := r_hpc(h).l2miss}
-        case "L2PFTCH"      => {io.o_csr(h)(3 + nm) := r_hpc(h).l2pftch}
-        case "W100INSTRET"  => {io.o_csr(h)(3 + nm) := r_hpc(h).w100instret}
-        case "W100RDCYCLE"  => {io.o_csr(h)(3 + nm) := r_hpc(h).w100rdcycle}
-        case "W100CFLUSH"   => {io.o_csr(h)(3 + nm) := r_hpc(h).w100cflush}
+        case "CYCLE"            => {io.o_csr(h)(3 + nm) := r_hpc(h).cycle}
+        case "TIME"             => {io.o_csr(h)(3 + nm) := r_hpc(h).time}
+        case "INSTRET"          => {io.o_csr(h)(3 + nm) := r_hpc(h).instret}
+        case "ALU"              => {io.o_csr(h)(3 + nm) := r_hpc(h).alu}
+        case "BRU"              => {io.o_csr(h)(3 + nm) := r_hpc(h).bru}
+        case "MUL"              => {io.o_csr(h)(3 + nm) := r_hpc(h).mul}
+        case "DIV"              => {io.o_csr(h)(3 + nm) := r_hpc(h).div}
+        case "LD"               => {io.o_csr(h)(3 + nm) := r_hpc(h).ld}
+        case "ST"               => {io.o_csr(h)(3 + nm) := r_hpc(h).st}
+        case "BR"               => {io.o_csr(h)(3 + nm) := r_hpc(h).br}
+        case "BRFOR"            => {io.o_csr(h)(3 + nm) := r_hpc(h).brfor}
+        case "BRBACK"           => {io.o_csr(h)(3 + nm) := r_hpc(h).brback}
+        case "JAL"              => {io.o_csr(h)(3 + nm) := r_hpc(h).jal}
+        case "JALR"             => {io.o_csr(h)(3 + nm) := r_hpc(h).jalr}
+        case "CALL"             => {io.o_csr(h)(3 + nm) := r_hpc(h).call}
+        case "RET"              => {io.o_csr(h)(3 + nm) := r_hpc(h).ret}
+        case "RDCYCLE"          => {io.o_csr(h)(3 + nm) := r_hpc(h).rdcycle}
+        case "CFLUSH"           => {io.o_csr(h)(3 + nm) := r_hpc(h).cflush}
+        case "I16"              => {io.o_csr(h)(3 + nm) := r_hpc(h).i16}
+        case "I32"              => {io.o_csr(h)(3 + nm) := r_hpc(h).i32}
+        case "RPORT0"           => {io.o_csr(h)(3 + nm) := r_hpc(h).rport0}
+        case "RPORT1"           => {io.o_csr(h)(3 + nm) := r_hpc(h).rport1}
+        case "RPORT2"           => {io.o_csr(h)(3 + nm) := r_hpc(h).rport2}
+        case "BRTAKEN"          => {io.o_csr(h)(3 + nm) := r_hpc(h).brtaken}
+        case "BRFORTAKEN"       => {io.o_csr(h)(3 + nm) := r_hpc(h).brfortaken}
+        case "BRBACKTAKEN"      => {io.o_csr(h)(3 + nm) := r_hpc(h).brbacktaken}
+        case "MISPRED"          => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
+        case "MISBR"            => {io.o_csr(h)(3 + nm) := r_hpc(h).misbr}
+        case "MISBRTAKEN"       => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrtaken}
+        case "MISBRFORTAKEN"    => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrfortaken}
+        case "MISBRBACKTAKEN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrbacktaken}
+        case "MISJALR"          => {io.o_csr(h)(3 + nm) := r_hpc(h).misjalr}
+        case "MISRET"           => {io.o_csr(h)(3 + nm) := r_hpc(h).misret}
+        case "IPART"            => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
+        case "IFULL"            => {io.o_csr(h)(3 + nm) := r_hpc(h).ifull}
+        case "WAITSRC"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
+        case "WAITMUL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitmul}
+        case "WAITDIV"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdiv}
+        case "WAITDREQ"         => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdreq}
+        case "WAITDACK"         => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdack}
+        case "EIMISALIGN"       => {io.o_csr(h)(3 + nm) := r_hpc(h).eimisalign}
+        case "EFETCH"           => {io.o_csr(h)(3 + nm) := r_hpc(h).efetch}
+        case "ECOMMIT"          => {io.o_csr(h)(3 + nm) := r_hpc(h).ecommit}
+        case "L1IHIT"           => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ihit}
+        case "L1IMISS"          => {io.o_csr(h)(3 + nm) := r_hpc(h).l1imiss}
+        case "L1IPFTCH"         => {io.o_csr(h)(3 + nm) := r_hpc(h).l1ipftch}
+        case "L1DHIT"           => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dhit}
+        case "L1DMISS"          => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dmiss}
+        case "L1DPFTCH"         => {io.o_csr(h)(3 + nm) := r_hpc(h).l1dpftch}
+        case "L2HIT"            => {io.o_csr(h)(3 + nm) := r_hpc(h).l2hit}
+        case "L2MISS"           => {io.o_csr(h)(3 + nm) := r_hpc(h).l2miss}
+        case "L2PFTCH"          => {io.o_csr(h)(3 + nm) := r_hpc(h).l2pftch}
+        case "W100INSTRET"      => {io.o_csr(h)(3 + nm) := r_hpc(h).w100instret}
+        case "W100RDCYCLE"      => {io.o_csr(h)(3 + nm) := r_hpc(h).w100rdcycle}
+        case "W100CFLUSH"       => {io.o_csr(h)(3 + nm) := r_hpc(h).w100cflush}
       }
     }
   }
