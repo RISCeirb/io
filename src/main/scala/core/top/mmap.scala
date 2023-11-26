@@ -476,6 +476,30 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.brbacktaken(63, 32)
         } 
       }
+      if (List("BRNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRNOT.U)) {
+          w_rdata := io.i_hpc.brnot
+        } 
+        when (isReqAddr(COMMON.HPC_BRNOTH.U)) {
+          w_rdata := io.i_hpc.brnot(63, 32)
+        } 
+      }
+      if (List("BRFORNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRFORNOT.U)) {
+          w_rdata := io.i_hpc.brfornot
+        } 
+        when (isReqAddr(COMMON.HPC_BRFORNOTH.U)) {
+          w_rdata := io.i_hpc.brfornot(63, 32)
+        } 
+      }
+      if (List("BRBACKNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_BRBACKNOT.U)) {
+          w_rdata := io.i_hpc.brbacknot
+        } 
+        when (isReqAddr(COMMON.HPC_BRBACKNOTH.U)) {
+          w_rdata := io.i_hpc.brbacknot(63, 32)
+        } 
+      }
       if (List("MISPRED", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_MISPRED.U)) {
           w_rdata := io.i_hpc.mispred
@@ -516,12 +540,44 @@ class MMap (p: IOCoreParams) extends Module {
           w_rdata := io.i_hpc.misbrbacktaken(63, 32)
         } 
       }
+      if (List("MISBRNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRNOT.U)) {
+          w_rdata := io.i_hpc.misbrnot
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRNOTH.U)) {
+          w_rdata := io.i_hpc.misbrnot(63, 32)
+        } 
+      }
+      if (List("MISBRFORNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRFORNOT.U)) {
+          w_rdata := io.i_hpc.misbrfornot
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRFORNOTH.U)) {
+          w_rdata := io.i_hpc.misbrfornot(63, 32)
+        } 
+      }
+      if (List("MISBRBACKNOT", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISBRBACKNOT.U)) {
+          w_rdata := io.i_hpc.misbrbacknot
+        } 
+        when (isReqAddr(COMMON.HPC_MISBRBACKNOTH.U)) {
+          w_rdata := io.i_hpc.misbrbacknot(63, 32)
+        } 
+      }
       if (List("MISJALR", "ALL").contains(str)) {
         when (isReqAddr(COMMON.HPC_MISJALR.U)) {
           w_rdata := io.i_hpc.misjalr
         } 
         when (isReqAddr(COMMON.HPC_MISJALRH.U)) {
           w_rdata := io.i_hpc.misjalr(63, 32)
+        } 
+      }
+      if (List("MISCALL", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_MISCALL.U)) {
+          w_rdata := io.i_hpc.miscall
+        } 
+        when (isReqAddr(COMMON.HPC_MISCALLH.U)) {
+          w_rdata := io.i_hpc.miscall(63, 32)
         } 
       }
       if (List("MISRET", "ALL").contains(str)) {
@@ -546,6 +602,14 @@ class MMap (p: IOCoreParams) extends Module {
         } 
         when (isReqAddr(COMMON.HPC_IFULLH.U)) {
           w_rdata := io.i_hpc.ifull(63, 32)
+        } 
+      }
+      if (List("IDEAD", "ALL").contains(str)) {
+        when (isReqAddr(COMMON.HPC_IDEAD.U)) {
+          w_rdata := io.i_hpc.idead
+        } 
+        when (isReqAddr(COMMON.HPC_IDEADH.U)) {
+          w_rdata := io.i_hpc.idead(63, 32)
         } 
       }
     }

@@ -161,6 +161,18 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).brbacktaken := r_hpc(h).brbacktaken + PopCount(io.i_pipe(h).brback.asUInt & io.i_pipe(h).brtaken.asUInt)
         io.o_hpc(h).brbacktaken := r_hpc(h).brbacktaken
       }
+      if (List("BRNOT", "ALL").contains(str)) {
+        r_hpc(h).brnot := r_hpc(h).brnot + PopCount(io.i_pipe(h).br.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brnot := r_hpc(h).brnot
+      }
+      if (List("BRFORNOT", "ALL").contains(str)) {
+        r_hpc(h).brfornot := r_hpc(h).brfornot + PopCount(io.i_pipe(h).brfor.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brfornot := r_hpc(h).brfornot
+      }
+      if (List("BRBACKNOT", "ALL").contains(str)) {
+        r_hpc(h).brbacknot := r_hpc(h).brbacknot + PopCount(io.i_pipe(h).brback.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).brbacknot := r_hpc(h).brbacknot
+      }
       if (List("MISPRED", "ALL").contains(str)) {
         r_hpc(h).mispred := r_hpc(h).mispred + PopCount(io.i_pipe(h).mispred.asUInt)
         io.o_hpc(h).mispred := r_hpc(h).mispred
@@ -181,9 +193,25 @@ class Hpm(p: HpmParams) extends Module {
         r_hpc(h).misbrbacktaken := r_hpc(h).misbrbacktaken + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brback.asUInt & io.i_pipe(h).brtaken.asUInt)
         io.o_hpc(h).misbrbacktaken := r_hpc(h).misbrbacktaken
       }
+      if (List("MISBRNOT", "ALL").contains(str)) {
+        r_hpc(h).misbrnot := r_hpc(h).misbrnot + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).br.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrnot := r_hpc(h).misbrnot
+      }
+      if (List("MISBRFORNOT", "ALL").contains(str)) {
+        r_hpc(h).misbrfornot := r_hpc(h).misbrfornot + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brfor.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrfornot := r_hpc(h).misbrfornot
+      }
+      if (List("MISBRBACKNOT", "ALL").contains(str)) {
+        r_hpc(h).misbrbacknot := r_hpc(h).misbrbacknot + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).brback.asUInt & ~io.i_pipe(h).brtaken.asUInt)
+        io.o_hpc(h).misbrbacknot := r_hpc(h).misbrbacknot
+      }
       if (List("MISJALR", "ALL").contains(str)) {
         r_hpc(h).misjalr := r_hpc(h).misjalr + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).jalr.asUInt)
         io.o_hpc(h).misjalr := r_hpc(h).misjalr
+      }
+      if (List("MISCALL", "ALL").contains(str)) {
+        r_hpc(h).miscall := r_hpc(h).miscall + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).call.asUInt)
+        io.o_hpc(h).miscall := r_hpc(h).miscall
       }
       if (List("MISRET", "ALL").contains(str)) {
         r_hpc(h).misret := r_hpc(h).misret + PopCount(io.i_pipe(h).mispred.asUInt & io.i_pipe(h).ret.asUInt)
@@ -196,6 +224,10 @@ class Hpm(p: HpmParams) extends Module {
       if (List("IFULL", "ALL").contains(str)) {
         r_hpc(h).ifull := r_hpc(h).ifull + PopCount(io.i_pipe(h).ifull.asUInt)
         io.o_hpc(h).ifull := r_hpc(h).ifull
+      }
+      if (List("IDEAD", "ALL").contains(str)) {
+        r_hpc(h).idead := r_hpc(h).idead + PopCount(io.i_pipe(h).idead.asUInt)
+        io.o_hpc(h).idead := r_hpc(h).idead
       }
       if (List("WAITSRC", "ALL").contains(str)) {
         r_hpc(h).waitsrc := r_hpc(h).waitsrc + PopCount(io.i_pipe(h).waitsrc.asUInt)
@@ -317,15 +349,23 @@ class Hpm(p: HpmParams) extends Module {
         case "BRTAKEN"          => {io.o_csr(h)(3 + nm) := r_hpc(h).brtaken}
         case "BRFORTAKEN"       => {io.o_csr(h)(3 + nm) := r_hpc(h).brfortaken}
         case "BRBACKTAKEN"      => {io.o_csr(h)(3 + nm) := r_hpc(h).brbacktaken}
+        case "BRNOT"            => {io.o_csr(h)(3 + nm) := r_hpc(h).brnot}
+        case "BRFORNOT"         => {io.o_csr(h)(3 + nm) := r_hpc(h).brfornot}
+        case "BRBACKNOT"        => {io.o_csr(h)(3 + nm) := r_hpc(h).brbacknot}
         case "MISPRED"          => {io.o_csr(h)(3 + nm) := r_hpc(h).mispred}
         case "MISBR"            => {io.o_csr(h)(3 + nm) := r_hpc(h).misbr}
         case "MISBRTAKEN"       => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrtaken}
         case "MISBRFORTAKEN"    => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrfortaken}
         case "MISBRBACKTAKEN"   => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrbacktaken}
+        case "MISBRNOT"         => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrnot}
+        case "MISBRFORNOT"      => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrfornot}
+        case "MISBRBACKNOT"     => {io.o_csr(h)(3 + nm) := r_hpc(h).misbrbacknot}
         case "MISJALR"          => {io.o_csr(h)(3 + nm) := r_hpc(h).misjalr}
+        case "MISCALL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).miscall}
         case "MISRET"           => {io.o_csr(h)(3 + nm) := r_hpc(h).misret}
         case "IPART"            => {io.o_csr(h)(3 + nm) := r_hpc(h).ipart}
         case "IFULL"            => {io.o_csr(h)(3 + nm) := r_hpc(h).ifull}
+        case "IDEAD"            => {io.o_csr(h)(3 + nm) := r_hpc(h).idead}
         case "WAITSRC"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitsrc}
         case "WAITMUL"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitmul}
         case "WAITDIV"          => {io.o_csr(h)(3 + nm) := r_hpc(h).waitdiv}
