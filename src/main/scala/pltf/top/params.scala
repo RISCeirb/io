@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-22 02:37:33 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 10:37:33 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -60,6 +60,8 @@ trait IOPltfParams extends MilkMemParams
   def nField: Int = pPort(0).nField
   def multiField: Boolean = pPort(0).multiField
   def nPart: Int = pPort(0).nPart
+
+  def useHw: Boolean
 
   def useReqReg: Boolean
   def nPlicPrio: Int
@@ -171,6 +173,8 @@ case class IOPltfConfig (
   nAddrBase: String,
 
   nChampTrapLvl: Int,
+
+  useHw: Boolean,
 
   useReqReg: Boolean,
   nPlicPrio: Int,

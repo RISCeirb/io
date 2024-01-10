@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 02:57:47 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 10:33:11 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -47,6 +47,8 @@ trait IOCoreParams extends MilkMemParams
   def multiField: Boolean = pPort(0).multiField
   def nPart: Int = pPort(0).nPart
 
+  def useHw: Boolean
+
   def nBackPort: Int
   def nRrWait: Int
   def nMul: Int
@@ -78,6 +80,8 @@ case class IOCoreConfig (
   nAddrBase: String,
 
   nChampTrapLvl: Int,
+
+  useHw: Boolean,
   
   nBackPort: Int,
   nRrWait: Int,

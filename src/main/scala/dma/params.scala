@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:13:10 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 10:33:59 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -42,6 +42,8 @@ trait DmaParams extends GenParams
   def multiField: Boolean = true
   def nPart: Int = pMilk.nPart
 
+  def useHw: Boolean
+
   def useReqReg: Boolean
   def nSpi: Int
   def nMilkDepth: Int
@@ -53,6 +55,8 @@ case class DmaConfig (
   pPort: Array[MilkParams],
 
   nAddrBase: String,
+
+  useHw: Boolean,
 
   useReqReg: Boolean,
   nSpi: Int,

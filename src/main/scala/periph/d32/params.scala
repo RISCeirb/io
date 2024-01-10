@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-21 07:52:31 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 10:42:27 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -23,6 +23,7 @@ import herd.common.gen._
 
 trait D32Params extends GenParams {
   def debug: Boolean
+  def nHart: Int = 1
   def nDataByte: Int
   def nDataBit: Int = nDataByte * 8
 
@@ -30,6 +31,8 @@ trait D32Params extends GenParams {
   def nField: Int = 1
   def multiField: Boolean = false
   def nPart: Int = 1
+
+  def useHw: Boolean = false
   
   def useMMap: Boolean
   def nBufferDepth: Int

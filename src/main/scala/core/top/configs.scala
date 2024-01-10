@@ -1,10 +1,10 @@
 /*
- * File: configs.scala
+ * File: configs.scala                                                         *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 02:57:56 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 10:33:28 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -31,7 +31,8 @@ object IOCoreConfigBase extends IOCoreConfig (
     nDataByte = 4,
     useField = true,
     nField = 2,
-    multiField = false
+    multiField = false,
+    useHw = false
   )),
 
   debug = true,
@@ -40,6 +41,8 @@ object IOCoreConfigBase extends IOCoreConfig (
   nAddrBase = "00000000",
 
   nChampTrapLvl = 2,
+
+  useHw = false,
   
   nBackPort = 1,
   nRrWait = 1,
