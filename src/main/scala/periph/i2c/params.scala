@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:42:43 am                                       *
+ * Last Modified: 2024-01-11 09:05:09 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,7 +23,7 @@ import herd.common.gen._
 
 trait I2cParams extends GenParams {
   def debug: Boolean
-  def nHart: Int = 1
+  def nHart: Int = 0
   def nDataByte: Int
   def nDataBit: Int = nDataByte * 8
 

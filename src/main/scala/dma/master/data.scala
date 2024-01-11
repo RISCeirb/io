@@ -1,10 +1,10 @@
 /*
- * File: data.scala
+ * File: data.scala                                                            *
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:11:43 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-11 08:49:24 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -76,6 +76,7 @@ class DmaMasterData (p: DmaParams) extends Module {
   io.b_slave.data.ready := true.B
 
   io.b_slave.send.valid := (r_fsm === s1WRITE)
+  io.b_slave.send.hart.get := io.i_status.hart
   io.b_slave.send.data.get := io.i_config.data
 
   // ******************************

@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala
+ * File: mmap.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 04:40:49 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-11 09:21:43 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -136,6 +136,7 @@ class MMap (p: IOCoreParams) extends Module {
 
   w_req.valid := m_req.io.b_sout.valid
   if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
+  w_req.hart.get := m_req.io.b_sout.hart.get
   w_req.ctrl.get := m_req.io.b_sout.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
 
@@ -271,7 +272,7 @@ class MMap (p: IOCoreParams) extends Module {
       w_rdata := io.i_hpc.time(63, 32)
     } 
     when (isReqAddr(COMMON.HPC_INSTRET.U)) {
-      io.o_rdcycle(w_req.ctrl.get.hart) := true.B
+      io.o_rdcycle(w_req.hart.get) := true.B
       w_rdata := io.i_hpc.instret
     } 
     when (isReqAddr(COMMON.HPC_INSTRETH.U)) {
@@ -877,6 +878,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
   m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
   if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
+  m_ack.io.b_sin.hart.get := w_req.hart.get
   m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
   m_ack.io.b_sin.data.get := w_rdata
 
@@ -884,6 +886,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
   w_ack.valid := m_ack.io.b_sout.valid
   if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
+  w_ack.hart.get := m_ack.io.b_sout.hart.get
   w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
   w_ack.data.get := m_ack.io.b_sout.data.get
 
@@ -911,6 +914,7 @@ class MMap (p: IOCoreParams) extends Module {
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
   if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
+  io.b_port.read.hart.get := w_ack.hart.get 
   io.b_port.read.data := w_ack.data.get 
 
   // ------------------------------

@@ -1,10 +1,10 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-07-20 03:12:08 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-10 09:59:28 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                *
@@ -168,7 +168,6 @@ class EthMacMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
   val tx_depth = Output(UInt(32.W))
   val tx_dlen = Output(UInt(32.W))
   val tx_frame = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  
 }
 
 // ******************************
