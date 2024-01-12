@@ -1,10 +1,10 @@
 /*
- * File: d32.scala
+ * File: d32.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-21 11:06:22 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-12 04:01:59 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -33,9 +33,6 @@ class D32 (p: D32Params) extends Module {
 
   val w_valid = Wire(Vec(32, Bool()))
   val w_ready = Wire(Vec(32, Bool()))
-
-  m_in.io.i_flush := false.B
-  m_out.io.i_flush := false.B
 
   // ******************************
   //            INPUT

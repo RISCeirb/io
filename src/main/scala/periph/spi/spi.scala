@@ -1,10 +1,10 @@
 /*
- * File: spi.scala
+ * File: spi.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:11:33 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-12 04:05:23 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -422,9 +422,6 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------
   //            REQUEST
   // ------------------------------
-  m_creq.io.i_flush := false.B
-  m_dreq.io.i_flush := false.B
-
   if (p.useMMap) {
     for (b <- 0 until p.nDataByte) {
       io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
@@ -461,8 +458,6 @@ class Spi (p: SpiParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
-  m_read.io.i_flush := false.B
-
   m_read.io.b_in(0) <> m_spi.io.b_read
   if (p.useMMap) {
     io.b_mmap.get.read <> m_read.io.b_out

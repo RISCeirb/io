@@ -1,10 +1,10 @@
 /*
- * File: tx.scala
+ * File: tx.scala                                                              *
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-10-20 02:04:38 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-12 04:15:54 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2023 HerdWare
@@ -418,7 +418,7 @@ class EthMacTx (p: EthMacParams) extends Module {
     r_config := m_config.io.b_out.ctrl.get
   }
 
-  m_buf.io.i_flush := false.B
+//  m_buf.io.i_flush(0) := false.B
 
   m_buf.io.b_in <> io.b_port
   

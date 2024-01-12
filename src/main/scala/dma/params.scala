@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:33:59 am                                       *
+ * Last Modified: 2024-01-12 03:55:09 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,7 +30,7 @@ trait DmaParams extends GenParams
   def pPort: Array[MilkParams]
   
   def debug: Boolean = pMilk.debug
-  def nHart: Int = pMilk.nHart
+  def nHart: Int = 1
   def nAddrBit: Int = pMilk.nAddrBit
   def nAddrBase: String
   def nDataByte: Int = pMilk.nDataByte
@@ -42,7 +42,7 @@ trait DmaParams extends GenParams
   def multiField: Boolean = true
   def nPart: Int = pMilk.nPart
 
-  def useHw: Boolean
+  def useHw: Boolean = false
 
   def useReqReg: Boolean
   def nSpi: Int
@@ -55,8 +55,6 @@ case class DmaConfig (
   pPort: Array[MilkParams],
 
   nAddrBase: String,
-
-  useHw: Boolean,
 
   useReqReg: Boolean,
   nSpi: Int,

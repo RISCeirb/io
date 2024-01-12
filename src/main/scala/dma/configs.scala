@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:34:17 am                                       *
+ * Last Modified: 2024-01-12 03:55:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -48,8 +48,6 @@ object DmaConfigBase extends DmaConfig (
   )),
 
   nAddrBase = "00000000",
-
-  useHw = false,
 
   useReqReg = true,
   nSpi = 1,

@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-11 09:35:25 am                                       *
+ * Last Modified: 2024-01-12 03:58:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -237,7 +237,7 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   // ******************************
   //             BUFFER
   // ******************************
-  m_buf.io.i_flush := false.B 
+  m_buf.io.i_flush(0) := false.B 
   
   m_buf.io.b_in(0) <> m_req.io.b_ack
   m_buf.io.b_out(0) <> m_ack.io.b_req

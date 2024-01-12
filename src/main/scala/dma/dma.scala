@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-11 09:02:55 am                                       *
+ * Last Modified: 2024-01-12 03:59:54 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -250,8 +250,8 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //            BUFFER
   // ******************************
-  m_buf_req.io.i_flush := false.B
-  m_buf_data.io.i_flush := false.B
+  m_buf_req.io.i_flush(0) := false.B
+  m_buf_data.io.i_flush(0) := false.B
   m_buf_req.io.b_in(0).hart.get := DontCare
   m_buf_req.io.b_in(0).ctrl.get := DontCare
 

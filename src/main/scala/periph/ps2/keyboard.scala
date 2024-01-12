@@ -1,10 +1,10 @@
 /*
- * File: keyboard.scala
+ * File: keyboard.scala                                                        *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:06:35 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-12 04:00:47 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -328,8 +328,6 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             SEND
   // ------------------------------
-  m_send.io.i_flush := false.B
-
   if (p.useMMap) {
     m_send.io.b_in <> io.b_mmap.get.send    
   } else {
@@ -348,8 +346,6 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             REC
   // ------------------------------  
-  m_rec.io.i_flush := false.B
-
   m_rec.io.b_in(0) <> m_ps2.io.b_out
   if (p.useMMap) {
     io.b_mmap.get.rec <> m_rec.io.b_out

@@ -1,10 +1,10 @@
 /*
- * File: rx.scala
+ * File: rx.scala                                                              *
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-23 08:17:19 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-12 04:15:20 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -386,7 +386,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_ctrl.io.i_config := io.i_config.ctrl
   m_ctrl.io.b_frame <> m_intf.io.b_frame
 
-  m_buf.io.i_flush := m_ctrl.io.o_err
+//  m_buf.io.i_flush(0) := m_ctrl.io.o_err
   m_buf.io.b_in(0) <> m_ctrl.io.b_port
 
   io.b_port <> m_buf.io.b_out
