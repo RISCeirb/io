@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-11 09:05:20 am                                       *
+ * Last Modified: 2024-01-15 08:15:14 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -23,7 +23,7 @@ import herd.common.gen._
 
 trait PwmParams extends GenParams {
   def debug: Boolean
-  def nHart: Int = 0
+  def nHart: Int = 1
 
   def useField: Boolean = false
   def nField: Int = 1

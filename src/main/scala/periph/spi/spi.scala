@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:54:37 am                                       *
+ * Last Modified: 2024-01-15 08:55:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -328,10 +328,10 @@ class Spi (p: SpiParams) extends Module {
     val b_spi = new SpiIO(p.nSlave)
   })
 
-  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1))
-  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1))
+  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
   val m_spi = Module(new SpiCtrl(p))
-  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte))
+  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
 
   val r_status = Reg(new SpiStatusBus())
   val r_config = Reg(new SpiConfigBus(p))

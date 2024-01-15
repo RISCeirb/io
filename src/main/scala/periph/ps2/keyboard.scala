@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:50:10 am                                       *
+ * Last Modified: 2024-01-15 08:55:03 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -240,9 +240,9 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     val b_ps2 = new Ps2IO()
   })
 
-  val m_send = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
+  val m_send = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_ps2 = Module(new Ps2KeyboardCtrl(p))
-  val m_rec = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
+  val m_rec = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
   val r_status = Reg(new Ps2KeyboardStatusBus())
   val r_config = Reg(new Ps2KeyboardConfigBus())

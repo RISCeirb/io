@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-01-15 07:52:07 am                                       *
+ * Last Modified: 2024-01-15 08:54:13 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -401,7 +401,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   })  
 
   val m_config = Module(new GenAFifo(p, new EthMacTxIntfConfigBus(), UInt(0.W), 4, 2))
-  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxBufferDepth, p.nDataByte, 1))
+  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxBufferDepth, p.nDataByte, 1, false))
   val m_ctrl = Module(new EthMacTxCtrl(p))
   val m_intf = Module(new EthMacTxIntf(p))
 

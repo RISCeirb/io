@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:55:23 am                                       *
+ * Last Modified: 2024-01-15 08:55:32 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -38,10 +38,10 @@ class Uart(p: UartParams) extends Module {
     val b_uart = new UartIO()
   })
 
-  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1))
+  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_tx = Module(new Tx(p))
   val m_rx = Module(new Rx(p))
-  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte))
+  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
   val r_status = Reg(new UartStatusBus())
   val r_config = Reg(new UartConfigBus())

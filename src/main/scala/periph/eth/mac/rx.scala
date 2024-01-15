@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:51:49 am                                       *
+ * Last Modified: 2024-01-15 08:57:47 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -362,7 +362,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   val m_config = Module(new GenAFifo(p, new EthMacRxIntfConfigBus(), UInt(0.W), 4, 2))
   val m_intf = Module(new EthMacRxIntf(p))
   val m_ctrl = Module(new EthMacRxCtrl(p))
-  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxBufferDepth, 1, p.nDataByte))
+  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxBufferDepth, 1, p.nDataByte, false))
 
   val r_config = Reg(new EthMacRxIntfConfigBus())
 

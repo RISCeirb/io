@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:34:49 pm                                       *
+ * Last Modified: 2024-01-15 08:53:32 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,8 +41,8 @@ class Dma (p: DmaParams) extends Module {
 
   val m_mmap = Module(new MMap(p))
   val m_master = Module(new DmaMaster(p))
-  val m_buf_req = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1))
-  val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1))
+  val m_buf_req = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1, false))
+  val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
   val m_slave = Module(new DmaSlave(p))
 
   val r_status = Reg(new DmaStatusBus(p))

@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:34:02 pm                                       *
+ * Last Modified: 2024-01-15 08:52:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -220,7 +220,7 @@ class DmaMasterMilk (p: DmaParams) extends Module {
   })
 
   val m_req = Module(new DmaMasterMilkReq(p))
-  val m_buf = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nMilkDepth, 1, 1))
+  val m_buf = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nMilkDepth, 1, 1, false))
   val m_ack = Module(new DmaMasterMilkAck(p))
 
   // ******************************
