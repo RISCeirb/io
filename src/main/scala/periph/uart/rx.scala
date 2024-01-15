@@ -1,13 +1,13 @@
 /*
- * File: rx.scala
+ * File: rx.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:07:54 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-15 07:33:20 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -42,6 +42,7 @@ class Rx (p: UartParams) extends Module {
   val r_error = Reg(Bool())
 
   io.b_out.valid := (r_fsm === s6END)
+  io.b_out.hart := 0.U
   io.b_out.ctrl.get := r_error
   io.b_out.data.get := r_data.asUInt
 

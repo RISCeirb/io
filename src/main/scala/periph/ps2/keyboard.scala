@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 04:00:47 pm                                       *
+ * Last Modified: 2024-01-15 07:50:10 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -183,6 +183,7 @@ class Ps2KeyboardCtrl (p: Ps2Params) extends Module {
   io.o_idle := false.B 
   io.b_in.ready := false.B 
   io.b_out.valid := false.B 
+  io.b_out.hart := 0.U
   io.b_out.ctrl.get := r_error
   io.b_out.data.get := r_data
 
@@ -328,6 +329,7 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             SEND
   // ------------------------------
+  m_send.io.i_flush(0) := false.B
   if (p.useMMap) {
     m_send.io.b_in <> io.b_mmap.get.send    
   } else {
@@ -346,6 +348,7 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
   // ------------------------------
   //             REC
   // ------------------------------  
+  m_rec.io.i_flush(0) := false.B
   m_rec.io.b_in(0) <> m_ps2.io.b_out
   if (p.useMMap) {
     io.b_mmap.get.rec <> m_rec.io.b_out

@@ -3,11 +3,11 @@
  * Created Date: 2023-06-18 10:27:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-01-12 04:14:56 pm                                       *
+ * Last Modified: 2024-01-15 07:56:36 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2023 HerdWare
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -83,6 +83,7 @@ class EthMacMdioCtrl (p: EthMacParams) extends Module {
       when (io.b_req.valid) {
         r_fsm := s2START        
         
+        r_cmd.hart := io.b_req.hart
         r_cmd.ctrl.get := io.b_req.ctrl.get
         r_cmd.data.get := io.b_req.data.get
         r_data := MDIO.START
@@ -231,6 +232,7 @@ class EthMacMdioCtrl (p: EthMacParams) extends Module {
   io.o_idle := (r_fsm === s1IDLE)
 
   io.b_read.valid := (r_fsm === s8SEND)
+  io.b_read.hart := 0.U
   io.b_read.data.get := r_data
 }
 
@@ -264,6 +266,7 @@ class EthMacMdio (p: EthMacParams) extends Module {
   m_creq.io.rst_in := reset.asBool
   io.b_port.creq.ready := m_creq.io.b_in.ready
   m_creq.io.b_in.valid := io.b_port.creq.valid
+  m_creq.io.b_in.hart := io.b_port.creq.hart
   m_creq.io.b_in.ctrl.get.rw := io.b_port.creq.ctrl.get(0)
   m_creq.io.b_in.ctrl.get.phy := io.b_port.creq.ctrl.get(5, 1)
   m_creq.io.b_in.ctrl.get.reg := io.b_port.creq.ctrl.get(10, 6)
@@ -281,6 +284,7 @@ class EthMacMdio (p: EthMacParams) extends Module {
   m_creq.io.b_out.ready := m_ctrl.io.b_req.ready & (~m_creq.io.b_out.ctrl.get.rw | (m_creq.io.b_out.ctrl.get.rw & m_dreq.io.b_out.valid))
   m_dreq.io.b_out.ready := m_ctrl.io.b_req.ready & m_creq.io.b_out.valid & m_creq.io.b_out.ctrl.get.rw
   m_ctrl.io.b_req.valid := m_creq.io.b_out.valid & (~m_creq.io.b_out.ctrl.get.rw | (m_creq.io.b_out.ctrl.get.rw & m_dreq.io.b_out.valid))
+  m_ctrl.io.b_req.hart := m_creq.io.b_out.hart
   m_ctrl.io.b_req.ctrl.get := m_creq.io.b_out.ctrl.get
   m_ctrl.io.b_req.data.get := m_dreq.io.b_out.data.get
 
@@ -300,6 +304,7 @@ class EthMacMdio (p: EthMacParams) extends Module {
   m_status.io.clk_in := io.clk_mdio
   m_status.io.rst_in := io.rst_mdio.asBool
   m_status.io.b_in.valid := true.B 
+  m_status.io.b_in.hart := 0.U
   m_status.io.b_in.ctrl.get.idle := m_ctrl.io.o_idle & ~m_creq.io.b_out.valid & ~m_dreq.io.b_out.valid
    
   m_status.io.clk_out := clock

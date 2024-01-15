@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 04:04:28 pm                                       *
+ * Last Modified: 2024-01-15 07:53:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -372,6 +372,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   io.o_err_da := r_err_da
   io.b_req.ready := false.B
   io.b_read.valid := false.B
+  io.b_read.hart := 0.U
   io.b_read.data.get := r_data
 
   io.b_i2c.scl.eno := r_scl_eno
@@ -515,11 +516,15 @@ class I2c (p: I2cParams) extends Module {
   // ******************************
   // ------------------------------
   //            REQUEST
-  // ------------------------------
+  // ------------------------------  
+  m_creq.io.i_flush(0) := false.B
+  m_dreq.io.i_flush(0) := false.B
+
   if (p.useMMap) {
     for (b <- 0 until p.nDataByte) {
       io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
       m_creq.io.b_in(b).valid := io.b_mmap.get.creq(b).valid
+      m_creq.io.b_in(b).hart := io.b_mmap.get.creq(b).hart
       m_creq.io.b_in(b).ctrl.get.rw := io.b_mmap.get.creq(b).ctrl.get(0)
       m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.creq(b).ctrl.get(7)
     }
@@ -540,6 +545,7 @@ class I2c (p: I2cParams) extends Module {
   m_creq.io.b_out(0).ready := m_i2c.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
   m_dreq.io.b_out(0).ready := m_i2c.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
   m_i2c.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
+  m_i2c.io.b_req.hart := m_creq.io.b_out(0).hart
   m_i2c.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
   m_i2c.io.b_req.data.get := m_dreq.io.b_out(0).data.get
 
@@ -548,6 +554,8 @@ class I2c (p: I2cParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------  
+  m_read.io.i_flush(0) := false.B
+
   m_read.io.b_in(0) <> m_i2c.io.b_read
   if (p.useMMap) {
     io.b_mmap.get.read <> m_read.io.b_out

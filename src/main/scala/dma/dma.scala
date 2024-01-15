@@ -3,11 +3,11 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 03:59:54 pm                                       *
+ * Last Modified: 2024-01-14 07:34:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -252,7 +252,7 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   m_buf_req.io.i_flush(0) := false.B
   m_buf_data.io.i_flush(0) := false.B
-  m_buf_req.io.b_in(0).hart.get := DontCare
+  m_buf_req.io.b_in(0).hart := DontCare
   m_buf_req.io.b_in(0).ctrl.get := DontCare
 
   when (w_config.rw) {
@@ -264,9 +264,9 @@ class Dma (p: DmaParams) extends Module {
 
     m_master.io.b_slave.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
     m_buf_req.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).hart.get := m_master.io.b_slave.send.hart.get
+    m_buf_req.io.b_in(0).hart := m_master.io.b_slave.send.hart
     m_buf_data.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).hart.get := m_master.io.b_slave.send.hart.get
+    m_buf_data.io.b_in(0).hart := m_master.io.b_slave.send.hart
     m_buf_data.io.b_in(0).data.get := m_master.io.b_slave.send.data.get
 
     m_slave.io.b_master.req <> m_buf_req.io.b_out(0)
@@ -280,9 +280,9 @@ class Dma (p: DmaParams) extends Module {
 
     m_slave.io.b_master.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
     m_buf_req.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).hart.get := m_slave.io.b_master.send.hart.get
+    m_buf_req.io.b_in(0).hart := m_slave.io.b_master.send.hart
     m_buf_data.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).hart.get := m_slave.io.b_master.send.hart.get
+    m_buf_data.io.b_in(0).hart := m_slave.io.b_master.send.hart
     m_buf_data.io.b_in(0).data.get := m_slave.io.b_master.send.data.get
 
     m_master.io.b_slave.req <> m_buf_req.io.b_out(0)

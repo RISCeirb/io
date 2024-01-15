@@ -3,11 +3,11 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-01-12 04:15:54 pm                                       *
+ * Last Modified: 2024-01-15 07:52:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2023 HerdWare
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -63,6 +63,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
   io.o_idle := (r_fsm === s0IDLE)
   
   io.b_frame.valid := (r_fsm =/= s0IDLE)
+  io.b_frame.hart := 0.U
   io.b_frame.ctrl.get := false.B
   io.b_frame.data.get := DontCare
 
@@ -409,6 +410,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
   m_config.io.b_in.valid := true.B 
+  m_config.io.b_in.hart := 0.U
   m_config.io.b_in.ctrl.get := io.i_config.intf
    
   m_config.io.clk_out := io.clk_tx
@@ -418,8 +420,7 @@ class EthMacTx (p: EthMacParams) extends Module {
     r_config := m_config.io.b_out.ctrl.get
   }
 
-//  m_buf.io.i_flush(0) := false.B
-
+  m_buf.io.i_flush(0) := false.B
   m_buf.io.b_in <> io.b_port
   
   m_ctrl.io.i_config := io.i_config.ctrl

@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 04:05:45 pm                                       *
+ * Last Modified: 2024-01-15 07:55:23 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -124,6 +124,7 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   //             FIFO
   // ------------------------------
+  m_tx_fifo.io.i_flush(0) := false.B
   if (p.useMMap) {
     io.b_mmap.get.tx <> m_tx_fifo.io.b_in
   } else {
@@ -154,6 +155,7 @@ class Uart(p: UartParams) extends Module {
   // ------------------------------
   //             FIFO
   // ------------------------------
+  m_rx_fifo.io.i_flush(0) := false.B
   if (p.useMMap) {
     m_rx_fifo.io.b_out <> io.b_mmap.get.rx
   } else {

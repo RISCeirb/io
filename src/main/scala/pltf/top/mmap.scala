@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 04:15:07 pm                                       *
+ * Last Modified: 2024-01-15 07:45:08 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -170,6 +170,7 @@ class MMap (p: IOPltfParams) extends Module {
 
     for (b <- 0 until p.nDataByte) {
       io.b_ps2_kb.get.send(b).valid := false.B
+      io.b_ps2_kb.get.send(b).hart := 0.U
       io.b_ps2_kb.get.send(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       io.b_ps2_kb.get.rec(b).ready := false.B
     }
@@ -185,6 +186,7 @@ class MMap (p: IOPltfParams) extends Module {
 
       for (b <- 0 until p.nDataByte) {
         io.b_uart.get(u).tx(b).valid := false.B
+        io.b_uart.get(u).tx(b).hart := 0.U
         io.b_uart.get(u).tx(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_uart.get(u).rx(b).ready := false.B
       }
@@ -201,8 +203,10 @@ class MMap (p: IOPltfParams) extends Module {
 
       for (b <- 0 until p.nDataByte) {
         io.b_spi.get(s).creq(b).valid := false.B
+        io.b_spi.get(s).creq(b).hart := 0.U
         io.b_spi.get(s).creq(b).ctrl.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_spi.get(s).dreq(b).valid := false.B
+        io.b_spi.get(s).dreq(b).hart := 0.U
         io.b_spi.get(s).dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_spi.get(s).read(b).ready := false.B
       }
@@ -219,8 +223,10 @@ class MMap (p: IOPltfParams) extends Module {
 
       for (b <- 0 until p.nDataByte) {
         io.b_i2c.get(i).creq(b).valid := false.B
+        io.b_i2c.get(i).creq(b).hart := 0.U
         io.b_i2c.get(i).creq(b).ctrl.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_i2c.get(i).dreq(b).valid := false.B
+        io.b_i2c.get(i).dreq(b).hart := 0.U
         io.b_i2c.get(i).dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
         io.b_i2c.get(i).read(b).ready := false.B
       }
@@ -236,13 +242,16 @@ class MMap (p: IOPltfParams) extends Module {
       io.b_eth_mac.get(em).wdata := w_wdata
 
       io.b_eth_mac.get(em).mdio_creq.valid := false.B
+      io.b_eth_mac.get(em).mdio_creq.hart := 0.U
       io.b_eth_mac.get(em).mdio_creq.ctrl.get := w_wdata
       io.b_eth_mac.get(em).mdio_dreq.valid := false.B
+      io.b_eth_mac.get(em).mdio_dreq.hart := 0.U
       io.b_eth_mac.get(em).mdio_dreq.data.get := w_wdata
       io.b_eth_mac.get(em).mdio_read.ready := false.B
       for (b <- 0 until p.nDataByte) {
         io.b_eth_mac.get(em).rx_frame(b).ready := false.B
         io.b_eth_mac.get(em).tx_frame(b).valid := false.B
+        io.b_eth_mac.get(em).tx_frame(b).hart := 0.U
         io.b_eth_mac.get(em).tx_frame(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       }
     }
@@ -286,7 +295,7 @@ class MMap (p: IOPltfParams) extends Module {
 
   w_req.valid := m_req.io.b_sout.valid
   if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
-  w_req.hart.get := m_req.io.b_sout.hart.get
+  w_req.hart := m_req.io.b_sout.hart
   w_req.ctrl.get := m_req.io.b_sout.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
 
@@ -814,7 +823,7 @@ class MMap (p: IOPltfParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
   m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
   if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
-  m_ack.io.b_sin.hart.get := w_req.hart.get
+  m_ack.io.b_sin.hart := w_req.hart
   m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
   m_ack.io.b_sin.data.get := w_rdata
 
@@ -822,7 +831,7 @@ class MMap (p: IOPltfParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
   w_ack.valid := m_ack.io.b_sout.valid
   if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
-  w_ack.hart.get := m_ack.io.b_sout.hart.get
+  w_ack.hart := m_ack.io.b_sout.hart
   w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
   w_ack.data.get := m_ack.io.b_sout.data.get
 
@@ -832,7 +841,7 @@ class MMap (p: IOPltfParams) extends Module {
   val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataSReg(p.pPort(0)))) else None
 
   // Write
-  w_whart := w_ack.hart.get
+  w_whart := w_ack.hart
   if (p.useField) w_wfield.get := w_ack.field.get
 
   if (!p.readOnly) {
@@ -853,7 +862,7 @@ class MMap (p: IOPltfParams) extends Module {
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
   if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
-  io.b_port.read.hart.get := w_ack.hart.get 
+  io.b_port.read.hart := w_ack.hart 
   io.b_port.read.data := w_ack.data.get 
 
   // ------------------------------

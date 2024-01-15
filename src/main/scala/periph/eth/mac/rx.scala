@@ -3,11 +3,11 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 04:15:20 pm                                       *
+ * Last Modified: 2024-01-15 07:51:49 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -119,6 +119,7 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   m_afifo.io.rst_in := io.rst_rx
 
   m_afifo.io.b_in.valid := r_rx_valid | w_ipg
+  m_afifo.io.b_in.hart := 0.U
   m_afifo.io.b_in.ctrl.get.err := r_rx_err
   m_afifo.io.b_in.ctrl.get.end := w_ipg
   m_afifo.io.b_in.data.get := r_rx_data  
@@ -186,6 +187,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
   io.o_err := r_err
   io.b_port := DontCare
   io.b_port.valid := false.B
+  io.b_port.hart := 0.U
   m_fcs.io.i_bits := DontCare
   
   io.b_frame.ready := io.b_port.ready & (r_fsm =/= s0IDLE)  
@@ -367,6 +369,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
   m_config.io.b_in.valid := true.B 
+  m_config.io.b_in.hart := 0.U
   m_config.io.b_in.ctrl.get := io.i_config.intf
    
   m_config.io.clk_out := io.clk_rx
@@ -386,7 +389,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_ctrl.io.i_config := io.i_config.ctrl
   m_ctrl.io.b_frame <> m_intf.io.b_frame
 
-//  m_buf.io.i_flush(0) := m_ctrl.io.o_err
+  m_buf.io.i_flush(0) := m_ctrl.io.o_err
   m_buf.io.b_in(0) <> m_ctrl.io.b_port
 
   io.b_port <> m_buf.io.b_out

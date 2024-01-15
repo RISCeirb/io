@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-11 09:24:15 am                                       *
+ * Last Modified: 2024-01-14 07:34:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -106,7 +106,7 @@ class MMap (p: DmaParams) extends Module {
 
   w_req.valid := m_req.io.b_sout.valid
   if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
-  w_req.hart.get := m_req.io.b_sout.hart.get
+  w_req.hart := m_req.io.b_sout.hart
   w_req.ctrl.get := m_req.io.b_sout.ctrl.get
 
   // ------------------------------
@@ -211,7 +211,7 @@ class MMap (p: DmaParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
   m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
   if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
-  m_ack.io.b_sin.hart.get := w_req.hart.get
+  m_ack.io.b_sin.hart := w_req.hart
   m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
   m_ack.io.b_sin.data.get := w_rdata
 
@@ -219,7 +219,7 @@ class MMap (p: DmaParams) extends Module {
   if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
   w_ack.valid := m_ack.io.b_sout.valid
   if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
-  w_ack.hart.get := m_ack.io.b_sout.hart.get
+  w_ack.hart := m_ack.io.b_sout.hart
   w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
   w_ack.data.get := m_ack.io.b_sout.data.get
 
@@ -229,7 +229,7 @@ class MMap (p: DmaParams) extends Module {
   val m_wmilk = Module(new MilkDataSReg(p.pPort(0)))
 
   // Write
-  w_whart := w_ack.hart.get
+  w_whart := w_ack.hart
   if (p.useField) w_wfield.get := w_ack.field.get
 
   m_wmilk.io.b_port <> io.b_port.write
@@ -242,7 +242,7 @@ class MMap (p: DmaParams) extends Module {
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
   if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
-  io.b_port.read.hart.get := w_ack.hart.get 
+  io.b_port.read.hart := w_ack.hart 
   io.b_port.read.data := w_ack.data.get 
 
   // ------------------------------
