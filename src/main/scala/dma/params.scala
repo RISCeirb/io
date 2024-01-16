@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 03:55:09 pm                                       *
+ * Last Modified: 2024-01-15 05:15:47 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -42,7 +42,7 @@ trait DmaParams extends GenParams
   def multiField: Boolean = true
   def nPart: Int = pMilk.nPart
 
-  def useHw: Boolean = false
+  def useHw: Boolean
 
   def useReqReg: Boolean
   def nSpi: Int
@@ -55,6 +55,8 @@ case class DmaConfig (
   pPort: Array[MilkParams],
 
   nAddrBase: String,
+
+  useHw: Boolean,
 
   useReqReg: Boolean,
   nSpi: Int,

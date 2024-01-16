@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:34:56 pm                                       *
+ * Last Modified: 2024-01-15 06:58:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,6 +27,7 @@ import herd.common.mem.milk._
 class MMap (p: DmaParams) extends Module {
   val io = IO(new Bundle {        
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
@@ -46,8 +47,8 @@ class MMap (p: DmaParams) extends Module {
     return (w_ack.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
 
-  val m_req = Module(new MilkReqSReg(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), false, false, true))
+  val m_req = Module(new MilkReqSReg(p.pPort(0), true, p.useReqReg))
+  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
   val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
   val w_wfield = if (p.useField) Some(Wire(UInt(log2Ceil(p.nField).W))) else None
@@ -100,6 +101,7 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
+  if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
   if (p.useFieldSlct) m_req.io.i_slct.get := w_slct_req
   m_req.io.b_sout.ready := ~w_req_wait & ~w_req_await
@@ -203,9 +205,7 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //           REGISTER
   // ------------------------------  
-  for (fs <- 0 until p.nFieldSlct) {
-    m_ack.io.i_flush(fs) := false.B
-  }
+  if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
 
   w_req_await := ~m_ack.io.b_sin.ready
   if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
@@ -226,11 +226,13 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = Module(new MilkDataSReg(p.pPort(0)))
+  val m_wmilk = Module(new MilkDataSReg(p.pPort(0), true))
 
   // Write
   w_whart := w_ack.hart
   if (p.useField) w_wfield.get := w_ack.field.get
+
+  if (p.useHw) m_wmilk.io.b_hw.get <> io.b_hw.get
 
   m_wmilk.io.b_port <> io.b_port.write
 
@@ -296,6 +298,15 @@ class MMap (p: DmaParams) extends Module {
   if (p.useField) {
     for (f <- 0 until p.nField) {
       io.b_field.get(f).free := (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get)) & (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get))
+    }
+  }
+
+  // ******************************
+  //               HW
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.io.b_hw.get(h).free
     }
   }
 

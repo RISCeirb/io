@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-12 03:55:14 pm                                       *
+ * Last Modified: 2024-01-15 05:15:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -48,6 +48,8 @@ object DmaConfigBase extends DmaConfig (
   )),
 
   nAddrBase = "00000000",
+
+  useHw = false,
 
   useReqReg = true,
   nSpi = 1,

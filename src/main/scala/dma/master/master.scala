@@ -1,13 +1,13 @@
 /*
- * File: master.scala
+ * File: master.scala                                                          *
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:12:22 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-15 05:19:32 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -23,7 +23,9 @@ import herd.common.mem.milk._
 
 
 class DmaMaster (p: DmaParams) extends Module {
-  val io =  IO( new Bundle {
+  val io = IO( new Bundle {
+    val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+
     val o_idle = Output(Bool())
     val i_idle = Input(Bool())
     val i_wait = Input(Bool())
@@ -49,6 +51,8 @@ class DmaMaster (p: DmaParams) extends Module {
   // ******************************
   //             MILK
   // ******************************
+  if (p.useHw) m_milk.io.b_hw.get <> io.b_hw.get
+  
   m_milk.io.i_idle := io.i_idle
   m_milk.io.i_wait := io.i_wait
   m_milk.io.i_status := io.i_status

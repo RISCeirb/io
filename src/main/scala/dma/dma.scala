@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 08:53:32 am                                       *
+ * Last Modified: 2024-01-15 05:24:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ class Dma (p: DmaParams) extends Module {
 
   val io =  IO( new Bundle {
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port = Flipped(new MilkIO(p.pPort(0)))
@@ -56,6 +57,7 @@ class Dma (p: DmaParams) extends Module {
   //             MMAP 
   // ******************************
   if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
+  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
   if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
   m_mmap.io.b_port <> io.b_port
@@ -230,6 +232,8 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //             MASTER
   // ******************************
+  if (p.useHw) m_master.io.b_hw.get <> io.b_hw.get(r_status.hart)
+
   m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
   m_master.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
   m_master.io.i_status := w_status 
@@ -240,6 +244,8 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //             SLAVE
   // ******************************
+  if (p.useHw) m_slave.io.b_hw.get <> io.b_hw.get(r_status.hart)
+
   m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
   m_slave.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
   m_slave.io.i_status := w_status 
@@ -250,7 +256,9 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //            BUFFER
   // ******************************
+  if (p.useHw) m_buf_req.io.b_hw.get(0) <> io.b_hw.get(r_status.hart)
   m_buf_req.io.i_flush(0) := false.B
+  if (p.useHw) m_buf_data.io.b_hw.get(0) <> io.b_hw.get(r_status.hart)
   m_buf_data.io.i_flush(0) := false.B
   m_buf_req.io.b_in(0).hart := DontCare
   m_buf_req.io.b_in(0).ctrl.get := DontCare
@@ -293,6 +301,19 @@ class Dma (p: DmaParams) extends Module {
   //           INTERRUPT
   // ******************************
   io.o_irq := w_end
+
+  // ******************************
+  //               HW
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      when (h.U === r_status.hart) {
+        io.b_hw.get(h).free := m_mmap.io.b_hw.get(h).free & m_master.io.b_hw.get.free & m_slave.io.b_hw.get.free & m_buf_req.io.b_hw.get(0).free & m_buf_data.io.b_hw.get(0).free
+      }.otherwise {
+        io.b_hw.get(h).free := m_mmap.io.b_hw.get(h).free
+      }
+    }
+  }
 
   // ******************************
   //             DEBUG

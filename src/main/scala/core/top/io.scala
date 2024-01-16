@@ -1,13 +1,13 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 03:00:25 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-15 06:35:48 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -18,6 +18,7 @@ package herd.io.core
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
 import herd.common.field._
 import herd.common.core.{HpcPipelineBus,HpcMemoryBus}
 import herd.common.mem.milk._
@@ -37,6 +38,7 @@ class IOCore (p: IOCoreParams) extends Module {
 
   val io = IO(new Bundle {    
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None 
     val b_port = Flipped(new MilkIO(p.pPort(0)))
@@ -70,6 +72,7 @@ class IOCore (p: IOCoreParams) extends Module {
   //             MMAP 
   // ******************************
   if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
+  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
   if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
   m_mmap.io.b_port <> io.b_port

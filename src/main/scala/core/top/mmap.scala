@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:33:50 pm                                       *
+ * Last Modified: 2024-01-15 06:57:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,6 +35,7 @@ class MMap (p: IOCoreParams) extends Module {
 
   val io = IO(new Bundle {       
     val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
      
     val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
@@ -59,8 +60,8 @@ class MMap (p: IOCoreParams) extends Module {
     return (w_ack.ctrl.get.addr(COMMON.NBIT, 0) === w_addr(COMMON.NBIT, 0))
   }
 
-  val m_req = Module(new MilkReqSReg(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), false, false, true))
+  val m_req = Module(new MilkReqSReg(p.pPort(0), true, p.useReqReg))
+  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
     
   val r_scratch = Reg(Vec(p.nScratch, UInt(32.W)))
   
@@ -130,6 +131,7 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
+  if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
   if (p.useFieldSlct) m_req.io.i_slct.get := w_slct_req
   m_req.io.b_sout.ready := ~w_req_wait & ~w_req_await
@@ -870,9 +872,7 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //           REGISTER
   // ------------------------------  
-  for (fs <- 0 until p.nFieldSlct) {
-    m_ack.io.i_flush(fs) := false.B
-  }
+  if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
 
   w_req_await := ~m_ack.io.b_sin.ready
   if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
@@ -893,10 +893,12 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataSReg(p.pPort(0)))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataSReg(p.pPort(0), true))) else None
 
   // Write
   if (!p.readOnly) {
+    if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
+
     m_wmilk.get.io.b_port <> io.b_port.write
 
     if (p.useFieldSlct) m_wmilk.get.io.i_slct.get := w_slct_ack
@@ -1028,6 +1030,19 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //              I/Os
   // ******************************
+
+  // ******************************
+  //               HW
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      if (!p.readOnly)  {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.get.io.b_hw.get(h).free
+      } else {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
+      }
+    }
+  }
 
   // ******************************
   //             FIELD
