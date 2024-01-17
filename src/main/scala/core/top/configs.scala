@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:33:28 am                                       *
+ * Last Modified: 2024-01-17 05:06:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,7 +23,8 @@ import herd.common.mem.milk._
 
 object IOCoreConfigBase extends IOCoreConfig (
   pPort = Array(new MilkConfig (
-    debug = true,
+    isSim = true,
+
     readOnly = false,
     nHart = 2,
     nAddrBit = 32,
@@ -35,7 +36,8 @@ object IOCoreConfigBase extends IOCoreConfig (
     useHw = false
   )),
 
-  debug = true,
+  isSim = true,
+  
   nHart = 1,
   nAddrBit = 32,
   nAddrBase = "00000000",

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 08:54:54 am                                       *
+ * Last Modified: 2024-01-17 05:09:06 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -398,9 +398,9 @@ class I2cCtrl (p: I2cParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
 
   }
 }
@@ -581,9 +581,9 @@ class I2c (p: I2cParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

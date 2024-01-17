@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 06:35:48 pm                                       *
+ * Last Modified: 2024-01-17 05:06:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,7 +53,7 @@ class IOCore (p: IOCoreParams) extends Module {
     val i_irq_mei = if (!p.useChamp) Some(Input(Bool())) else None
     val i_irq_msi = if (!p.useChamp) Some(Input(Bool())) else None
 
-    val o_dbg = if (p.debug) Some(Output(new IOCoreDbgBus(p))) else None
+    val o_sim = if (p.isSim) Some(Output(new IOCoreSimBus(p))) else None
   })
 
   // ******************************
@@ -184,10 +184,10 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
-    io.o_dbg.get.hpc := m_hpm.io.o_hpc
+  if (p.isSim) {
+    io.o_sim.get.hpc := m_hpm.io.o_hpc
   } 
 }
 

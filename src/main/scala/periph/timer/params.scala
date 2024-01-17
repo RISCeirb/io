@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:31:14 am                                       *
+ * Last Modified: 2024-01-17 05:10:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,8 @@ import herd.common.gen._
 
 
 trait TimerParams extends GenParams {
-  def debug: Boolean
+  def isSim: Boolean
+  
   def nHart: Int = 1
 
   def useField: Boolean = false
@@ -34,5 +35,5 @@ trait TimerParams extends GenParams {
 }
 
 case class TimerConfig (
-  debug: Boolean
+  isSim: Boolean
 ) extends TimerParams

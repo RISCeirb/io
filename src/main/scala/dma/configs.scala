@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 05:15:57 pm                                       *
+ * Last Modified: 2024-01-17 05:07:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,7 +23,8 @@ import herd.common.mem.milk._
 
 object DmaConfigBase extends DmaConfig (
   pMilk = new MilkConfig(
-    debug = true,
+    isSim = true,
+
     readOnly = false,
     nHart = 1,
     nAddrBit = 32,
@@ -35,7 +36,8 @@ object DmaConfigBase extends DmaConfig (
     useHw = false
   ),
   pPort = Array(new MilkConfig(
-    debug = true,
+    isSim = true,
+    
     readOnly = false,
     nHart = 1,
     nAddrBit = 32,

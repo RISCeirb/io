@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:38:59 pm                                       *
+ * Last Modified: 2024-01-17 05:07:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,8 @@ import herd.common.gen._
 
 
 trait D32Params extends GenParams {
-  def debug: Boolean
+  def isSim: Boolean
+
   def nHart: Int = 1
   def nDataByte: Int
   def nDataBit: Int = nDataByte * 8
@@ -39,7 +40,8 @@ trait D32Params extends GenParams {
 }
 
 case class D32Config (
-  debug: Boolean,
+  isSim: Boolean,
+  
   nDataByte: Int,
   useMMap: Boolean,
   nBufferDepth: Int

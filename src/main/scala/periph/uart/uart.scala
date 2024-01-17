@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 08:55:32 am                                       *
+ * Last Modified: 2024-01-17 05:10:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -180,9 +180,9 @@ class Uart(p: UartParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

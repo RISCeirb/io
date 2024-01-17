@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-04 10:51:34 am                                       *
+ * Last Modified: 2024-01-17 05:05:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -60,9 +60,9 @@ class WCounter(p: HpmParams, nBit: Int, hasCnt: Array[Int]) extends Module {
   }
 
   // ******************************
-  //            CONFIG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     // ------------------------------
     //            SIGNALS
     // ------------------------------

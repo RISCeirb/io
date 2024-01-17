@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 05:24:25 pm                                       *
+ * Last Modified: 2024-01-17 05:07:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -316,9 +316,9 @@ class Dma (p: DmaParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

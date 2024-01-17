@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:33:56 pm                                       *
+ * Last Modified: 2024-01-17 05:06:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -85,9 +85,9 @@ class DmaMasterData (p: DmaParams) extends Module {
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s2WAIT)
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

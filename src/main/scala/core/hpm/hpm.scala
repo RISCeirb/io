@@ -1,10 +1,10 @@
 /*
- * File: hpm.scala
+ * File: hpm.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 04:35:35 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-17 05:05:32 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -391,12 +391,13 @@ class Hpm(p: HpmParams) extends Module {
   }
 
   // ******************************
-  //            CONFIG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     // ------------------------------
     //            SIGNALS
     // ------------------------------
+    
   }
 }
 

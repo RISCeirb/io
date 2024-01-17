@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 06:58:03 pm                                       *
+ * Last Modified: 2024-01-17 05:07:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -311,9 +311,9 @@ class MMap (p: DmaParams) extends Module {
   }
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     dontTouch(io.b_port)
   } 
 }

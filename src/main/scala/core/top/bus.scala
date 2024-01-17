@@ -1,10 +1,10 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:11:01 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-17 04:23:00 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -22,8 +22,8 @@ import herd.common.core.{HpcBus}
 
 
 // ******************************
-//             DEBUG
+//           SIMULATION
 // ******************************
-class IOCoreDbgBus(p: IOCoreParams)  extends Bundle {
+class IOCoreSimBus(p: IOCoreParams)  extends Bundle {
   val hpc = Vec(p.nHart, new HpcBus())
 }

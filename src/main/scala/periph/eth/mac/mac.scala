@@ -313,7 +313,7 @@ class EthMac (p: EthMacParams) extends Module {
   m_tx.io.b_tx <> io.b_mii.tx  
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
   
 }

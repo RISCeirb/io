@@ -1,10 +1,10 @@
 /*
- * File: spi.scala
+ * File: spi.scala                                                             *
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:12:44 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-17 05:07:01 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -120,9 +120,9 @@ class DmaSlaveSpi (p: DmaParams) extends Module {
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s4WAIT)
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

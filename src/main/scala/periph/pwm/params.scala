@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 08:15:14 am                                       *
+ * Last Modified: 2024-01-17 05:09:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,8 @@ import herd.common.gen._
 
 
 trait PwmParams extends GenParams {
-  def debug: Boolean
+  def isSim: Boolean
+  
   def nHart: Int = 1
 
   def useField: Boolean = false
@@ -34,5 +35,5 @@ trait PwmParams extends GenParams {
 }
 
 case class PwmConfig (
-  debug: Boolean
+  isSim: Boolean
 ) extends PwmParams

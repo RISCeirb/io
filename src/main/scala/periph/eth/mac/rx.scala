@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 08:57:47 am                                       *
+ * Last Modified: 2024-01-17 05:08:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -133,9 +133,9 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   io.b_frame <> m_afifo.io.b_out
 
   // ******************************
-  //            DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     dontTouch(w_use_mii)
     dontTouch(w_use_rmii)
   }

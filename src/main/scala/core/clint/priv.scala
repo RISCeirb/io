@@ -98,7 +98,7 @@ class Priv (p: ClintParams) extends Module {
   io.b_core.ip := r_ip.asUInt
 
   // ******************************
-  //            DEBUG
+  //           SIMULATION
   // ******************************
   dontTouch(w_en)
 }

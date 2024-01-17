@@ -1,10 +1,10 @@
 /*
- * File: pwm.scala
+ * File: pwm.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:07:22 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-17 05:09:48 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -151,9 +151,9 @@ class Pwm(p: PwmParams) extends Module {
   io.o_irq_low := ~r_inv & w_inv
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     dontTouch(io.o_pwm)
   }
 }

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:33:11 am                                       *
+ * Last Modified: 2024-01-17 05:06:29 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,7 +31,8 @@ trait IOCoreParams extends MilkMemParams
                     with HpmParams {
   def pPort: Array[MilkParams]
 
-  def debug: Boolean  
+  def isSim: Boolean  
+
   def nHart: Int
   def nByte: String = "00020000"
   def nAddrBit: Int
@@ -67,14 +68,15 @@ trait IOCoreParams extends MilkMemParams
   def hasHpmMap: Array[String]
   
   def pCTimer: TimerParams = new TimerConfig (
-    debug = true
+    isSim = true
   )
 }
 
 case class IOCoreConfig (
   pPort: Array[MilkParams],
 
-  debug: Boolean,
+  isSim: Boolean,
+  
   nHart: Int,
   nAddrBit: Int,
   nAddrBase: String,

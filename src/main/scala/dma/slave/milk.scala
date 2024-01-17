@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 05:19:48 pm                                       *
+ * Last Modified: 2024-01-17 05:06:53 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -108,9 +108,9 @@ class DmaSlaveMilkReq (p: DmaParams) extends Module {
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s3WAIT)
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }
@@ -199,9 +199,9 @@ class DmaSlaveMilkAck (p: DmaParams) extends Module {
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s3WAIT)
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }
@@ -263,9 +263,9 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   io.o_idle := m_req.io.o_idle & m_ack.io.o_idle
 
   // ******************************
-  //             DEBUG
+  //           SIMULATION
   // ******************************
-  if (p.debug) {
+  if (p.isSim) {
     
   }
 }

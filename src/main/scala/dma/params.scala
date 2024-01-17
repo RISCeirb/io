@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 05:15:47 pm                                       *
+ * Last Modified: 2024-01-17 05:07:28 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,7 +29,8 @@ trait DmaParams extends GenParams
   def pMilk: MilkParams
   def pPort: Array[MilkParams]
   
-  def debug: Boolean = pMilk.debug
+  def isSim: Boolean = pMilk.isSim
+  
   def nHart: Int = 1
   def nAddrBit: Int = pMilk.nAddrBit
   def nAddrBase: String

@@ -1,10 +1,10 @@
 /*
- * File: configs.scala
+ * File: configs.scala                                                         *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 02:57:28 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-17 05:05:09 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -19,7 +19,8 @@ import chisel3._
 import chisel3.util._
 
 object HpmConfigBase extends HpmConfig (
-  debug = true,
+  isSim = true,
+  
   nHart = 1, 
 
   isHpmAct = Array("ALL"),

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-14 07:39:11 pm                                       *
+ * Last Modified: 2024-01-17 05:08:18 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,7 +22,8 @@ import herd.common.gen._
 
 
 trait EthMacParams extends GenParams {
-  def debug: Boolean
+  def isSim: Boolean
+
   def nHart: Int = 1
   def nDataByte: Int
   def nDataBit: Int = nDataByte * 8
@@ -43,7 +44,8 @@ trait EthMacParams extends GenParams {
 }
 
 case class EthMacConfig (
-  debug: Boolean,
+  isSim: Boolean,
+  
   nDataByte: Int,
   useMMap: Boolean,
   nRxBufferDepth: Int,

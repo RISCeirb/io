@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-10 10:37:33 am                                       *
+ * Last Modified: 2024-01-17 05:11:43 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,7 +37,8 @@ trait IOPltfParams extends MilkMemParams
                   with PlicParams {
   def pPort: Array[MilkParams]
 
-  def debug: Boolean
+  def isSim: Boolean
+
   def nHart: Int = pPort(0).nHart
   def nHart32b: Int = {
     if (nDataBit >= 64) {
@@ -98,23 +99,26 @@ trait IOPltfParams extends MilkMemParams
   )
 
   def pGpio: GpioParams = new GpioConfig (
-    debug = debug,
+    isSim = isSim,
+
     nGpio = nGpio
   )
 
   def pPTimer: TimerParams = new TimerConfig (
-    debug = debug
+    isSim = isSim
   )
 
   def pPs2Keyboard: Ps2Params = new Ps2Config (
-    debug = debug,
+    isSim = isSim,
+
     nDataByte = nDataByte,
     useMMap = true,
     nBufferDepth = nDataByte * 2
   )
   
   def pUart: UartParams = new UartConfig (
-    debug = debug,
+    isSim = isSim,
+
     nDataByte = nDataByte,
     useMMap = true,
     nBufferDepth = nUartFifoDepth
@@ -124,7 +128,8 @@ trait IOPltfParams extends MilkMemParams
     var ps: Array[SpiParams] = Array()
     for (n <- 0 until nSpi) {
       ps = ps :+ (new SpiConfig (
-        debug = debug,
+        isSim = isSim,
+
         nDataByte = nDataByte,
         nSlave = if (nSpiSlave.size > n) {
           nSpiSlave(n)
@@ -139,14 +144,16 @@ trait IOPltfParams extends MilkMemParams
   }
 
   def pI2c: I2cParams = new I2cConfig (
-    debug = debug,
+    isSim = isSim,
+
     nDataByte = nDataByte,
     useMMap = true,
     nBufferDepth = nI2cFifoDepth
   )
 
   def pEthMac: EthMacParams = new EthMacConfig (
-    debug = debug,
+    isSim = isSim,
+
     nDataByte = nDataByte,
     useMMap = true,
     nRxBufferDepth = nEthMacRxDepth,
@@ -154,11 +161,12 @@ trait IOPltfParams extends MilkMemParams
   )
 
   def pPwm: PwmParams = new PwmConfig (
-    debug = debug
+    isSim = isSim
   )
 
   def pD32: D32Params = new D32Config (
-    debug = debug,
+    isSim = isSim,
+
     nDataByte = nDataByte,
     useMMap = true,
     nBufferDepth = nD32Depth
@@ -168,7 +176,8 @@ trait IOPltfParams extends MilkMemParams
 case class IOPltfConfig (
   pPort: Array[MilkParams],
 
-  debug: Boolean,
+  isSim: Boolean,
+  
   nAddrBit: Int,
   nAddrBase: String,
 
