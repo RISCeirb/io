@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:07:16 pm                                       *
+ * Last Modified: 2024-01-19 03:39:15 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,7 +20,6 @@ import chisel3.util._
 import scala.math._ 
 
 import herd.common.gen._
-import herd.common.field._
 import herd.common.mem.milk._
 
 
@@ -28,10 +27,8 @@ class Dma (p: DmaParams) extends Module {
   require((p.nBufferDepth > p.nMilkDepth), "Dma buffer must be greater than buffers in master and slave.")
 
   val io =  IO( new Bundle {
-    val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
-    val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val o_irq = Output(Bool())
@@ -56,10 +53,8 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //             MMAP 
   // ******************************
-  if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
-  if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
   m_mmap.io.b_port <> io.b_port
 
   // ******************************
@@ -101,8 +96,6 @@ class Dma (p: DmaParams) extends Module {
   // Update at start
   when (m_mmap.io.b_dma.wen(1) & r_status.idle) {
     r_status.hart := m_mmap.io.b_dma.whart
-    if (p.useField) r_status.field.get := m_mmap.io.b_dma.wfield.get
-
     r_status.size := SIZE.B1.U
     for (b <- 1 to log2Ceil(p.nDataByte)) {
       when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
@@ -119,7 +112,6 @@ class Dma (p: DmaParams) extends Module {
   // Update at end
   when (w_end) {
     r_status.hart := 0.U
-    if (p.useField) r_status.field.get := 0.U
   }
 
   // ******************************

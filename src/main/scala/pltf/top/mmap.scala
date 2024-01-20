@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:11:19 pm                                       *
+ * Last Modified: 2024-01-19 05:57:13 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,7 +20,6 @@ import chisel3.util._
 
 import herd.common.bus._
 import herd.common.gen._
-import herd.common.field._
 import herd.common.mem.milk._
 import herd.io.periph.gpio._
 import herd.io.periph.uart._
@@ -45,10 +44,8 @@ class MMap (p: IOPltfParams) extends Module {
   require((p.nI2c <= COMMON.ETH_MAC0_MAX), "Only " + COMMON.ETH_MAC0_MAX + " Ethernet MAC ports are possible.")
 
   val io = IO(new Bundle {        
-    val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
-    val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_plic = Flipped(new PlicMMapIO(p))
@@ -66,9 +63,8 @@ class MMap (p: IOPltfParams) extends Module {
     val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
     val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
 
-    val o_irq_msi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
-    val o_irq_ssi = if (!p.useField) Some(Output(Vec((p.nHart32b * 32), Bool()))) else None
-    val o_irq_lsi = if (p.useField) Some(Output(Vec(p.nChampTrapLvl, Vec((p.nHart32b * 32), Bool())))) else None
+    val o_irq_msi = Output(Vec((p.nHart32b * 32), Bool()))
+    val o_irq_ssi = Output(Vec((p.nHart32b * 32), Bool()))
   })
 
   def isReqAddr(off: UInt): Bool = {
@@ -83,47 +79,14 @@ class MMap (p: IOPltfParams) extends Module {
     return (w_ack.ctrl.get.addr(COMMON.NBIT, 0) === w_addr(COMMON.NBIT, 0))
   }
 
-  val m_req = Module(new MilkReqSReg(p.pPort(0), true, p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
-
-  val init_lsi = Wire(Vec(p.nChampTrapLvl, Vec(p.nHart32b, UInt(32.W))))
-
-  for (tl <- 0 until p.nChampTrapLvl) {
-    for (hw <- 0 until p.nHart32b) {
-      init_lsi(tl)(hw) := 0.U
-    }
-  }
+  val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
+  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
   val r_msi = RegInit(VecInit(Seq.fill(p.nHart32b)(0.U(32.W))))
   val r_ssi = RegInit(VecInit(Seq.fill(p.nHart32b)(0.U(32.W))))
-  val r_lsi = RegInit(init_lsi)
 
   val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
-  val w_wfield = if (p.useField) Some(Wire(UInt(log2Ceil(p.nField).W))) else None
-  val w_wdata = Wire(UInt(p.nDataBit.W))
-  
-  // ******************************
-  //        FIELD INTERFACE
-  // ******************************
-  val r_slct_req = Reg(new SlctBus(p.nField, p.nPart, 1))
-  val r_slct_ack = Reg(new SlctBus(p.nField, p.nPart, 1))
-
-  val w_slct_req = Wire(new SlctBus(p.nField, p.nPart, 1))
-  val w_slct_ack = Wire(new SlctBus(p.nField, p.nPart, 1))
-
-  if (p.useFieldSlct) {
-    if (p.useReqReg) {
-      w_slct_req := r_slct_req
-    } else {
-      w_slct_req := io.i_slct.get
-    }    
-
-    r_slct_ack := w_slct_req
-    w_slct_ack := r_slct_ack
-  } else {    
-    w_slct_req := SLCT.ZERO
-    w_slct_ack := SLCT.ZERO
-  }
+  val w_wdata = Wire(UInt(p.nDataBit.W))  
 
   // ******************************
   //         DEFAULT I/Os
@@ -280,7 +243,7 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   //              REQ
   // ******************************  
-  val w_req = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
+  val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
 
   val w_req_wait = Wire(Bool())  
 
@@ -292,13 +255,11 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
-  if (p.useFieldSlct) m_req.io.i_slct.get := w_slct_req
-  m_req.io.b_sout.ready := ~w_req_wait & ~w_req_await
+  m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
-  w_req.valid := m_req.io.b_sout.valid
-  if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
-  w_req.hart := m_req.io.b_sout.hart
-  w_req.ctrl.get := m_req.io.b_sout.ctrl.get
+  w_req.valid := m_req.io.b_out.valid
+  w_req.hart := m_req.io.b_out.hart
+  w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
 
   // ------------------------------
@@ -307,7 +268,7 @@ class MMap (p: IOPltfParams) extends Module {
   if (p.readOnly) {
     w_req_wwait := false.B
   } else {
-    w_req_wwait := m_ack.io.o_val.valid(w_slct_req.field) & m_ack.io.o_val.ctrl.get(w_slct_req.field).wa & w_req.ctrl.get.ra 
+    w_req_wwait := m_ack.io.o_val.valid & m_ack.io.o_val.ctrl.get.wa & w_req.ctrl.get.ra 
   }  
 
   w_req_wait := w_req_wwait
@@ -361,32 +322,12 @@ class MMap (p: IOPltfParams) extends Module {
       }
     }
 
-    if (p.useChamp) {
-      // L0SI
-      if (p.nChampTrapLvl > 0) {
-        for (hw <- 0 until p.nHart32b) {
-          when (isReqAddr(CHAMP.L0SI.U + (hw * 4).U)) {
-            w_rdata := r_lsi(0)(hw)
-          }         
-        }
-      }
-
-      // L1SI
-      if (p.nChampTrapLvl > 1) {
-        for (hw <- 0 until p.nHart32b) {
-          when (isReqAddr(CHAMP.L1SI.U + (hw * 4).U)) {
-            w_rdata := r_lsi(1)(hw)
-          }         
-        }
-      }
-    } else {
-      // MSI 
-      for (hw <- 0 until p.nHart32b) {
-        when (isReqAddr(PRIV.MSI.U + (hw * 4).U)) {
-          w_rdata := r_msi(hw)
-        }         
-      }  
-    }
+    // MSI 
+    for (hw <- 0 until p.nHart32b) {
+      when (isReqAddr(PRIV.MSI.U + (hw * 4).U)) {
+        w_rdata := r_msi(hw)
+      }         
+    }      
 
     // GPIO
     if (p.nGpio > 0) {    
@@ -699,32 +640,12 @@ class MMap (p: IOPltfParams) extends Module {
           }
         }
 
-        if (p.useChamp) {
-          // L0SI 
-          if (p.nChampTrapLvl > 0) {
-            for (hd <- 0 until p.nHart64b) {
-              when (isReqAddr(CHAMP.L0SI.U + (hd * 8).U)) {
-                w_rdata := Cat(r_lsi(0)(hd * 2 + 1), r_lsi(0)(hd * 2))
-              }         
-            }
-          }
-
-          // L1SI 
-          if (p.nChampTrapLvl > 1) {
-            for (hd <- 0 until p.nHart64b) {
-              when (isReqAddr(CHAMP.L1SI.U + (hd * 8).U)) {
-                w_rdata := Cat(r_lsi(1)(hd * 2 + 1), r_lsi(1)(hd * 2))
-              }         
-            }
-          }
-        } else {
-          // MSI 
-          for (hd <- 0 until p.nHart64b) {
-            when (isReqAddr(PRIV.MSI.U + (hd * 8).U)) {
-              w_rdata := Cat(r_msi(hd * 2 + 1), r_msi(hd * 2))
-            }         
-          }
-        }
+        // MSI 
+        for (hd <- 0 until p.nHart64b) {
+          when (isReqAddr(PRIV.MSI.U + (hd * 8).U)) {
+            w_rdata := Cat(r_msi(hd * 2 + 1), r_msi(hd * 2))
+          }         
+        }        
 
         // PTimer
         for (pt <- 0 until p.nPTimer) {
@@ -808,7 +729,7 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   //             ACK
   // ******************************  
-  val w_ack = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
+  val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_ack_pwait = Wire(Bool())
   val w_milk_wwait = Wire(Bool())
@@ -818,51 +739,45 @@ class MMap (p: IOPltfParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  for (h <- 0 until p.nHart) {
+    m_ack.io.i_flush(h) := false.B
+  }
 
-  w_req_await := ~m_ack.io.b_sin.ready
-  if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
-  m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
-  if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
-  m_ack.io.b_sin.hart := w_req.hart
-  m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
-  m_ack.io.b_sin.data.get := w_rdata
+  w_req_await := ~m_ack.io.b_in.ready
+  m_ack.io.b_in.valid := w_req.valid & ~w_req_wait
+  m_ack.io.b_in.hart := w_req.hart
+  m_ack.io.b_in.ctrl.get := w_req.ctrl.get
+  m_ack.io.b_in.data.get := w_rdata
 
-  m_ack.io.b_sout.ready := ~w_ack_pwait
-  if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
-  w_ack.valid := m_ack.io.b_sout.valid
-  if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
-  w_ack.hart := m_ack.io.b_sout.hart
-  w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
-  w_ack.data.get := m_ack.io.b_sout.data.get
+  m_ack.io.b_out.ready := ~w_ack_pwait
+  w_ack.valid := m_ack.io.b_out.valid
+  w_ack.hart := m_ack.io.b_out.hart
+  w_ack.ctrl.get := m_ack.io.b_out.ctrl.get
+  w_ack.data.get := m_ack.io.b_out.data.get
 
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataSReg(p.pPort(0), true))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true))) else None
 
   // Write
   w_whart := w_ack.hart
-  if (p.useField) w_wfield.get := w_ack.field.get
 
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
     m_wmilk.get.io.b_port <> io.b_port.write
 
-    if (p.useFieldSlct) m_wmilk.get.io.i_slct.get := w_slct_ack
-    m_wmilk.get.io.b_sout.ready := w_ack.valid & w_ack.ctrl.get.wa
+    m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-    w_wdata := m_wmilk.get.io.b_sout.data.get
+    w_wdata := m_wmilk.get.io.b_out.data.get
 
   } else {
-    for (fs <- 0 until p.nFieldSlct) {
-      io.b_port.write.ready(fs) := false.B
-    }
+    io.b_port.write.ready := false.B    
     w_wdata := DontCare
   }
 
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
-  if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
   io.b_port.read.hart := w_ack.hart 
   io.b_port.read.data := w_ack.data.get 
 
@@ -902,32 +817,12 @@ class MMap (p: IOPltfParams) extends Module {
         io.b_plic.wcfg(co)(1) := isAckAddr(COMMON.PLIC_CLAIM.U + (co * 4096).U)
       }
 
-      if (p.useChamp) {
-        // L0SI 
-        if (p.nChampTrapLvl > 0) {
-          for (hw <- 0 until p.nHart32b) {
-            when (isAckAddr(CHAMP.L0SI.U + (hw * 4).U)) {
-              r_lsi(0)(hw) := w_wdata(31, 0)
-            }         
-          }
-        }
-
-        // L1SI 
-        if (p.nChampTrapLvl > 0) {
-          for (hw <- 0 until p.nHart32b) {
-            when (isAckAddr(CHAMP.L1SI.U + (hw * 4).U)) {
-              r_lsi(1)(hw) := w_wdata(31, 0)
-            }         
-          }
-        }
-      } else {
-        // MSI 
-        for (hw <- 0 until p.nHart32b) {
-          when (isAckAddr(PRIV.MSI.U + (hw * 4).U)) {
-            r_msi(hw) := w_wdata(31, 0)
-          }         
-        }  
-      }
+      // MSI 
+      for (hw <- 0 until p.nHart32b) {
+        when (isAckAddr(PRIV.MSI.U + (hw * 4).U)) {
+          r_msi(hw) := w_wdata(31, 0)
+        }         
+      }        
   
       // GPIO
       if (p.nGpio > 0) {
@@ -1121,32 +1016,12 @@ class MMap (p: IOPltfParams) extends Module {
             }
           }
 
-          if (p.useChamp) {
-            // L0SI 
-            if (p.nChampTrapLvl > 0) {
-              for (hd <- 0 until p.nHart64b) {
-                when (isAckAddr(CHAMP.L0SI.U + (hd * 8).U)) {
-                  r_lsi(0)(hd * 2 + 1) := w_wdata(63, 32)
-                }         
-              }
-            }
-
-            // L1SI 
-            if (p.nChampTrapLvl > 1) {
-              for (hd <- 0 until p.nHart64b) {
-                when (isAckAddr(CHAMP.L1SI.U + (hd * 8).U)) {
-                  r_lsi(1)(hd * 2 + 1) := w_wdata(63, 32)
-                }         
-              }
-            }          
-          } else {
-            // MSI 
-            for (hd <- 0 until p.nHart64b) {
-              when (isAckAddr(PRIV.MSI.U + (hd * 8).U)) {
-                r_msi(hd * 2 + 1) := w_wdata(63, 32)
-              }         
-            }  
-          }
+          // MSI 
+          for (hd <- 0 until p.nHart64b) {
+            when (isAckAddr(PRIV.MSI.U + (hd * 8).U)) {
+              r_msi(hd * 2 + 1) := w_wdata(63, 32)
+            }         
+          }  
           
           // PTimer
           for (pt <- 0 until p.nPTimer) {
@@ -1211,8 +1086,8 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             WAIT
   // ------------------------------
-  if (!p.readOnly) w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.get.io.b_sout.valid else w_milk_wwait := false.B
-  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready(w_slct_ack.field) 
+  if (!p.readOnly) w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.get.io.b_out.valid else w_milk_wwait := false.B
+  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
 
@@ -1220,14 +1095,8 @@ class MMap (p: IOPltfParams) extends Module {
   //              I/Os
   // ******************************
   // Interrupts
-  if (p.useChamp) {
-    for (tl <- 0 until p.nChampTrapLvl) {
-      io.o_irq_lsi.get(tl) := (r_lsi(tl).asUInt).asBools
-    }
-  } else {
-    io.o_irq_msi.get := (r_msi.asUInt).asBools
-    io.o_irq_ssi.get := (r_ssi.asUInt).asBools 
-  }
+  io.o_irq_msi := (r_msi.asUInt).asBools
+  io.o_irq_ssi := (r_ssi.asUInt).asBools   
 
   // ******************************
   //               HW
@@ -1239,15 +1108,6 @@ class MMap (p: IOPltfParams) extends Module {
       } else {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
       }
-    }
-  }
-
-  // ******************************
-  //             FIELD
-  // ******************************
-  if (p.useField) {
-    for (f <- 0 until p.nField) {
-      io.b_field.get(f).free := (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get)) & (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get))
     }
   }
 

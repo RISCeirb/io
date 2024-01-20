@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:07:20 pm                                       *
+ * Last Modified: 2024-01-19 05:57:22 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,16 +20,13 @@ import chisel3.util._
 
 import herd.common.bus._
 import herd.common.gen._
-import herd.common.field._
 import herd.common.mem.milk._
 
 
 class MMap (p: DmaParams) extends Module {
   val io = IO(new Bundle {        
-    val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None  
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
-    val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_dma = Flipped(new DmaMMapIO(p))
@@ -47,35 +44,11 @@ class MMap (p: DmaParams) extends Module {
     return (w_ack.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
 
-  val m_req = Module(new MilkReqSReg(p.pPort(0), true, p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
+  val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
+  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
   val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
-  val w_wfield = if (p.useField) Some(Wire(UInt(log2Ceil(p.nField).W))) else None
   val w_wdata = Wire(UInt(p.nDataBit.W))
-  
-  // ******************************
-  //        FIELD INTERFACE
-  // ******************************
-  val r_slct_req = Reg(new SlctBus(p.nField, p.nPart, 1))
-  val r_slct_ack = Reg(new SlctBus(p.nField, p.nPart, 1))
-
-  val w_slct_req = Wire(new SlctBus(p.nField, p.nPart, 1))
-  val w_slct_ack = Wire(new SlctBus(p.nField, p.nPart, 1))
-
-  if (p.useFieldSlct) {
-    if (p.useReqReg) {
-      w_slct_req := r_slct_req
-    } else {
-      w_slct_req := io.i_slct.get
-    }    
-
-    r_slct_ack := w_slct_req
-    w_slct_ack := r_slct_ack
-  } else {    
-    w_slct_req := SLCT.ZERO
-    w_slct_ack := SLCT.ZERO
-  }
 
   // ******************************
   //         DEFAULT I/Os
@@ -86,12 +59,11 @@ class MMap (p: DmaParams) extends Module {
   }
   io.b_dma.wdata := w_wdata
   io.b_dma.whart := w_whart
-  if (p.useField) io.b_dma.wfield.get := w_wfield.get  
 
   // ******************************
   //              REQ
   // ******************************  
-  val w_req = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
+  val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
 
   val w_req_wait = Wire(Bool())  
 
@@ -103,18 +75,16 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
-  if (p.useFieldSlct) m_req.io.i_slct.get := w_slct_req
-  m_req.io.b_sout.ready := ~w_req_wait & ~w_req_await
+  m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
-  w_req.valid := m_req.io.b_sout.valid
-  if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
-  w_req.hart := m_req.io.b_sout.hart
-  w_req.ctrl.get := m_req.io.b_sout.ctrl.get
+  w_req.valid := m_req.io.b_out.valid
+  w_req.hart := m_req.io.b_out.hart
+  w_req.ctrl.get := m_req.io.b_out.ctrl.get
 
   // ------------------------------
   //             WAIT
   // ------------------------------  
-  w_req_wwait := m_ack.io.o_val.valid(w_slct_req.field) & m_ack.io.o_val.ctrl.get(w_slct_req.field).wa & w_req.ctrl.get.ra 
+  w_req_wwait := m_ack.io.o_val.valid & m_ack.io.o_val.ctrl.get.wa & w_req.ctrl.get.ra 
  
   w_req_wait := w_req_wwait
 
@@ -196,7 +166,7 @@ class MMap (p: DmaParams) extends Module {
   // ******************************
   //             ACK
   // ******************************  
-  val w_ack = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
+  val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_ack_pwait = Wire(Bool())
   val w_milk_wwait = Wire(Bool())
@@ -206,44 +176,40 @@ class MMap (p: DmaParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  for (h <- 0 until p.nHart) {
+    m_ack.io.i_flush(h) := false.B
+  }
 
-  w_req_await := ~m_ack.io.b_sin.ready
-  if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
-  m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
-  if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
-  m_ack.io.b_sin.hart := w_req.hart
-  m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
-  m_ack.io.b_sin.data.get := w_rdata
+  w_req_await := ~m_ack.io.b_in.ready
+  m_ack.io.b_in.valid := w_req.valid & ~w_req_wait
+  m_ack.io.b_in.hart := w_req.hart
+  m_ack.io.b_in.ctrl.get := w_req.ctrl.get
+  m_ack.io.b_in.data.get := w_rdata
 
-  m_ack.io.b_sout.ready := ~w_ack_pwait
-  if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
-  w_ack.valid := m_ack.io.b_sout.valid
-  if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
-  w_ack.hart := m_ack.io.b_sout.hart
-  w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
-  w_ack.data.get := m_ack.io.b_sout.data.get
+  m_ack.io.b_out.ready := ~w_ack_pwait
+  w_ack.valid := m_ack.io.b_out.valid
+  w_ack.hart := m_ack.io.b_out.hart
+  w_ack.ctrl.get := m_ack.io.b_out.ctrl.get
+  w_ack.data.get := m_ack.io.b_out.data.get
 
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = Module(new MilkDataSReg(p.pPort(0), true))
+  val m_wmilk = Module(new MilkDataReg(p.pPort(0), true))
 
   // Write
   w_whart := w_ack.hart
-  if (p.useField) w_wfield.get := w_ack.field.get
 
   if (p.useHw) m_wmilk.io.b_hw.get <> io.b_hw.get
 
   m_wmilk.io.b_port <> io.b_port.write
 
-  if (p.useFieldSlct) m_wmilk.io.i_slct.get := w_slct_ack
-  m_wmilk.io.b_sout.ready := w_ack.valid & w_ack.ctrl.get.wa
+  m_wmilk.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-  w_wdata := m_wmilk.io.b_sout.data.get
+  w_wdata := m_wmilk.io.b_out.data.get
 
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
-  if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
   io.b_port.read.hart := w_ack.hart 
   io.b_port.read.data := w_ack.data.get 
 
@@ -287,19 +253,10 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //             WAIT
   // ------------------------------
-  w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.io.b_sout.valid
-  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready(w_slct_ack.field) 
+  w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.io.b_out.valid
+  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready 
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
-
-  // ******************************
-  //             FIELD
-  // ******************************
-  if (p.useField) {
-    for (f <- 0 until p.nField) {
-      io.b_field.get(f).free := (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get)) & (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get))
-    }
-  }
 
   // ******************************
   //               HW

@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:06:29 pm                                       *
+ * Last Modified: 2024-01-19 03:37:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -41,13 +41,6 @@ trait IOCoreParams extends MilkMemParams
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly
 
-  def useChamp: Boolean = pPort(0).useField
-  def nChampTrapLvl: Int
-  def useField: Boolean = pPort(0).useField
-  def nField: Int = pPort(0).nField
-  def multiField: Boolean = pPort(0).multiField
-  def nPart: Int = pPort(0).nPart
-
   def useHw: Boolean
 
   def nBackPort: Int
@@ -80,8 +73,6 @@ case class IOCoreConfig (
   nHart: Int,
   nAddrBit: Int,
   nAddrBase: String,
-
-  nChampTrapLvl: Int,
 
   useHw: Boolean,
   

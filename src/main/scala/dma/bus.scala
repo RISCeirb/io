@@ -1,13 +1,13 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:12:50 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-19 03:38:42 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -29,7 +29,6 @@ class DmaStatusBus (p: DmaParams) extends Bundle {
   val idle = Bool()
   val error = Bool()
   val size = UInt(SIZE.NBIT.W)
-  val field = if (p.useField) Some(UInt(log2Ceil(p.nField).W)) else None
   val hart = UInt(32.W)
 }
 
@@ -53,7 +52,6 @@ class DmaMMapIO(p: GenParams) extends Bundle {
   val wen = Input(Vec(20, Bool()))
   val wdata = Input(UInt(64.W))
   val whart = Input(UInt(32.W))
-  val wfield = if (p.useField) Some(Input(UInt(log2Ceil(p.nField).W))) else None
 
   val status = Output(UInt(32.W))
   val config = Output(UInt(32.W))

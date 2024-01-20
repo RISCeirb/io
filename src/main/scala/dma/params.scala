@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:07:28 pm                                       *
+ * Last Modified: 2024-01-19 03:39:24 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,11 +37,6 @@ trait DmaParams extends GenParams
   def nDataByte: Int = pMilk.nDataByte
   def nDataBit: Int = nDataByte * 8
   def nByte: String = "00000100"
-
-  def useField: Boolean = pMilk.useField
-  def nField: Int = pMilk.nField
-  def multiField: Boolean = true
-  def nPart: Int = pMilk.nPart
 
   def useHw: Boolean
 

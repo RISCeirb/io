@@ -1,13 +1,13 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:10:14 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-19 03:28:46 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,15 +22,9 @@ import chisel3.util._
 trait ClintParams {
   def nDataBit: Int
 
-  def useChamp: Boolean
-  def nChampTrapLvl: Int
-
   def nClintPrio: Int = 8
 }
 
 case class ClintConfig (
-  nDataBit: Int,
-
-  useChamp: Boolean,
-  nChampTrapLvl: Int
+  nDataBit: Int
 ) extends ClintParams

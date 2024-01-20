@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:07:10 pm                                       *
+ * Last Modified: 2024-01-19 03:38:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,9 +30,6 @@ object DmaConfigBase extends DmaConfig (
     nAddrBit = 32,
     useAmo = false,
     nDataByte = 4,
-    useField = true,
-    nField = 2,
-    multiField = true,
     useHw = false
   ),
   pPort = Array(new MilkConfig(
@@ -43,9 +40,6 @@ object DmaConfigBase extends DmaConfig (
     nAddrBit = 32,
     useAmo = false,
     nDataByte = 4,
-    useField = true,
-    nField = 2,
-    multiField = true,
     useHw = false
   )),
 

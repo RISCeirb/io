@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:11:16 pm                                       *
+ * Last Modified: 2024-01-19 03:48:18 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,7 +20,6 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.bus._
-import herd.common.field._
 import herd.common.mem.milk._
 import herd.io.periph.gpio._
 import herd.io.periph.timer._
@@ -39,10 +38,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "IOPltf must have 32 or 64 data bits.")
 
   val io = IO(new Bundle {      
-    val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
-    val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_gpio = Vec(p.nGpio32b, new BiDirectIO(UInt(32.W)))
@@ -68,10 +65,8 @@ class IOPltf (p: IOPltfParams) extends Module {
 
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
 
-    val o_irq_msi = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
-    val o_irq_mei = if (!p.useChamp) Some(Output(Vec(p.nHart, Bool()))) else None
-    val o_irq_lsi = if (p.useChamp) Some(Output(Vec(p.nHart, Vec(p.nChampTrapLvl, Bool())))) else None
-    val o_irq_lei = if (p.useChamp) Some(Output(Vec(p.nHart, Vec(p.nChampTrapLvl, Bool())))) else None  
+    val o_irq_msi = Output(Vec(p.nHart, Bool()))
+    val o_irq_mei = Output(Vec(p.nHart, Bool()))
   })
 
   // ******************************
@@ -95,10 +90,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //             MMAP 
   // ******************************
-  if (p.useField) m_mmap.io.b_field.get <> io.b_field.get
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
-  if (p.useFieldSlct) m_mmap.io.i_slct.get := io.i_slct.get
   m_mmap.io.b_port <> io.b_port
 
   // ******************************
@@ -199,24 +192,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   //             I/Os
   // ******************************
   for (h <- 0 until p.nHart) {
-    if (p.useChamp) {
-      for (tl <- 0 until p.nChampTrapLvl) {
-        io.o_irq_lei.get(h)(tl) := m_plic.io.o_irq_ei(h * p.nChampTrapLvl + tl)
-        io.o_irq_lsi.get(h)(tl) := m_mmap.io.o_irq_lsi.get(tl)(h)
-      }
-    } else {
-      io.o_irq_mei.get(h) := m_plic.io.o_irq_ei(h)
-      io.o_irq_msi.get(h) := m_mmap.io.o_irq_msi.get(h) 
-    }
-  }
-  
-  // ******************************
-  //            FIELD
-  // ******************************
-  if (p.useField) {
-    for (f <- 0 until p.nField) {
-      io.b_field.get(f).free := m_mmap.io.b_field.get(f).free
-    }
+    io.o_irq_mei(h) := m_plic.io.o_irq_ei(h)
+    io.o_irq_msi(h) := m_mmap.io.o_irq_msi(h)     
   }
   
   // ******************************

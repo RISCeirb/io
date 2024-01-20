@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:06:46 pm                                       *
+ * Last Modified: 2024-01-19 05:53:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -61,7 +61,7 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
     }
 
     is (s1READ) {
-      when (io.b_ack.ready & io.b_req.ready(0) & ~io.i_wait) {
+      when (io.b_ack.ready & io.b_req.ready & ~io.i_wait) {
         when (w_last) {
           r_fsm := s3WAIT
         }.otherwise {
@@ -71,7 +71,7 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
     }
 
     is (s2WRITE) {
-      when (io.b_ack.ready & io.b_req.ready(0) & io.b_slave.valid) {
+      when (io.b_ack.ready & io.b_req.ready & io.b_slave.valid) {
         when (w_last) {
           r_fsm := s3WAIT
         }.otherwise {
@@ -91,7 +91,6 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   //         MEMORY REQUEST
   // ******************************
   io.b_req.valid := io.b_ack.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
-  if (p.useField) io.b_req.field.get := io.i_status.field.get
   io.b_req.hart := io.i_status.hart
   io.b_req.ctrl.op := (r_fsm === s2WRITE)
   io.b_req.ctrl.size := io.i_status.size
@@ -100,8 +99,8 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   // ******************************
   //        ACK, SLAVE & I/Os
   // ******************************
-  io.b_slave.ready := io.b_req.ready(0) & (r_fsm === s2WRITE) & io.b_ack.ready
-  io.b_ack.valid := io.b_req.ready(0) & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
+  io.b_slave.ready := io.b_req.ready & (r_fsm === s2WRITE) & io.b_ack.ready
+  io.b_ack.valid := io.b_req.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
   io.b_ack.hart := io.i_status.hart
   io.b_ack.ctrl.get := w_last
 
@@ -161,7 +160,7 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
     }
 
     is (s2WRITE) {
-      when (io.b_req.valid & io.b_ack.write.ready(0) & io.b_data.valid) {        
+      when (io.b_req.valid & io.b_ack.write.ready & io.b_data.valid) {        
         when (w_last) {
           r_fsm := s3WAIT
         }
@@ -178,23 +177,22 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
   // ******************************
   //     MEMORY ACKNOWLEDGEMENT
   // ******************************
-  io.b_ack.read.ready(0) := (r_fsm === s1READ) & io.b_req.valid & io.b_send.ready
+  io.b_ack.read.ready := (r_fsm === s1READ) & io.b_req.valid & io.b_send.ready
 
   io.b_ack.write.valid := (r_fsm === s2WRITE) & io.b_req.valid & io.b_data.valid
-  if (p.useField) io.b_ack.write.field.get := io.i_status.field.get
   io.b_ack.write.hart := io.i_status.hart
   io.b_ack.write.data := io.b_data.data.get
 
   // ******************************
   //        ACK, SLAVE & I/Os
   // ******************************
-  io.b_req.ready := ((r_fsm === s1READ) & io.b_ack.read.valid & io.b_send.ready) | ((r_fsm === s2WRITE) & io.b_ack.write.ready(0) & io.b_data.valid)
+  io.b_req.ready := ((r_fsm === s1READ) & io.b_ack.read.valid & io.b_send.ready) | ((r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_data.valid)
 
   io.b_send.valid := (r_fsm === s1READ) & io.b_ack.read.valid & io.b_req.valid
   io.b_send.hart := io.i_status.hart
   io.b_send.data.get := io.b_ack.read.data
 
-  io.b_data.ready := (r_fsm === s2WRITE) & io.b_ack.write.ready(0) & io.b_req.valid
+  io.b_data.ready := (r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_req.valid
 
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s3WAIT)
 

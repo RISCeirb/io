@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:07:52 pm                                       *
+ * Last Modified: 2024-01-19 03:39:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,11 +27,6 @@ trait D32Params extends GenParams {
   def nHart: Int = 1
   def nDataByte: Int
   def nDataBit: Int = nDataByte * 8
-
-  def useField: Boolean = false
-  def nField: Int = 1
-  def multiField: Boolean = false
-  def nPart: Int = 1
 
   def useHw: Boolean = false
   

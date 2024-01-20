@@ -1,13 +1,13 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-22 02:30:32 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-19 03:47:36 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -142,13 +142,4 @@ object PRIV {
   // Software interrupts
   def MSI             = "h4000000"
   def SSI             = "h4001000"
-}
-
-object CHAMP {
-  // Software interrupts
-  def LXSI            = "h4000000"
-  def L0SI            = "h4000000"
-  def L1SI            = "h4001000"
-  def L2SI            = "h4002000"
-  def L3SI            = "h4003000"
 }

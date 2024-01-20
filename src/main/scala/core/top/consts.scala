@@ -1,13 +1,13 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-11-14 04:38:17 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-01-19 03:43:51 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -216,24 +216,4 @@ object PRIV {
   def MTIMER_CNTH           = "h00014"
   def MTIMER_CMP            = "h00018"
   def MTIMER_CMPH           = "h0001c"
-}
-
-object CHAMP {
-  // Level 0 timer
-  def L0TIMER_NBYTE         = 0x40
-  def L0TIMER_STATUS        = "h00000"
-  def L0TIMER_CONFIG        = "h00004"
-  def L0TIMER_CNT           = "h00010"
-  def L0TIMER_CNTH          = "h00014"
-  def L0TIMER_CMP           = "h00018"
-  def L0TIMER_CMPH          = "h0001c"
-
-  // Level 1 timer
-  def L1TIMER_NBYTE         = 0x40
-  def L1TIMER_STATUS        = "h00020"
-  def L1TIMER_CONFIG        = "h00024"
-  def L1TIMER_CNT           = "h00030"
-  def L1TIMER_CNTH          = "h00034"
-  def L1TIMER_CMP           = "h00038"
-  def L1TIMER_CMPH          = "h0003c"
 }

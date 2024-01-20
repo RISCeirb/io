@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:06:21 pm                                       *
+ * Last Modified: 2024-01-19 05:57:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,7 +21,6 @@ import chisel3.util._
 import herd.common.bus._
 import herd.common.core.{HpcBus}
 import herd.common.gen._
-import herd.common.field._
 import herd.common.mem.milk._
 import herd.io.periph.uart._
 import herd.io.periph.timer._
@@ -34,14 +33,11 @@ class MMap (p: IOCoreParams) extends Module {
   require((p.nScratch <= CST.MAXSCRATCH), "Only " + CST.MAXSCRATCH + " scratch registers are possible.")
 
   val io = IO(new Bundle {       
-    val b_field = if (p.useField) Some(Vec(p.nField, new FieldIO(p.nAddrBit, p.nDataBit))) else None
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
-     
-    val i_slct = if (p.useFieldSlct) Some(Input(new SlctBus(p.nField, p.nPart, 1))) else None  
+      
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
     
-    val b_mtimer = if (!p.useChamp) Some(Flipped(new TimerMMapIO())) else None
-    val b_ltimer = if (p.useChamp) Some(Vec(p.nChampTrapLvl, Flipped(new TimerMMapIO()))) else None
+    val b_mtimer = Flipped(new TimerMMapIO())
     val b_ctimer = if (p.nCTimer > 0) Some(Vec(p.nCTimer, Flipped(new TimerMMapIO()))) else None
 
     val o_rdcycle = Output(Vec(p.nHart, Bool()))
@@ -60,52 +56,20 @@ class MMap (p: IOCoreParams) extends Module {
     return (w_ack.ctrl.get.addr(COMMON.NBIT, 0) === w_addr(COMMON.NBIT, 0))
   }
 
-  val m_req = Module(new MilkReqSReg(p.pPort(0), true, p.useReqReg))
-  val m_ack = Module(new GenSReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
+  val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
+  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
     
   val r_scratch = Reg(Vec(p.nScratch, UInt(32.W)))
   
   val w_wdata = Wire(UInt(p.nDataBit.W))
-  
-  // ******************************
-  //        FIELD INTERFACE
-  // ******************************
-  val r_slct_req = Reg(new SlctBus(p.nField, p.nPart, 1))
-  val r_slct_ack = Reg(new SlctBus(p.nField, p.nPart, 1))
-
-  val w_slct_req = Wire(new SlctBus(p.nField, p.nPart, 1))
-  val w_slct_ack = Wire(new SlctBus(p.nField, p.nPart, 1))
-
-  if (p.useFieldSlct) {
-    if (p.useReqReg) {
-      w_slct_req := r_slct_req
-    } else {
-      w_slct_req := io.i_slct.get
-    }    
-
-    r_slct_ack := w_slct_req
-    w_slct_ack := r_slct_ack
-  } else {    
-    w_slct_req := SLCT.ZERO
-    w_slct_ack := SLCT.ZERO
-  }
 
   // ******************************
   //         DEFAULT I/Os
   // ******************************
-  if (p.useChamp) {
-    for (tl <- 0 until p.nChampTrapLvl) {
-      for (w <- 0 until 6) {
-        io.b_ltimer.get(tl).wen(w) := false.B
-      }
-      io.b_ltimer.get(tl).wdata := w_wdata
-    }
-  } else {
-    for (w <- 0 until 6) {
-      io.b_mtimer.get.wen(w) := false.B
-    }
-    io.b_mtimer.get.wdata := w_wdata  
+  for (w <- 0 until 6) {
+    io.b_mtimer.wen(w) := false.B
   }
+  io.b_mtimer.wdata := w_wdata    
 
   for (ct <- 0 until p.nCTimer) {
     for (w <- 0 until 6) {
@@ -121,7 +85,7 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //              REQ
   // ******************************  
-  val w_req = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
+  val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
 
   val w_req_wait = Wire(Bool())  
 
@@ -133,13 +97,11 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
-  if (p.useFieldSlct) m_req.io.i_slct.get := w_slct_req
-  m_req.io.b_sout.ready := ~w_req_wait & ~w_req_await
+  m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
-  w_req.valid := m_req.io.b_sout.valid
-  if (p.useField) w_req.field.get := m_req.io.b_sout.field.get
-  w_req.hart := m_req.io.b_sout.hart
-  w_req.ctrl.get := m_req.io.b_sout.ctrl.get
+  w_req.valid := m_req.io.b_out.valid
+  w_req.hart := m_req.io.b_out.hart
+  w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
 
   // ------------------------------
@@ -148,7 +110,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.readOnly) {
     w_req_wwait := false.B
   } else {
-    w_req_wwait := m_ack.io.o_val.valid(w_slct_req.field) & m_ack.io.o_val.ctrl.get(w_slct_req.field).wa & w_req.ctrl.get.ra
+    w_req_wwait := m_ack.io.o_val.valid & m_ack.io.o_val.ctrl.get.wa & w_req.ctrl.get.ra
   }  
 
   w_req_wait := w_req_wwait
@@ -163,71 +125,25 @@ class MMap (p: IOCoreParams) extends Module {
     // ''''''''''''''''''''''''''''''
     //            32 BITS
     // ''''''''''''''''''''''''''''''
-    if (p.useChamp) {
-      // Level 0 Timer
-      if (p.nChampTrapLvl > 0) {
-        when (isReqAddr(CHAMP.L0TIMER_STATUS.U)) {
-          w_rdata := io.b_ltimer.get(0).status
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CONFIG.U)) {
-          w_rdata := io.b_ltimer.get(0).config
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CNT.U)) {
-          w_rdata := io.b_ltimer.get(0).cnt(31, 0)
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CNTH.U)) {
-          w_rdata := io.b_ltimer.get(0).cnt(63, 32)
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CMP.U)) {
-          w_rdata := io.b_ltimer.get(0).cmp(31, 0)
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CMPH.U)) {
-          w_rdata := io.b_ltimer.get(0).cmp(63, 32)
-        }
-      }
-
-      // Level 1 Timer
-      if (p.nChampTrapLvl > 1) {
-        when (isReqAddr(CHAMP.L0TIMER_STATUS.U)) {
-          w_rdata := io.b_ltimer.get(1).status
-        }
-        when (isReqAddr(CHAMP.L0TIMER_CONFIG.U)) {
-          w_rdata := io.b_ltimer.get(1).config
-        }
-        when (isReqAddr(CHAMP.L1TIMER_CNT.U)) {
-          w_rdata := io.b_ltimer.get(1).cnt(31, 0)
-        }
-        when (isReqAddr(CHAMP.L1TIMER_CNTH.U)) {
-          w_rdata := io.b_ltimer.get(1).cnt(63, 32)
-        }
-        when (isReqAddr(CHAMP.L1TIMER_CMP.U)) {
-          w_rdata := io.b_ltimer.get(1).cmp(31, 0)
-        }
-        when (isReqAddr(CHAMP.L1TIMER_CMPH.U)) {
-          w_rdata := io.b_ltimer.get(1).cmp(63, 32)
-        }
-      }
-    } else {
-      // Machine Timer
-      when (isReqAddr(PRIV.MTIMER_STATUS.U)) {
-        w_rdata := io.b_mtimer.get.status
-      }
-      when (isReqAddr(PRIV.MTIMER_CONFIG.U)) {
-        w_rdata := io.b_mtimer.get.config
-      }
-      when (isReqAddr(PRIV.MTIMER_CNT.U)) {
-        w_rdata := io.b_mtimer.get.cnt(31, 0)
-      }
-      when (isReqAddr(PRIV.MTIMER_CNTH.U)) {
-        w_rdata := io.b_mtimer.get.cnt(63, 32)
-      }
-      when (isReqAddr(PRIV.MTIMER_CMP.U)) {
-        w_rdata := io.b_mtimer.get.cmp(31, 0)
-      }
-      when (isReqAddr(PRIV.MTIMER_CMPH.U)) {
-        w_rdata := io.b_mtimer.get.cmp(63, 32)
-      } 
+    // Machine Timer
+    when (isReqAddr(PRIV.MTIMER_STATUS.U)) {
+      w_rdata := io.b_mtimer.status
     }
+    when (isReqAddr(PRIV.MTIMER_CONFIG.U)) {
+      w_rdata := io.b_mtimer.config
+    }
+    when (isReqAddr(PRIV.MTIMER_CNT.U)) {
+      w_rdata := io.b_mtimer.cnt(31, 0)
+    }
+    when (isReqAddr(PRIV.MTIMER_CNTH.U)) {
+      w_rdata := io.b_mtimer.cnt(63, 32)
+    }
+    when (isReqAddr(PRIV.MTIMER_CMP.U)) {
+      w_rdata := io.b_mtimer.cmp(31, 0)
+    }
+    when (isReqAddr(PRIV.MTIMER_CMPH.U)) {
+      w_rdata := io.b_mtimer.cmp(63, 32)
+    }     
 
     // CTimer
     for (ct <- 0 until p.nCTimer) {
@@ -810,35 +726,13 @@ class MMap (p: IOCoreParams) extends Module {
     // ''''''''''''''''''''''''''''''
     if (p.nDataBit == 64) {
       when (w_req.ctrl.get.size === SIZE.B8.U) {
-        if (p.useChamp) {
-          // Level 0 Timer
-          if (p.nChampTrapLvl > 0) {
-            when (isReqAddr(CHAMP.L0TIMER_CNT.U)) {
-              w_rdata := io.b_ltimer.get(0).cnt
-            }
-            when (isReqAddr(CHAMP.L0TIMER_CMP.U)) {
-              w_rdata := io.b_ltimer.get(0).cmp
-            }
-          }
-
-          // Level 1 Timer
-          if (p.nChampTrapLvl > 1) {
-            when (isReqAddr(CHAMP.L1TIMER_CNT.U)) {
-              w_rdata := io.b_ltimer.get(1).cnt
-            }
-            when (isReqAddr(CHAMP.L1TIMER_CMP.U)) {
-              w_rdata := io.b_ltimer.get(1).cmp
-            }
-          }
-        } else {
-          // Machine Timer
-          when (isReqAddr(PRIV.MTIMER_CNT.U)) {
-            w_rdata := io.b_mtimer.get.cnt
-          }
-          when (isReqAddr(PRIV.MTIMER_CMP.U)) {
-            w_rdata := io.b_mtimer.get.cmp
-          }      
+        // Machine Timer
+        when (isReqAddr(PRIV.MTIMER_CNT.U)) {
+          w_rdata := io.b_mtimer.cnt
         }
+        when (isReqAddr(PRIV.MTIMER_CMP.U)) {
+          w_rdata := io.b_mtimer.cmp
+        }             
 
         // CTimer
         for (ct <- 0 until p.nCTimer) {
@@ -863,7 +757,7 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //             ACK
   // ******************************  
-  val w_ack = Wire(new GenSVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
+  val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_ack_pwait = Wire(Bool())
   val w_milk_wwait = Wire(Bool())
@@ -873,27 +767,26 @@ class MMap (p: IOCoreParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  for (h <- 0 until p.nHart) {
+    m_ack.io.i_flush(h) := false.B
+  }
 
-  w_req_await := ~m_ack.io.b_sin.ready
-  if (p.useFieldSlct) m_ack.io.i_slct_in.get := w_slct_req
-  m_ack.io.b_sin.valid := w_req.valid & ~w_req_wait
-  if (p.useField) m_ack.io.b_sin.field.get := w_req.field.get
-  m_ack.io.b_sin.hart := w_req.hart
-  m_ack.io.b_sin.ctrl.get := w_req.ctrl.get
-  m_ack.io.b_sin.data.get := w_rdata
+  w_req_await := ~m_ack.io.b_in.ready
+  m_ack.io.b_in.valid := w_req.valid & ~w_req_wait
+  m_ack.io.b_in.hart := w_req.hart
+  m_ack.io.b_in.ctrl.get := w_req.ctrl.get
+  m_ack.io.b_in.data.get := w_rdata
 
-  m_ack.io.b_sout.ready := ~w_ack_pwait
-  if (p.useFieldSlct) m_ack.io.i_slct_out.get := w_slct_ack
-  w_ack.valid := m_ack.io.b_sout.valid
-  if (p.useField) w_ack.field.get := m_ack.io.b_sout.field.get
-  w_ack.hart := m_ack.io.b_sout.hart
-  w_ack.ctrl.get := m_ack.io.b_sout.ctrl.get
-  w_ack.data.get := m_ack.io.b_sout.data.get
+  m_ack.io.b_out.ready := ~w_ack_pwait
+  w_ack.valid := m_ack.io.b_out.valid
+  w_ack.hart := m_ack.io.b_out.hart
+  w_ack.ctrl.get := m_ack.io.b_out.ctrl.get
+  w_ack.data.get := m_ack.io.b_out.data.get
 
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataSReg(p.pPort(0), true))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true))) else None
 
   // Write
   if (!p.readOnly) {
@@ -901,21 +794,17 @@ class MMap (p: IOCoreParams) extends Module {
 
     m_wmilk.get.io.b_port <> io.b_port.write
 
-    if (p.useFieldSlct) m_wmilk.get.io.i_slct.get := w_slct_ack
-    m_wmilk.get.io.b_sout.ready := w_ack.valid & w_ack.ctrl.get.wa
+    m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-    w_wdata := m_wmilk.get.io.b_sout.data.get
+    w_wdata := m_wmilk.get.io.b_out.data.get
 
   } else {
-    for (fs <- 0 until p.nFieldSlct) {
-      io.b_port.write.ready(fs) := false.B
-    }
+    io.b_port.write.ready := false.B    
     w_wdata := DontCare
   }
 
   // Read
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
-  if (p.useFieldSlct) io.b_port.read.field.get := w_slct_ack.field else if (p.useField) io.b_port.read.field.get := w_ack.field.get
   io.b_port.read.hart := w_ack.hart 
   io.b_port.read.data := w_ack.data.get 
 
@@ -927,36 +816,12 @@ class MMap (p: IOCoreParams) extends Module {
       // ''''''''''''''''''''''''''''''
       //            32 BITS
       // ''''''''''''''''''''''''''''''
-      if (p.useChamp) {
-        // Level 0 Timer
-        if (p.nChampTrapLvl > 0) {
-          when (io.b_field.get(w_ack.field.get).tl(0)) {
-            io.b_ltimer.get(0).wen(1) := (isAckAddr(CHAMP.L0TIMER_CONFIG.U))
-            io.b_ltimer.get(0).wen(2) := (isAckAddr(CHAMP.L0TIMER_CNT.U))
-            io.b_ltimer.get(0).wen(3) := (isAckAddr(CHAMP.L0TIMER_CNTH.U))
-            io.b_ltimer.get(0).wen(4) := (isAckAddr(CHAMP.L0TIMER_CMP.U))
-            io.b_ltimer.get(0).wen(5) := (isAckAddr(CHAMP.L0TIMER_CMPH.U))
-          }
-        }
-
-        // Level 1 Timer
-        if (p.nChampTrapLvl > 1) {
-          when (io.b_field.get(w_ack.field.get).tl(1)) {
-            io.b_ltimer.get(1).wen(1) := (isAckAddr(CHAMP.L1TIMER_CONFIG.U))
-            io.b_ltimer.get(1).wen(2) := (isAckAddr(CHAMP.L1TIMER_CNT.U))
-            io.b_ltimer.get(1).wen(3) := (isAckAddr(CHAMP.L1TIMER_CNTH.U))
-            io.b_ltimer.get(1).wen(4) := (isAckAddr(CHAMP.L1TIMER_CMP.U))
-            io.b_ltimer.get(1).wen(5) := (isAckAddr(CHAMP.L1TIMER_CMPH.U))
-          }
-        }  
-      } else {
-        // Machine Timer
-        io.b_mtimer.get.wen(1) := (isAckAddr(PRIV.MTIMER_CONFIG.U))
-        io.b_mtimer.get.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
-        io.b_mtimer.get.wen(3) := (isAckAddr(PRIV.MTIMER_CNTH.U))
-        io.b_mtimer.get.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U))
-        io.b_mtimer.get.wen(5) := (isAckAddr(PRIV.MTIMER_CMPH.U)) 
-      }
+      // Machine Timer
+      io.b_mtimer.wen(1) := (isAckAddr(PRIV.MTIMER_CONFIG.U))
+      io.b_mtimer.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
+      io.b_mtimer.wen(3) := (isAckAddr(PRIV.MTIMER_CNTH.U))
+      io.b_mtimer.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U))
+      io.b_mtimer.wen(5) := (isAckAddr(PRIV.MTIMER_CMPH.U))       
 
       // CTimer
       for (ct <- 0 until p.nCTimer) {
@@ -979,27 +844,9 @@ class MMap (p: IOCoreParams) extends Module {
       // ''''''''''''''''''''''''''''''
       if (p.nDataBit == 64) {
         when (w_ack.ctrl.get.size === SIZE.B8.U) {
-          if (p.useChamp) {
-            // Level 0 Timer
-            if (p.nChampTrapLvl > 0) {
-              when (io.b_field.get(w_ack.field.get).tl(0)) {
-                io.b_ltimer.get(0).wen(2) := (isAckAddr(CHAMP.L0TIMER_CNT.U))
-                io.b_ltimer.get(0).wen(4) := (isAckAddr(CHAMP.L0TIMER_CMP.U))
-              }
-            }
-
-            // Level 1 Timer
-            if (p.nChampTrapLvl > 0) {
-              when (io.b_field.get(w_ack.field.get).tl(1)) {
-                io.b_ltimer.get(1).wen(2) := (isAckAddr(CHAMP.L1TIMER_CNT.U))
-                io.b_ltimer.get(1).wen(4) := (isAckAddr(CHAMP.L1TIMER_CMP.U))
-              }
-            }
-          } else {
-            // Machine Timer
-            io.b_mtimer.get.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
-            io.b_mtimer.get.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U)) 
-          }
+          // Machine Timer
+          io.b_mtimer.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
+          io.b_mtimer.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U))           
 
           // CTimer
           for (ct <- 0 until p.nCTimer) {
@@ -1022,8 +869,8 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             WAIT
   // ------------------------------
-  if (!p.readOnly) w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.get.io.b_sout.valid else w_milk_wwait := false.B
-  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready(w_slct_ack.field) 
+  if (!p.readOnly) w_milk_wwait := w_ack.ctrl.get.wa & ~m_wmilk.get.io.b_out.valid else w_milk_wwait := false.B
+  w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
 
@@ -1041,15 +888,6 @@ class MMap (p: IOCoreParams) extends Module {
       } else {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
       }
-    }
-  }
-
-  // ******************************
-  //             FIELD
-  // ******************************
-  if (p.useField) {
-    for (f <- 0 until p.nField) {
-      io.b_field.get(f).free := (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get)) & (~m_req.io.b_sout.valid | (f.U =/= m_req.io.b_sout.field.get))
     }
   }
 
