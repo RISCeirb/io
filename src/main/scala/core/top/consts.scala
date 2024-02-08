@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:43:51 pm                                       *
+ * Last Modified: 2024-02-08 09:33:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -207,7 +207,7 @@ object COMMON {
   def HPC_OTHERS            = "h13000"
 }
 
-object PRIV {
+object RISCV {
   // Machine timer
   def MTIMER_NBYTE          = 0x40
   def MTIMER_STATUS         = "h00000"

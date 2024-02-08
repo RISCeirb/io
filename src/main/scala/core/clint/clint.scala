@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:51:29 pm                                       *
+ * Last Modified: 2024-02-08 09:33:27 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -18,7 +18,7 @@ package herd.io.core.clint
 import chisel3._
 import chisel3.util._
 
-import herd.common.isa.priv._
+import herd.common.isa.riscv._
 
 
 class Clint (p: ClintParams) extends Module {

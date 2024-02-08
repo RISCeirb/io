@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 05:37:20 pm                                       *
+ * Last Modified: 2024-02-08 09:34:58 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,8 +21,8 @@ import chisel3.util._
 import herd.common.gen._
 import herd.common.core.{HpcPipelineBus,HpcMemoryBus}
 import herd.common.mem.milk._
-import herd.common.isa.priv.{IRQ => PIRQ}
-import herd.common.isa.custom.{IRQ => CIRQ}
+import herd.common.isa.riscv.{IRQ => RISCVIRQ}
+import herd.common.isa.custom.{IRQ => CUSTOMIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.periph.timer._
@@ -77,15 +77,15 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   // Machine level
-  m_clint.io.i_irq(PIRQ.MEI) := io.i_irq_mei
-  m_clint.io.i_irq(PIRQ.MSI) := io.i_irq_msi
-  m_clint.io.i_irq(PIRQ.MTI) := m_mtimer.io.o_irq
+  m_clint.io.i_irq(RISCVIRQ.MEI) := io.i_irq_mei
+  m_clint.io.i_irq(RISCVIRQ.MSI) := io.i_irq_msi
+  m_clint.io.i_irq(RISCVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
-  if (p.nCTimer >= 1) m_clint.io.i_irq(CIRQ.CTIMER0) := m_ctimer(0).io.o_irq
-  if (p.nCTimer >= 2) m_clint.io.i_irq(CIRQ.CTIMER1) := m_ctimer(1).io.o_irq
-  if (p.nCTimer >= 3) m_clint.io.i_irq(CIRQ.CTIMER2) := m_ctimer(2).io.o_irq
-  if (p.nCTimer >= 4) m_clint.io.i_irq(CIRQ.CTIMER3) := m_ctimer(3).io.o_irq  
+  if (p.nCTimer >= 1) m_clint.io.i_irq(CUSTOMIRQ.CTIMER0) := m_ctimer(0).io.o_irq
+  if (p.nCTimer >= 2) m_clint.io.i_irq(CUSTOMIRQ.CTIMER1) := m_ctimer(1).io.o_irq
+  if (p.nCTimer >= 3) m_clint.io.i_irq(CUSTOMIRQ.CTIMER2) := m_ctimer(2).io.o_irq
+  if (p.nCTimer >= 4) m_clint.io.i_irq(CUSTOMIRQ.CTIMER3) := m_ctimer(3).io.o_irq  
 
   // ******************************
   //            TIMERS

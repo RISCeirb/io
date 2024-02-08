@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 05:57:27 pm                                       *
+ * Last Modified: 2024-02-08 09:35:28 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -126,22 +126,22 @@ class MMap (p: IOCoreParams) extends Module {
     //            32 BITS
     // ''''''''''''''''''''''''''''''
     // Machine Timer
-    when (isReqAddr(PRIV.MTIMER_STATUS.U)) {
+    when (isReqAddr(RISCV.MTIMER_STATUS.U)) {
       w_rdata := io.b_mtimer.status
     }
-    when (isReqAddr(PRIV.MTIMER_CONFIG.U)) {
+    when (isReqAddr(RISCV.MTIMER_CONFIG.U)) {
       w_rdata := io.b_mtimer.config
     }
-    when (isReqAddr(PRIV.MTIMER_CNT.U)) {
+    when (isReqAddr(RISCV.MTIMER_CNT.U)) {
       w_rdata := io.b_mtimer.cnt(31, 0)
     }
-    when (isReqAddr(PRIV.MTIMER_CNTH.U)) {
+    when (isReqAddr(RISCV.MTIMER_CNTH.U)) {
       w_rdata := io.b_mtimer.cnt(63, 32)
     }
-    when (isReqAddr(PRIV.MTIMER_CMP.U)) {
+    when (isReqAddr(RISCV.MTIMER_CMP.U)) {
       w_rdata := io.b_mtimer.cmp(31, 0)
     }
-    when (isReqAddr(PRIV.MTIMER_CMPH.U)) {
+    when (isReqAddr(RISCV.MTIMER_CMPH.U)) {
       w_rdata := io.b_mtimer.cmp(63, 32)
     }     
 
@@ -727,10 +727,10 @@ class MMap (p: IOCoreParams) extends Module {
     if (p.nDataBit == 64) {
       when (w_req.ctrl.get.size === SIZE.B8.U) {
         // Machine Timer
-        when (isReqAddr(PRIV.MTIMER_CNT.U)) {
+        when (isReqAddr(RISCV.MTIMER_CNT.U)) {
           w_rdata := io.b_mtimer.cnt
         }
-        when (isReqAddr(PRIV.MTIMER_CMP.U)) {
+        when (isReqAddr(RISCV.MTIMER_CMP.U)) {
           w_rdata := io.b_mtimer.cmp
         }             
 
@@ -817,11 +817,11 @@ class MMap (p: IOCoreParams) extends Module {
       //            32 BITS
       // ''''''''''''''''''''''''''''''
       // Machine Timer
-      io.b_mtimer.wen(1) := (isAckAddr(PRIV.MTIMER_CONFIG.U))
-      io.b_mtimer.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
-      io.b_mtimer.wen(3) := (isAckAddr(PRIV.MTIMER_CNTH.U))
-      io.b_mtimer.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U))
-      io.b_mtimer.wen(5) := (isAckAddr(PRIV.MTIMER_CMPH.U))       
+      io.b_mtimer.wen(1) := (isAckAddr(RISCV.MTIMER_CONFIG.U))
+      io.b_mtimer.wen(2) := (isAckAddr(RISCV.MTIMER_CNT.U))
+      io.b_mtimer.wen(3) := (isAckAddr(RISCV.MTIMER_CNTH.U))
+      io.b_mtimer.wen(4) := (isAckAddr(RISCV.MTIMER_CMP.U))
+      io.b_mtimer.wen(5) := (isAckAddr(RISCV.MTIMER_CMPH.U))       
 
       // CTimer
       for (ct <- 0 until p.nCTimer) {
@@ -845,8 +845,8 @@ class MMap (p: IOCoreParams) extends Module {
       if (p.nDataBit == 64) {
         when (w_ack.ctrl.get.size === SIZE.B8.U) {
           // Machine Timer
-          io.b_mtimer.wen(2) := (isAckAddr(PRIV.MTIMER_CNT.U))
-          io.b_mtimer.wen(4) := (isAckAddr(PRIV.MTIMER_CMP.U))           
+          io.b_mtimer.wen(2) := (isAckAddr(RISCV.MTIMER_CNT.U))
+          io.b_mtimer.wen(4) := (isAckAddr(RISCV.MTIMER_CMP.U))           
 
           // CTimer
           for (ct <- 0 until p.nCTimer) {
