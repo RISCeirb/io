@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:10:23 pm                                       *
+ * Last Modified: 2024-02-22 05:36:40 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -107,7 +107,7 @@ class Timer(p: TimerParams) extends Module {
   // ******************************
   //            TIMER
   // ******************************
-  when (~(io.b_mmap.wen(4) | io.b_mmap.wen(5))) {
+  when (~(io.b_mmap.wen(2) | io.b_mmap.wen(3))) {
     when (r_config.en) {
       r_cnt := r_cnt + 1.U
     }.otherwise {
