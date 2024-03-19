@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-02-08 09:33:27 am                                       *
+ * Last Modified: 2024-03-07 01:30:47 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,8 +29,9 @@ class Clint (p: ClintParams) extends Module {
     val i_irq = Input(Vec(p.nDataBit , Bool()))
   })
 
-  val r_en = RegInit(0.B)
   val r_ip = RegInit(VecInit(Seq.fill(p.nDataBit)(0.B)))
+
+  val w_en = Wire(Bool())
 
   // ******************************
   //        INTERRUPT PRIORITY
@@ -52,13 +53,12 @@ class Clint (p: ClintParams) extends Module {
   // ******************************
   //        SELECT INTERRUPT
   // ******************************
-  // Enabled interrupts
-  // If interrupt enable in r_ip, set the corresponding bit in the priority vector
-  val w_en = Wire(Vec(p.nClintPrio, Vec(p.nDataBit , Bool())))         
+  // If interrupt set in r_ip, set the corresponding bit in the priority vector
+  val w_ipp = Wire(Vec(p.nClintPrio, Vec(p.nDataBit , Bool())))         
 
   for (pr <- 0 until p.nClintPrio) {
     for (b <- 0 until p.nDataBit) {
-      w_en(pr)(b) := r_ip(b) & (pr.U === w_prio(b))
+      w_ipp(pr)(b) := r_ip(b) & (pr.U === w_prio(b))
     }
   }
 
@@ -67,8 +67,8 @@ class Clint (p: ClintParams) extends Module {
   val w_pcause = Wire(Vec(p.nClintPrio, UInt(log2Ceil(p.nDataBit).W)))
 
   for (pr <- 0 until p.nClintPrio) {
-    w_pen(pr) := w_en(pr).asUInt.orR
-    w_pcause(pr) := PriorityEncoder(w_en(pr).asUInt)
+    w_pen(pr) := w_ipp(pr).asUInt.orR
+    w_pcause(pr) := PriorityEncoder(w_ipp(pr).asUInt)
   }
   w_pen(0) := false.B
 
@@ -80,26 +80,26 @@ class Clint (p: ClintParams) extends Module {
   // ******************************
   //        PENDING INTERRUPTS
   // ******************************
-  r_en := false.B
+  w_en := false.B
   for (b <- 0 until p.nDataBit) {
     r_ip(b) := (r_ip(b) & ~io.b_core.ir(b)) | (io.b_core.ie(b) & io.i_irq(b))
 
     when (~r_ip(b) & (io.b_core.ie(b) & io.i_irq(b))) {
-      r_en := true.B
+      w_en := true.B
     }
   }
 
   // ******************************
   //            OUTPUTS
   // ******************************
-  io.b_core.en := r_en
+  io.b_core.en := w_en
   io.b_core.ecause := w_pcause((p.nClintPrio - 1).U - w_pprio) // Consider previous reverse
   io.b_core.ip := r_ip.asUInt
 
   // ******************************
   //           SIMULATION
   // ******************************
-  dontTouch(w_en)
+  dontTouch(w_ipp)
 }
 
 object Clint extends App {
