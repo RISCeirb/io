@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:10:08 pm                                       *
+ * Last Modified: 2024-03-31 04:07:00 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -84,7 +84,7 @@ class SpiCtrl (p: SpiParams) extends Module {
         r_config := io.i_config
         r_ctrl := io.b_req.ctrl.get
 
-        when (r_ctrl.cmd =/= CMD.NO) {
+        when (io.b_req.ctrl.get.cmd =/= CMD.NO) {
           r_fsm := s1SYNC
           r_csn(io.i_config.slave) := false.B  
         }.otherwise {
