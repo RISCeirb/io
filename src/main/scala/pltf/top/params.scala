@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:51:03 pm                                       *
+ * Last Modified: 2024-04-04 03:32:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
 import herd.io.periph.pwm._
+import herd.io.periph.scan7s._
 import herd.io.periph.d32._
 
 
@@ -78,6 +79,7 @@ trait IOPltfParams extends MilkMemParams
   def nEthMacRxDepth: Int
   def nEthMacTxDepth: Int
   def nPwm: Int
+  def nScan7s: Int
   def nD32: Int
   def nD32Depth: Int
 
@@ -153,6 +155,11 @@ trait IOPltfParams extends MilkMemParams
     isSim = isSim
   )
 
+  def pScan7s: Scan7sParams = new Scan7sConfig (
+    isSim = isSim,
+    useMMap = true
+  )
+
   def pD32: D32Params = new D32Config (
     isSim = isSim,
 
@@ -189,6 +196,7 @@ case class IOPltfConfig (
   nEthMacRxDepth: Int,
   nEthMacTxDepth: Int,
   nPwm: Int,
+  nScan7s: Int,
   nD32: Int,
   nD32Depth: Int
 ) extends IOPltfParams
