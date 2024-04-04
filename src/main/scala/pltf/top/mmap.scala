@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-02 07:28:46 pm                                       *
+ * Last Modified: 2024-04-04 06:24:22 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ import herd.io.periph.ps2._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
 import herd.io.periph.pwm._
+import herd.io.periph.scan7s._
 import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
@@ -61,6 +62,7 @@ class MMap (p: IOPltfParams) extends Module {
     val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p.pI2c, p.nDataByte)))) else None
     val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p.pEthMac, p.nDataByte)))) else None
     val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
+    val b_scan7s = if (p.nScan7s > 0) Some(Vec(p.nScan7s, Flipped(new Scan7sMMapIO()))) else None          
     val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
 
     val o_irq_msi = Output(Vec((p.nHart32b * 32), Bool()))
@@ -228,6 +230,16 @@ class MMap (p: IOPltfParams) extends Module {
         io.b_pwm.get(pwm).wen(w) := false.B
       }
       io.b_pwm.get(pwm).wdata := w_wdata
+    }
+  }
+
+  // Scan7s
+  if (p.nScan7s > 0) {
+    for (s7 <- 0 until p.nScan7s) {
+      for (w <- 0 until 7) {
+        io.b_scan7s.get(s7).wen(w) := false.B
+      }
+      io.b_scan7s.get(s7).wdata := w_wdata
     }
   }
 
@@ -605,6 +617,33 @@ class MMap (p: IOPltfParams) extends Module {
         }
         when (isReqAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)) {
           w_rdata := io.b_pwm.get(pwm).cnt
+        }
+      }
+    }
+
+    // Scan7s
+    if (p.nScan7s > 0) {
+      for (s7 <- 0 until p.nScan7s) {
+        when (isReqAddr(COMMON.SCAN7S_STATUS.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).status
+        }
+        when (isReqAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).config
+        }
+        when (isReqAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).cycle
+        }
+        when (isReqAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).seg7(0)
+        }
+        when (isReqAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).seg7(1)
+        }
+        when (isReqAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).seg7(0)
+        }
+        when (isReqAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
+          w_rdata := io.b_scan7s.get(s7).seg7(1)
         }
       }
     }
@@ -999,6 +1038,16 @@ class MMap (p: IOPltfParams) extends Module {
         io.b_pwm.get(pwm).wen(3) := isAckAddr(COMMON.PWM_INV.U + (pwm * COMMON.PWM_NBYTE).U)
         io.b_pwm.get(pwm).wen(4) := isAckAddr(COMMON.PWM_PERIOD.U + (pwm * COMMON.PWM_NBYTE).U)
         io.b_pwm.get(pwm).wen(5) := isAckAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)
+      }   
+
+      // Scan7s
+      for (s7 <- 0 until p.nScan7s) {
+        io.b_scan7s.get(s7).wen(1) := isAckAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(2) := isAckAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(3) := isAckAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(4) := isAckAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(5) := isAckAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(6) := isAckAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)
       }    
 
       // Data 32

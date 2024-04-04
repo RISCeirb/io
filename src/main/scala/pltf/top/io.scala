@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-01 11:09:34 am                                       *
+ * Last Modified: 2024-04-04 06:24:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,7 @@ import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.eth._
 import herd.io.periph.pwm._
+import herd.io.periph.scan7s._
 import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
@@ -62,6 +63,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_mii = Vec(p.nEthMac, new EthMiiIO())
     
     val o_pwm = Vec(p.nPwm, Output(Bool()))
+    val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
     val b_d32 = Vec(p.nD32, new D32IO())
 
     val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
@@ -86,6 +88,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   val m_i2c = Seq.fill(p.nI2c){Module(new I2c(p.pI2c))}
   val m_eth_mac = Seq.fill(p.nEthMac){Module(new EthMac(p.pEthMac))}
   val m_pwm = Seq.fill(p.nPwm){Module(new Pwm(p.pPwm))}
+  val m_scan7s = Seq.fill(p.nScan7s){Module(new Scan7s(p.pScan7s))}
   val m_d32 = Seq.fill(p.nD32){Module(new D32(p.pD32))}
 
   // ******************************
@@ -192,6 +195,16 @@ class IOPltf (p: IOPltfParams) extends Module {
   }
 
   // ******************************
+  //             SCAN7S             
+  // ******************************
+  for (s7 <- 0 until p.nScan7s) {
+    m_scan7s(s7).io.b_mmap.get <> m_mmap.io.b_scan7s.get(s7)
+    io.o_seg7(s7) := m_scan7s(s7).io.o_seg7
+  }
+
+  dontTouch(io.o_seg7)
+
+  // ******************************
   //            DATA 32
   // ******************************
   for (d32 <- 0 until p.nD32) {
@@ -225,6 +238,8 @@ class IOPltf (p: IOPltfParams) extends Module {
       println("PS/2 keyboard: 1")
     }
     println("Ethernet MAC: " + p.nEthMac)
+    println("PWM: " + p.nPwm)
+    println("7-segment scan: " + p.nScan7s)
     println("------------------------------")
   }
 

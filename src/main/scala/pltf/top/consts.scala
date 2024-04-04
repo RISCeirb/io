@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 06:18:10 pm                                       *
+ * Last Modified: 2024-04-04 06:24:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -132,6 +132,19 @@ object COMMON {
   def PWM_PERIOD            = "h4011c18"
   def PWM_CNT               = "h4011c1c"  
 
+  // Scan7s (First 0)
+  def SCAN7S_MAX            = 4
+  def SCAN7S_NBYTE          = 0x80
+  def SCAN7S_STATUS         = "h4012000"
+  def SCAN7S_CONFIG         = "h4012004"
+  def SCAN7S_CYCLE          = "h4012008"
+  def SCAN7S_SEG7           = "h4012010"
+  def SCAN7S_SEG70          = "h4012010"
+  def SCAN7S_SEG71          = "h4012014"
+  def SCAN7S_CONV           = "h4012018"
+  def SCAN7S_CONV0          = "h4012018"
+  def SCAN7S_CONV1          = "h401201c"
+  
   // Data 32
   def D32_MAX               = 8
   def D32_NBYTE             = 0x10
