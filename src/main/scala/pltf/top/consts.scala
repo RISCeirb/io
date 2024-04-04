@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:47:36 pm                                       *
+ * Last Modified: 2024-04-04 06:18:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -57,10 +57,13 @@ object COMMON {
   // GPIO (First A)   
   def GPIOA_MAX             = 8 
   def GPIOA_NBYTE           = 0x80
-  def GPIOA_ENO             = "h4010400"
-  def GPIOA_REG             = "h4010404"
-  def GPIOA_SET             = "h4010408"
-  def GPIOA_RST             = "h401040c"
+  def GPIOA_MODE            = "h4010400"
+  def GPIOA_MODE0           = "h4010400"
+  def GPIOA_MODE1           = "h4010404"
+  def GPIOA_DIN             = "h4010420"
+  def GPIOA_DOUT            = "h4010424"
+  def GPIOA_DSET            = "h4010428"
+  def GPIOA_DRST            = "h401042c"
 
   // PS/2 Keyboard     
   def PS2_KB_NBYTE          = 0x40

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:48:18 pm                                       *
+ * Last Modified: 2024-04-01 11:09:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.bus._
 import herd.common.mem.milk._
 import herd.io.periph.gpio._
+import herd.io.periph.gpio.{MODE => GPIOMODE}
 import herd.io.periph.timer._
 import herd.io.periph.uart._
 import herd.io.periph.ps2._
@@ -114,7 +115,17 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   if (p.nGpio > 0) {
     m_gpio.get.io.b_mmap <> m_mmap.io.b_gpio.get
-    m_gpio.get.io.b_gpio <> io.b_gpio
+    for (g32 <- 0 until p.nGpio32b) {
+      val w_eno = Wire(Vec(32, Bool()))
+
+      for (g <- 0 until 32) {
+        w_eno(g) := (m_gpio.get.io.b_gpio(g32).mode(g) === GPIOMODE.OUT)
+      }
+
+      io.b_gpio(g32).eno := w_eno.asUInt
+      io.b_gpio(g32).out := m_gpio.get.io.b_gpio(g32).dout
+      m_gpio.get.io.b_gpio(g32).din := io.b_gpio(g32).in
+    }
   }
 
   // ******************************

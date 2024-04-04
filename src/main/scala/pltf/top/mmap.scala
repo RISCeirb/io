@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 05:57:13 pm                                       *
+ * Last Modified: 2024-04-02 07:28:46 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -111,7 +111,7 @@ class MMap (p: IOPltfParams) extends Module {
 
   // GPIO
   if (p.nGpio > 0) {
-    for (g32 <- 0 until (p.nGpio32b * 2)) {
+    for (g32 <- 0 until (p.nGpio32b * 4)) {
       io.b_gpio.get.wen(g32) := false.B
     }
     io.b_gpio.get.wdata := w_wdata
@@ -332,12 +332,18 @@ class MMap (p: IOPltfParams) extends Module {
     // GPIO
     if (p.nGpio > 0) {    
       for (g32 <- 0 until p.nGpio32b) {
-        when (isReqAddr(COMMON.GPIOA_ENO.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.eno(g32)
+        when (isReqAddr(COMMON.GPIOA_MODE0.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+          w_rdata := io.b_gpio.get.mode(g32)(0)
         }   
-        when (isReqAddr(COMMON.GPIOA_REG.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.reg(g32)
-        }    
+        when (isReqAddr(COMMON.GPIOA_MODE1.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+          w_rdata := io.b_gpio.get.mode(g32)(1)
+        }   
+        when (isReqAddr(COMMON.GPIOA_DIN.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+          w_rdata := io.b_gpio.get.din(g32)
+        }     
+        when (isReqAddr(COMMON.GPIOA_DOUT.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+          w_rdata := io.b_gpio.get.dout(g32)
+        } 
       }
     }
 
@@ -827,17 +833,18 @@ class MMap (p: IOPltfParams) extends Module {
       // GPIO
       if (p.nGpio > 0) {
         for (g32 <- 0 until p.nGpio32b) {
-          io.b_gpio.get.wen(g32 * 2) := isAckAddr(COMMON.GPIOA_ENO.U + (g32 * COMMON.GPIOA_NBYTE).U)
-          io.b_gpio.get.wen(g32 * 2 + 1) := isAckAddr(COMMON.GPIOA_REG.U + (g32 * COMMON.GPIOA_NBYTE).U)
+          io.b_gpio.get.wen(g32 * 4 + 0) := isAckAddr(COMMON.GPIOA_MODE0.U + (g32 * COMMON.GPIOA_NBYTE).U)
+          io.b_gpio.get.wen(g32 * 4 + 1) := isAckAddr(COMMON.GPIOA_MODE1.U + (g32 * COMMON.GPIOA_NBYTE).U)
+          io.b_gpio.get.wen(g32 * 4 + 3) := isAckAddr(COMMON.GPIOA_DOUT.U + (g32 * COMMON.GPIOA_NBYTE).U)
 
-          when (isAckAddr(COMMON.GPIOA_SET.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-            io.b_gpio.get.wen(g32 * 2 + 1) := true.B
-            io.b_gpio.get.wdata := io.b_gpio.get.reg(g32) | w_wdata
+          when (isAckAddr(COMMON.GPIOA_DSET.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+            io.b_gpio.get.wen(g32 * 4 + 3) := true.B
+            io.b_gpio.get.wdata := io.b_gpio.get.dout(g32) | w_wdata
           }
 
-          when (isAckAddr(COMMON.GPIOA_RST.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-            io.b_gpio.get.wen(g32 * 2 + 1) := true.B
-            io.b_gpio.get.wdata := io.b_gpio.get.reg(g32) & ~w_wdata
+          when (isAckAddr(COMMON.GPIOA_DRST.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
+            io.b_gpio.get.wen(g32 * 4 + 3) := true.B
+            io.b_gpio.get.wdata := io.b_gpio.get.dout(g32) & ~w_wdata
           }
         }
       }
