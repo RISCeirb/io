@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 03:44:56 pm                                       *
+ * Last Modified: 2024-04-05 10:33:20 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,7 +42,7 @@ class Scan7s (p: Scan7sParams) extends Module {
   // ******************************
   //            CONVERT
   // ******************************
-  val w_convert = Wire(Vec(128, UInt(8.W)))
+  val w_convert = Wire(Vec(256, UInt(8.W)))
 
   w_convert := 0.U.asTypeOf(w_convert)
 
@@ -59,7 +59,7 @@ class Scan7s (p: Scan7sParams) extends Module {
   w_convert(9)    := "b01101111".U // 9
   w_convert(10)   := "b01110111".U // A
   w_convert(11)   := "b01111111".U // B
-  w_convert(12)   := "b00111100".U // C
+  w_convert(12)   := "b00111001".U // C
   w_convert(13)   := "b00011111".U // D
   w_convert(14)   := "b01111001".U // E
   w_convert(15)   := "b01110001".U // F
@@ -83,45 +83,49 @@ class Scan7s (p: Scan7sParams) extends Module {
   w_convert(33)   := "b01001001".U // X
   w_convert(34)   := "b01101010".U // Y
   w_convert(35)   := "b01011011".U // Z
-  w_convert(62)   := "b01100011".U // °
+  w_convert(62)   := "b00000000".U //
+  w_convert(63)   := "b01100011".U // °
+  w_convert(64)   := "b01000000".U // -
 
-  w_convert(64)   := "b10111111".U // 0. 
-  w_convert(65)   := "b10000110".U // 1.
-  w_convert(66)   := "b11011011".U // 2.
-  w_convert(67)   := "b11001111".U // 3.
-  w_convert(68)   := "b11100110".U // 4.
-  w_convert(69)   := "b11101101".U // 5.
-  w_convert(70)   := "b11111101".U // 6.
-  w_convert(71)   := "b10000111".U // 7.
-  w_convert(72)   := "b11111111".U // 8.
-  w_convert(73)   := "b11101111".U // 9.
-  w_convert(74)   := "b11110111".U // A.
-  w_convert(75)   := "b11111111".U // B.
-  w_convert(76)   := "b10111100".U // C.
-  w_convert(77)   := "b10011111".U // D.
-  w_convert(78)   := "b11111001".U // E.
-  w_convert(79)   := "b11110001".U // F.
-  w_convert(80)   := "b10111101".U // G.
-  w_convert(81)   := "b11110110".U // H.
-  w_convert(82)   := "b10110000".U // I.
-  w_convert(83)   := "b10001110".U // J.
-  w_convert(84)   := "b11110101".U // K.
-  w_convert(85)   := "b10111000".U // L.
-  w_convert(86)   := "b10101011".U // M.
-  w_convert(87)   := "b10110111".U // N.
-  w_convert(88)   := "b10111111".U // O.
-  w_convert(89)   := "b11110011".U // P.
-  w_convert(90)   := "b11101011".U // Q.
-  w_convert(91)   := "b11111011".U // R.
-  w_convert(92)   := "b11101101".U // S.
-  w_convert(93)   := "b10110001".U // T.
-  w_convert(94)   := "b10111110".U // U.
-  w_convert(95)   := "b10101110".U // V.
-  w_convert(96)   := "b10011101".U // W.
-  w_convert(97)   := "b11001001".U // X.
-  w_convert(98)   := "b11101010".U // Y.
-  w_convert(99)   := "b11011011".U // Z.
-  w_convert(126)  := "b11100011".U // °.
+  w_convert(128)  := "b10111111".U // 0. 
+  w_convert(129)  := "b10000110".U // 1.
+  w_convert(130)  := "b11011011".U // 2.
+  w_convert(131)  := "b11001111".U // 3.
+  w_convert(132)  := "b11100110".U // 4.
+  w_convert(133)  := "b11101101".U // 5.
+  w_convert(134)  := "b11111101".U // 6.
+  w_convert(135)  := "b10000111".U // 7.
+  w_convert(136)  := "b11111111".U // 8.
+  w_convert(137)  := "b11101111".U // 9.
+  w_convert(138)  := "b11110111".U // A.
+  w_convert(139)  := "b11111111".U // B.
+  w_convert(140)  := "b10111100".U // C.
+  w_convert(141)  := "b10011111".U // D.
+  w_convert(142)  := "b11111001".U // E.
+  w_convert(143)  := "b11110001".U // F.
+  w_convert(144)  := "b10111101".U // G.
+  w_convert(145)  := "b11110110".U // H.
+  w_convert(146)  := "b10110000".U // I.
+  w_convert(147)  := "b10001110".U // J.
+  w_convert(148)  := "b11110101".U // K.
+  w_convert(149)  := "b10111000".U // L.
+  w_convert(150)  := "b10101011".U // M.
+  w_convert(151)  := "b10110111".U // N.
+  w_convert(152)  := "b10111111".U // O.
+  w_convert(153)  := "b11110011".U // P.
+  w_convert(154)  := "b11101011".U // Q.
+  w_convert(155)  := "b11111011".U // R.
+  w_convert(156)  := "b11101101".U // S.
+  w_convert(157)  := "b10110001".U // T.
+  w_convert(158)  := "b10111110".U // U.
+  w_convert(159)  := "b10101110".U // V.
+  w_convert(160)  := "b10011101".U // W.
+  w_convert(161)  := "b11001001".U // X.
+  w_convert(162)  := "b11101010".U // Y.
+  w_convert(163)  := "b11011011".U // Z.
+  w_convert(190)  := "b10000000".U //  .
+  w_convert(191)  := "b11100011".U // °.
+  w_convert(192)  := "b11000000".U // -.
 
   // ******************************
   //            COUNTERS
