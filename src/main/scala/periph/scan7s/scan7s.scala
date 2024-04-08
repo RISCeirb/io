@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-05 10:33:20 am                                       *
+ * Last Modified: 2024-04-05 11:33:35 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -208,16 +208,16 @@ class Scan7s (p: Scan7sParams) extends Module {
       r_seg7(7) := io.b_mmap.get.wdata(31,  24)
     }
     when (io.b_mmap.get.wen(WEN.CONV0)) {
-      r_seg7(0) := w_convert(io.b_mmap.get.wdata(6,   0))
-      r_seg7(1) := w_convert(io.b_mmap.get.wdata(14,  8))
-      r_seg7(2) := w_convert(io.b_mmap.get.wdata(22,  16))
-      r_seg7(3) := w_convert(io.b_mmap.get.wdata(30,  24))
+      r_seg7(0) := w_convert(io.b_mmap.get.wdata(7,   0))
+      r_seg7(1) := w_convert(io.b_mmap.get.wdata(15,  8))
+      r_seg7(2) := w_convert(io.b_mmap.get.wdata(23,  16))
+      r_seg7(3) := w_convert(io.b_mmap.get.wdata(31,  24))
     }
     when (io.b_mmap.get.wen(WEN.CONV1)) {
-      r_seg7(4) := w_convert(io.b_mmap.get.wdata(6,   0))
-      r_seg7(5) := w_convert(io.b_mmap.get.wdata(14,  8))
-      r_seg7(6) := w_convert(io.b_mmap.get.wdata(22,  16))
-      r_seg7(7) := w_convert(io.b_mmap.get.wdata(30,  24))
+      r_seg7(4) := w_convert(io.b_mmap.get.wdata(7,   0))
+      r_seg7(5) := w_convert(io.b_mmap.get.wdata(15,  8))
+      r_seg7(6) := w_convert(io.b_mmap.get.wdata(23,  16))
+      r_seg7(7) := w_convert(io.b_mmap.get.wdata(31,  24))
     }
   }
 
