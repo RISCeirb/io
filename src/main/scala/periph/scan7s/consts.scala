@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 08:18:39 am                                       *
+ * Last Modified: 2024-04-12 09:13:59 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,8 @@ import scala.math._
 
 
 object WEN {
+  def N       = 7
+
   def STATUS  = 0
   def CONFIG  = 1
   def CYCLE   = 2

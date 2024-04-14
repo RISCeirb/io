@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 06:24:22 pm                                       *
+ * Last Modified: 2024-04-12 09:18:21 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,7 @@ import herd.io.periph.i2c._
 import herd.io.periph.eth._
 import herd.io.periph.pwm._
 import herd.io.periph.scan7s._
+import herd.io.periph.scan7s.{WEN => SCAN7SWEN}
 import herd.io.periph.d32._
 import herd.io.pltf.plic._
 
@@ -236,7 +237,7 @@ class MMap (p: IOPltfParams) extends Module {
   // Scan7s
   if (p.nScan7s > 0) {
     for (s7 <- 0 until p.nScan7s) {
-      for (w <- 0 until 7) {
+      for (w <- 0 until SCAN7SWEN.N) {
         io.b_scan7s.get(s7).wen(w) := false.B
       }
       io.b_scan7s.get(s7).wdata := w_wdata
@@ -1042,12 +1043,12 @@ class MMap (p: IOPltfParams) extends Module {
 
       // Scan7s
       for (s7 <- 0 until p.nScan7s) {
-        io.b_scan7s.get(s7).wen(1) := isAckAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(2) := isAckAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(3) := isAckAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(4) := isAckAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(5) := isAckAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(6) := isAckAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONFIG) := isAckAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.CYCLE) := isAckAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.SEG70) := isAckAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.SEG71) := isAckAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONV0) := isAckAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)
+        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONV1) := isAckAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)
       }    
 
       // Data 32

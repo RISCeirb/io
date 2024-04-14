@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 08:18:15 am                                       *
+ * Last Modified: 2024-04-12 04:42:48 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -33,7 +33,7 @@ class Scan7sConfigBus extends Bundle {
 //      MEMORY REGISTER BUS      
 // ******************************
 class Scan7sMMapIO extends Bundle {
-  val wen = Input(Vec(7, Bool()))  
+  val wen = Input(Vec(WEN.N, Bool()))  
   val wdata = Input(UInt(32.W))    
 
   val status = Output(UInt(32.W)) 
