@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 03:32:58 pm                                       *
+ * Last Modified: 2024-04-17 11:13:28 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,7 +49,7 @@ trait IOPltfParams extends MilkMemParams
     }    
   }
   def nHart64b: Int = (nHart + 64 - 1) / 64
-  def nByte: String = "04020010"
+  def nByte: String = "04800010"
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte
@@ -75,11 +75,14 @@ trait IOPltfParams extends MilkMemParams
   def nSpiFifoDepth: Int
   def nI2c: Int 
   def nI2cFifoDepth: Int
-  def nEthMac: Int
-  def nEthMacRxDepth: Int
-  def nEthMacTxDepth: Int
   def nPwm: Int
   def nScan7s: Int
+  def nEthMac: Int
+  def hasEthMacFormat: Array[String]
+  def nEthMacRxDepth: Int
+  def nEthMacTxFlowDepth: Int
+  def nEthMacTxBuffer : Int
+  def nEthMacTxBufferDepth: Int
   def nD32: Int
   def nD32Depth: Int
 
@@ -142,15 +145,6 @@ trait IOPltfParams extends MilkMemParams
     nBufferDepth = nI2cFifoDepth
   )
 
-  def pEthMac: EthMacParams = new EthMacConfig (
-    isSim = isSim,
-
-    nDataByte = nDataByte,
-    useMMap = true,
-    nRxBufferDepth = nEthMacRxDepth,
-    nTxBufferDepth = nEthMacTxDepth
-  )
-
   def pPwm: PwmParams = new PwmConfig (
     isSim = isSim
   )
@@ -158,6 +152,18 @@ trait IOPltfParams extends MilkMemParams
   def pScan7s: Scan7sParams = new Scan7sConfig (
     isSim = isSim,
     useMMap = true
+  )
+
+  def pEthMac: EthMacParams = new EthMacConfig (
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+    useMMap = true,
+    hasFormat = hasEthMacFormat,
+    nRxBufferDepth = nEthMacRxDepth,
+    nTxFlowDepth = nEthMacTxFlowDepth,
+    nTxBuffer = nEthMacTxBuffer,
+    nTxBufferDepth = nEthMacTxBufferDepth
   )
 
   def pD32: D32Params = new D32Config (
@@ -192,11 +198,14 @@ case class IOPltfConfig (
   nSpiFifoDepth: Int,
   nI2c: Int,
   nI2cFifoDepth: Int,
-  nEthMac: Int,
-  nEthMacRxDepth: Int,
-  nEthMacTxDepth: Int,
   nPwm: Int,
   nScan7s: Int,
+  nEthMac: Int,
+  hasEthMacFormat: Array[String],
+  nEthMacRxDepth: Int,
+  nEthMacTxFlowDepth: Int,
+  nEthMacTxBuffer : Int,
+  nEthMacTxBufferDepth: Int,
   nD32: Int,
   nD32Depth: Int
 ) extends IOPltfParams

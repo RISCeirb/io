@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 03:33:14 pm                                       *
+ * Last Modified: 2024-04-17 11:13:37 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,11 +53,14 @@ object IOPltfConfigBase extends IOPltfConfig (
   nSpiFifoDepth = 8,
   nI2c = 1,
   nI2cFifoDepth = 8,
-  nEthMac = 1,
-  nEthMacRxDepth = 32,
-  nEthMacTxDepth = 32,
   nPwm = 6,
   nScan7s = 1,
+  nEthMac = 1,
+  hasEthMacFormat = Array("MII"),
+  nEthMacRxDepth = 32,
+  nEthMacTxFlowDepth = 32,
+  nEthMacTxBuffer = 2,
+  nEthMacTxBufferDepth = 256,
   nD32 = 0,
   nD32Depth = 4
 )

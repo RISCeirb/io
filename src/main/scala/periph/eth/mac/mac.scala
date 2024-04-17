@@ -1,13 +1,13 @@
 /*
- * File: mac.scala
+ * File: mac.scala                                                             *
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2023-10-20 02:03:10 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-04-17 11:23:57 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2023 HerdWare
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -17,17 +17,14 @@ package herd.io.periph.eth
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 import herd.common.gen._ 
 
 
 class EthMac (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
-    val b_mmap = if (p.useMMap) Some(new EthMacMMapIO(p, p.nDataByte)) else None    
-
-    val o_status = if (!p.useMMap) Some(Output(new EthMacStatusBus())) else None
-    val i_config = if (!p.useMMap) Some(Input(new EthMacConfigBus())) else None
-    val b_port = if (!p.useMMap) Some(new EthMacPortIO(p, p.nDataByte)) else None
+    val b_mmap = new EthMacMMapIO(p, p.nDataByte, p.nTxBuffer)
 
     val clk_mdio = Input(Clock())
     val rst_mdio = Input(Bool())
@@ -42,61 +39,17 @@ class EthMac (p: EthMacParams) extends Module {
   })  
 
   val m_mdio = Module(new EthMacMdio(p))
-  val m_rx = Module(new EthMacRx(p))
+//  val m_rx = Module(new EthMacRx(p))
   val m_tx = Module(new EthMacTx(p))
 
-//  val r_status = Reg(new EthMacStatusBus())
-  val r_config = Reg(new EthMacConfigBus())
-//
-//  val w_status = Wire(new EthMacStatusBus())
-  val w_config = Wire(new EthMacConfigBus())
+  val r_status = Reg(new EthMacStatusBus(p))
+  val r_config = Reg(new EthMacConfigBus(p))
 
-  // ******************************
-  //             MDIO
-  // ******************************
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.mdio_status := Cat( 0.U(8.W),
-                                        0.U(7.W), m_mdio.io.o_status.av,
-                                        0.U(7.W), m_mdio.io.o_status.full,
-                                        0.U(7.W), m_mdio.io.o_status.idle)
-    io.b_mmap.get.mdio_config := Cat( 0.U(8.W),
-                                        0.U(8.W),
-                                        0.U(8.W), 
-                                        0.U(7.W), r_config.mdio.en)
-  } else {
-    io.o_status.get.mdio := m_mdio.io.o_status
-  }
+  val w_status = Wire(new EthMacStatusBus(p))
+  val w_config = Wire(new EthMacConfigBus(p))
 
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(1)) {
-      r_config.mdio.en := io.b_mmap.get.wdata(0)
-    }    
-
-    w_config.mdio := r_config.mdio
-  } else {
-    w_config.mdio := io.i_config.get.mdio
-  }
-
-  // ------------------------------
-  //             PORT
-  // ------------------------------ 
-  if (p.useMMap) {
-    m_mdio.io.b_port.creq <> io.b_mmap.get.mdio_creq
-    m_mdio.io.b_port.dreq <> io.b_mmap.get.mdio_dreq
-    m_mdio.io.b_port.read <> io.b_mmap.get.mdio_read
-  } else {
-    m_mdio.io.b_port <> io.b_port.get.mdio
-  }
-
-  m_mdio.io.clk_mdio := io.clk_mdio
-  m_mdio.io.rst_mdio := io.rst_mdio  
-  io.b_mii.mdio <> m_mdio.io.b_mdio
+  w_status := r_status
+  w_config := r_config
 
   // ******************************
   //              MAC
@@ -104,218 +57,277 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  if (p.useMMap) {
-    io.b_mmap.get.mac := r_config.mac
-  }
+  io.b_mmap.status := 0.U
+  io.b_mmap.config := Cat(  0.U(8.W),
+                            0.U(8.W),
+                            0.U(8.W),
+                            0.U((7 - FORMAT.NBIT).W), r_config.format, r_config.en)
+  io.b_mmap.mac := r_config.mac.asUInt
+  io.b_mmap.fcs_init := r_config.fcs_init
+  io.b_mmap.fcs_poly := r_config.fcs_poly
+  io.b_mmap.fcs_cmp := r_config.fcs_cmp
+  io.b_mmap.ipg := r_config.ipg
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(2)) {
-      r_config.mac := Cat(0.U(16.W), r_config.mac(47, 32), io.b_mmap.get.wdata(31, 0))
-    }   
-    when (io.b_mmap.get.wen(3)) {
-      r_config.mac := Cat(0.U(16.W), io.b_mmap.get.wdata(15, 0), r_config.mac(31, 0))
-    } 
-    if (p.nDataByte >= 8) {
-      when (io.b_mmap.get.wen(2) & io.b_mmap.get.wen(3)) {
-        r_config.mac := Cat(0.U(16.W), io.b_mmap.get.wdata(47, 0))
-      }
-    }    
-
-    w_config.mac := r_config.mac
-  } else {
-    w_config.mac := Cat(0.U(16.W), io.i_config.get.mac(47, 0))
-  }
-
-  // ******************************
-  //              FCS
-  // ******************************
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.fcs_init := r_config.fcs_init
-    io.b_mmap.get.fcs_poly := r_config.fcs_poly
-    io.b_mmap.get.fcs_cmp := r_config.fcs_cmp
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(4)) {
-      r_config.fcs_init := io.b_mmap.get.wdata(31, 0)
-    }  
-    when (io.b_mmap.get.wen(5)) {
-      r_config.fcs_poly := io.b_mmap.get.wdata(31, 0)
-    }  
-    when (io.b_mmap.get.wen(6)) {
-      r_config.fcs_cmp := io.b_mmap.get.wdata(31, 0)
-    }  
-
-    w_config.fcs_init := r_config.fcs_init
-    w_config.fcs_poly := r_config.fcs_poly
-    w_config.fcs_cmp := r_config.fcs_cmp
-  } else {
-    w_config.fcs_init := io.i_config.get.fcs_init
-    w_config.fcs_poly := io.i_config.get.fcs_poly
-    w_config.fcs_cmp := io.i_config.get.fcs_cmp
-  }
-
-  // ******************************
-  //            FORMAT
-  // ******************************
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.format := r_config.format
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(7)) {
-      r_config.format := io.b_mmap.get.wdata
+  when (io.b_mmap.wen(WEN.CONFIG)) {
+    r_config.en := io.b_mmap.wdata(0)
+    r_config.format := io.b_mmap.wdata(FORMAT.NBIT, 1)
+    r_config.ipg := io.b_mmap.wdata(15, 8)
+  }   
+  when (io.b_mmap.wen(WEN.MAC0)) {
+    for (m <- 0 until 4) {
+      r_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
     }
+  }   
+  when (io.b_mmap.wen(WEN.MAC1)) {
+    for (m <- 0 until 2) {
+      r_config.mac(m + 4) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
+    }
+  } 
+  if (p.nDataByte >= 8) {
+    when (io.b_mmap.wen(WEN.MAC0) & io.b_mmap.wen(WEN.MAC1)) {
+      for (m <- 0 until 6) {
+        r_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
+      }
+    }
+  }    
+  when (io.b_mmap.wen(WEN.FCS_INIT)) {
+    r_config.fcs_init := io.b_mmap.wdata(31, 0)
+  }  
+  when (io.b_mmap.wen(WEN.FCS_POLY)) {
+    r_config.fcs_poly := io.b_mmap.wdata(31, 0)
+  }  
+  when (io.b_mmap.wen(WEN.FCS_CMP)) {
+    r_config.fcs_cmp := io.b_mmap.wdata(31, 0)
+  }    
+  when (io.b_mmap.wen(WEN.IPG)) {
+    r_config.ipg := io.b_mmap.wdata(31, 0)
+  }  
 
-    w_config.format := r_config.format
-  } else {
-    w_config.format := io.i_config.get.format
-  }
-
-  io.b_mii.format := w_config.format
+  // ------------------------------
+  //              I/Os
+  // ------------------------------ 
+  io.b_mii.format := r_config.format
 
   // ******************************
-  //              RX
+  //             MDIO
   // ******************************
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.rx_status := Cat( 0.U(8.W),
-                                    0.U(8.W),
-                                    0.U(4.W), m_rx.io.o_status.av.asUInt,
-                                    0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
-    io.b_mmap.get.rx_config := Cat( 0.U(8.W),
-                                    0.U(8.W),
-                                    r_config.rx.intf.ipg, 
-                                    0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
-    io.b_mmap.get.rx_depth := p.nRxBufferDepth.U
-  } else {
-    io.o_status.get.rx := m_rx.io.o_status
-  }
+  io.b_mmap.mdio_status := Cat( 0.U(8.W),
+                                0.U(7.W), m_mdio.io.o_status.av,
+                                0.U(7.W), m_mdio.io.o_status.full,
+                                0.U(7.W), m_mdio.io.o_status.idle)
+  io.b_mmap.mdio_config := Cat( 0.U(8.W),
+                                0.U(8.W),
+                                0.U(8.W), 
+                                0.U(7.W), r_config.mdio_en)
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(9)) {
-      r_config.rx.ctrl.en := io.b_mmap.get.wdata(0)
-      r_config.rx.ctrl.raw := io.b_mmap.get.wdata(1)
-      r_config.rx.intf.ipg := io.b_mmap.get.wdata(15, 8)
-    }    
-
-    w_config.rx := r_config.rx
-    for (b <- 0 until 6) {
-      w_config.rx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
-    }    
-    w_config.rx.ctrl.fcs_init := r_config.fcs_init
-    w_config.rx.ctrl.fcs_poly := r_config.fcs_poly
-    w_config.rx.ctrl.fcs_cmp := r_config.fcs_cmp
-    w_config.rx.intf.format := r_config.format
-  } else {
-    w_config.rx := io.i_config.get.rx
-  }
+  when (io.b_mmap.wen(WEN.MDIO_CONFIG)) {
+    r_config.mdio_en := io.b_mmap.wdata(0)
+  }    
 
   // ------------------------------
-  //             PORT
+  //             MODULE
   // ------------------------------ 
-  if (p.useMMap) {
-    m_rx.io.b_port <> io.b_mmap.get.rx_frame
-  } else {
-    m_rx.io.b_port <> io.b_port.get.rx
-  }
+  m_mdio.io.b_port.creq <> io.b_mmap.mdio_creq
+  m_mdio.io.b_port.dreq <> io.b_mmap.mdio_dreq
+  m_mdio.io.b_port.read <> io.b_mmap.mdio_read
 
-  m_rx.io.i_config := w_config.rx
-
-  m_rx.io.clk_rx := io.clk_rx
-  m_rx.io.rst_rx := io.rst_rx
-  m_rx.io.b_rx <> io.b_mii.rx
-  m_rx.io.i_crs := io.b_mii.crs
-  m_rx.io.i_col := io.b_mii.col
+  m_mdio.io.clk_mdio := io.clk_mdio
+  m_mdio.io.rst_mdio := io.rst_mdio  
+  io.b_mii.mdio <> m_mdio.io.b_mdio
 
   // ******************************
   //              TX
   // ******************************
+  val w_tx_buf_state = Wire(UInt(64.W))
+
+  w_tx_buf_state := r_config.tx_buf_state.asUInt
+
   // ------------------------------
   //             READ
   // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.tx_status := Cat( 0.U(8.W),
-                                    0.U(8.W),
-                                    0.U(4.W), m_tx.io.o_status.full.asUInt,
-                                    0.U(6.W), m_tx.io.o_status.deep, m_tx.io.o_status.idle)
-    io.b_mmap.get.tx_config := Cat( 0.U(8.W),
-                                    r_config.tx.ctrl.dpad,
-                                    r_config.tx.ctrl.ipg, 
-                                    0.U(6.W), r_config.tx.ctrl.raw, r_config.tx.ctrl.en)
-    io.b_mmap.get.tx_depth := p.nTxBufferDepth.U
-    io.b_mmap.get.tx_dlen := r_config.tx.ctrl.dlen
+  io.b_mmap.tx_status := Cat( 0.U(8.W),
+                              0.U(8.W),
+                              0.U(4.W), m_tx.io.o_status.flow_full.asUInt,
+                              0.U(5.W), m_tx.io.o_status.cut, m_tx.io.o_status.end, m_tx.io.o_status.idle)
+  io.b_mmap.tx_config := Cat( 0.U(8.W),
+                              0.U(8.W),
+                              0.U(8.W),
+                              0.U(5.W), r_config.tx_raw, r_config.tx_buf, r_config.tx_en)
+  io.b_mmap.tx_dpad := r_config.tx_dpad                           
+  io.b_mmap.tx_flow_depth := p.nTxFlowDepth.U
+  io.b_mmap.tx_flow_size := r_config.tx_flow_size
+                  
+  if (p.nTxBuffer > 0) {
+    io.b_mmap.tx_buf_depth := p.nTxBufferDepth.U
+    io.b_mmap.tx_buf_rslct := m_tx.io.o_status.buf_rslct
+    io.b_mmap.tx_buf_rcnt := m_tx.io.o_status.buf_rcnt
+    io.b_mmap.tx_buf_state(0) := w_tx_buf_state(31, 0)
+    io.b_mmap.tx_buf_state(1) := w_tx_buf_state(63, 31)  
+    io.b_mmap.tx_buf_start := 0.U.asTypeOf(io.b_mmap.tx_buf_start)
+    io.b_mmap.tx_buf_size := 0.U.asTypeOf(io.b_mmap.tx_buf_size)
+    for (tb <- 0 until p.nTxBuffer) {
+      io.b_mmap.tx_buf_start(tb) := r_config.tx_buf_start(tb)
+      io.b_mmap.tx_buf_size(tb) := r_config.tx_buf_size(tb)
+    }
   } else {
-    io.o_status.get.tx := m_tx.io.o_status
+    io.b_mmap.tx_buf_depth := 0.U
+    io.b_mmap.tx_buf_rslct := 0.U
+    io.b_mmap.tx_buf_rcnt := 0.U
+    io.b_mmap.tx_buf_state(0) := 0.U
+    io.b_mmap.tx_buf_state(1) := 0.U
+    io.b_mmap.tx_buf_start := 0.U.asTypeOf(io.b_mmap.tx_buf_start)
+    io.b_mmap.tx_buf_size := 0.U.asTypeOf(io.b_mmap.tx_buf_size)
   }
 
   // ------------------------------
   //             WRITE
   // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(11)) {
-      r_config.tx.ctrl.en := io.b_mmap.get.wdata(0)
-      r_config.tx.ctrl.raw := io.b_mmap.get.wdata(1)
-      r_config.tx.ctrl.ipg := io.b_mmap.get.wdata(15, 8)
-      r_config.tx.ctrl.dpad := io.b_mmap.get.wdata(24, 16)
-    }    
-    when (io.b_mmap.get.wen(12)) {
-      r_config.tx.ctrl.dlen := io.b_mmap.get.wdata
+  when (io.b_mmap.wen(WEN.TX_CONFIG)) {
+    r_config.tx_en := io.b_mmap.wdata(0)
+    r_config.tx_buf := io.b_mmap.wdata(1)
+    r_config.tx_raw := io.b_mmap.wdata(2)
+    r_config.tx_dpad := io.b_mmap.wdata(23, 16)
+  }    
+  when (io.b_mmap.wen(WEN.TX_DPAD)) {
+    r_config.tx_dpad := io.b_mmap.wdata
+  }    
+  when (io.b_mmap.wen(WEN.TX_FLOW_SIZE)) {
+    r_config.tx_flow_size := io.b_mmap.wdata
+  }  
+  when (io.b_mmap.wen(WEN.TX_BUF_STATE0)) {
+    for (tb <- 0 until min(32, p.nTxBuffer)) {
+      r_config.tx_buf_state(tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    }      
+  }
+  when (io.b_mmap.wen(WEN.TX_BUF_STATE1)) {
+    for (tb <- 0 until (p.nTxBuffer - 32)) {
+      r_config.tx_buf_state(32 + tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    }      
+  }
+
+  for (tb <- 0 until p.nTxBuffer) {
+    when (r_config.en & r_config.tx_en & r_config.tx_buf & (r_config.tx_buf_state(tb) === TXSTATE.WAIT) & (m_tx.io.o_status.buf_rslct === tb.U)) {
+      r_config.tx_buf_state(tb) := TXSTATE.FIRE
     }
 
-    w_config.tx := r_config.tx
-    for (b <- 0 until 6) {
-      w_config.tx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
+    when (r_config.en & r_config.tx_en & r_config.tx_buf & (r_config.tx_buf_state(tb) === TXSTATE.FIRE) & (m_tx.io.o_status.buf_rslct === tb.U) & m_tx.io.o_status.end) {
+      r_config.tx_buf_state(tb) := TXSTATE.FREE
     }
-    w_config.tx.ctrl.ipg := r_config.tx.ctrl.ipg
-    w_config.tx.ctrl.dpad := r_config.tx.ctrl.dpad
-    w_config.tx.ctrl.dlen := r_config.tx.ctrl.dlen
-    w_config.tx.ctrl.fcs_init := r_config.fcs_init
-    w_config.tx.ctrl.fcs_poly := r_config.fcs_poly
-    w_config.tx.intf.format := r_config.format
-  } else {
-    w_config.tx := io.i_config.get.tx
+  }
+
+  for (tb <- 0 until p.nTxBuffer) {
+    when (io.b_mmap.wen(WEN.TX_BUF_START + tb)) {
+      r_config.tx_buf_start(tb) := io.b_mmap.wdata
+    }
+  }
+
+  for (tb <- 0 until p.nTxBuffer) {
+    when (io.b_mmap.wen(WEN.TX_BUF_SIZE + tb)) {
+      r_config.tx_buf_size(tb) := io.b_mmap.wdata
+    }
   }
 
   // ------------------------------
-  //             PORT
+  //             MODULE
   // ------------------------------ 
-  if (p.useMMap) {
-    m_tx.io.b_port <> io.b_mmap.get.tx_frame
-  } else {
-    m_tx.io.b_port <> io.b_port.get.tx
-  }
+  m_tx.io.b_flow <> io.b_mmap.tx_flow_data
+  if (p.nTxBuffer > 0) m_tx.io.b_buf.get <> io.b_mmap.tx_buf_data.get
 
-  m_tx.io.i_config := w_config.tx
+  m_tx.io.i_config.en := r_config.en & r_config.tx_en
+  m_tx.io.i_config.format := r_config.format
+  m_tx.io.i_config.buf := r_config.tx_buf
+  m_tx.io.i_config.raw := r_config.tx_raw
+  m_tx.io.i_config.ipg := r_config.ipg
+  m_tx.io.i_config.mac := r_config.mac  
+  m_tx.io.i_config.dpad := r_config.tx_dpad
+  m_tx.io.i_config.fcs_init := r_config.fcs_init
+  m_tx.io.i_config.fcs_poly := r_config.fcs_poly
+  m_tx.io.i_config.fcs_init := r_config.fcs_init
+  m_tx.io.i_config.flow_size := r_config.tx_flow_size
+  m_tx.io.i_config.buf_state := r_config.tx_buf_state
+  m_tx.io.i_config.buf_start := r_config.tx_buf_start
+  m_tx.io.i_config.buf_size := r_config.tx_buf_size  
 
   m_tx.io.clk_tx := io.clk_tx
   m_tx.io.rst_tx := io.rst_tx
   m_tx.io.b_tx <> io.b_mii.tx  
 
+//  // ******************************
+//  //              RX
+//  // ******************************
+//  // ------------------------------
+//  //             READ
+//  // ------------------------------ 
+//  if (p.useMMap) {
+//    io.b_mmap.rx_status := Cat( 0.U(8.W),
+//                                    0.U(8.W),
+//                                    0.U(4.W), m_rx.io.o_status.av.asUInt,
+//                                    0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
+//    io.b_mmap.rx_config := Cat( 0.U(8.W),
+//                                    0.U(8.W),
+//                                    r_config.rx.intf.ipg, 
+//                                    0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
+//    io.b_mmap.rx_depth := p.nRxBufferDepth.U
+//  } else {
+//    io.o_status.get.rx := m_rx.io.o_status
+//  }
+//
+//  // ------------------------------
+//  //             WRITE
+//  // ------------------------------ 
+//  if (p.useMMap) {
+//    when (io.b_mmap.wen(9)) {
+//      r_config.rx.ctrl.en := io.b_mmap.wdata(0)
+//      r_config.rx.ctrl.raw := io.b_mmap.wdata(1)
+//      r_config.rx.intf.ipg := io.b_mmap.wdata(15, 8)
+//    }    
+//
+//    w_config.rx := r_config.rx
+//    for (b <- 0 until 6) {
+//      w_config.rx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
+//    }    
+//    w_config.rx.ctrl.fcs_init := r_config.fcs_init
+//    w_config.rx.ctrl.fcs_poly := r_config.fcs_poly
+//    w_config.rx.ctrl.fcs_cmp := r_config.fcs_cmp
+//    w_config.rx.intf.format := r_config.format
+//  } else {
+//    w_config.rx := io.i_config.get.rx
+//  }
+//
+  // ------------------------------
+  //             MODULE
+  // ------------------------------ 
+//  if (p.useMMap) {
+//    m_rx.io.b_port <> io.b_mmap.rx_frame
+//  } else {
+//    m_rx.io.b_port <> io.b_port.get.rx
+//  }
+//
+//  m_rx.io.i_config := w_config.rx
+//
+//  m_rx.io.clk_rx := io.clk_rx
+//  m_rx.io.rst_rx := io.rst_rx
+//  m_rx.io.b_rx <> io.b_mii.rx
+//  m_rx.io.i_crs := io.b_mii.crs
+//  m_rx.io.i_col := io.b_mii.col
+
+  io.b_mii.rx <> DontCare
+
   // ******************************
   //           SIMULATION
   // ******************************
-  
+  if (p.isSim) {
+
+  }  
 }
 
 object EthMac extends App {

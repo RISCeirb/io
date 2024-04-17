@@ -1,13 +1,13 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:26:59 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-04-17 11:22:36 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -31,10 +31,65 @@ object MDIO {
   def TURN  = "b00".U(2.W)
 }
 
-object EthMacRxFSM extends ChiselEnum {
-  val s0IDLE, s1PRE, s2DST, s3BYTE, s4IPG, s5RAW = Value
+object TXSTATE {
+  def NBIT  = 2
+  def X     = 0
+
+  def FREE  = 0.U(NBIT.W)
+  def LOCK  = 1.U(NBIT.W)
+  def WAIT  = 2.U(NBIT.W)
+  def FIRE  = 3.U(NBIT.W)
 }
 
 object EthMacTxFSM extends ChiselEnum {
   val s0IDLE, s1PRE, s2SFD, s3DST, s4SRC, s5TYPE, s6DATA, s7PAD, s8FCS, s9IPG, s10RAW = Value
+}
+
+object EthMacRxFSM extends ChiselEnum {
+  val s0IDLE, s1PRE, s2DST, s3BYTE, s4IPG, s5RAW = Value
+}
+
+object WEN {
+  def N             = 89
+
+  def ETH           = 0
+  def STATUS        = ETH + 0
+  def CONFIG        = ETH + 1
+  def MAC           = ETH + 2
+  def MAC0          = ETH + 2
+  def MAC1          = ETH + 3
+  def FCS_INIT      = ETH + 4
+  def FCS_POLY      = ETH + 5
+  def FCS_CMP       = ETH + 6
+  def IPG           = ETH + 7
+
+  def MDIO          = 8
+  def MDIO_STATUS   = MDIO + 0
+  def MDIO_CONFIG   = MDIO + 1
+//  def MDIO_CMD      = MDIO + 2
+//  def MDIO_DATA     = MDIO + 3
+//  def MDIO_READ     = MDIO + 4
+
+  def TX            = 10
+  def TX_STATUS     = TX + 0
+  def TX_CONFIG     = TX + 1
+  def TX_DPAD       = TX + 2
+  def TX_FLOW_DEPTH = TX + 3
+  def TX_FLOW_SIZE  = TX + 4
+//  def TX_FLOW_DATA  = TX + 5
+  def TX_BUF_DEPTH  = TX + 5
+  def TX_BUF_RSLCT  = TX + 6
+  def TX_BUF_RCNT   = TX + 7
+  def TX_BUF_STATE  = TX + 8
+  def TX_BUF_STATE0 = TX + 8
+  def TX_BUF_STATE1 = TX + 9
+  def TX_BUF_START  = TX + 10
+  def TX_BUF_SIZE   = TX + 42
+//  def TX_BUF_DATA  = TX + 
+
+  def RX            = 85
+  def RX_STATUS     = RX + 0
+  def RX_CONFIG     = RX + 1
+  def RX_DEPTH      = RX + 2
+  def RX_FLOW       = RX + 3
 }

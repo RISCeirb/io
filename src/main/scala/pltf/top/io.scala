@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 06:24:16 pm                                       *
+ * Last Modified: 2024-04-17 09:42:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -174,7 +174,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   //         ETHERNET MAC
   // ******************************
   for (em <- 0 until p.nEthMac) {
-    m_eth_mac(em).io.b_mmap.get <> m_mmap.io.b_eth_mac.get(em)
+    m_eth_mac(em).io.b_mmap <> m_mmap.io.b_eth_mac.get(em)
 
     m_eth_mac(em).io.clk_mdio := io.clk_mii_mdio(em)
     m_eth_mac(em).io.rst_mdio := io.rst_mii_mdio(em)

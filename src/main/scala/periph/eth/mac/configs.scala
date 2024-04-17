@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:08:01 pm                                       *
+ * Last Modified: 2024-04-17 08:36:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -24,7 +24,10 @@ object EthMacConfigBase extends EthMacConfig (
   
   nDataByte = 4,
   useMMap = true,
+  hasFormat = Array(("RMII")),
   nRxBufferDepth = 32,
-  nTxBufferDepth = 32,
+  nTxFlowDepth = 64,
+  nTxBuffer = 2,
+  nTxBufferDepth = 256
 )
 
