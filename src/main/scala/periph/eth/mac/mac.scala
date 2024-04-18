@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-17 11:23:57 am                                       *
+ * Last Modified: 2024-04-18 02:31:15 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -42,8 +42,23 @@ class EthMac (p: EthMacParams) extends Module {
 //  val m_rx = Module(new EthMacRx(p))
   val m_tx = Module(new EthMacTx(p))
 
+  // ******************************
+  //              INIT
+  // ******************************
+  val init_config = Wire(new EthMacConfigBus(p))
+
+  init_config := DontCare
+  init_config.en := false.B
+  init_config.mdio_en := false.B
+  init_config.tx_en := false.B
+  init_config.tx_buf := false.B
+  for (tb <- 0 until p.nTxBuffer) {
+    init_config.tx_buf_state(tb) := TXSTATE.FREE
+    init_config.tx_buf_start(tb) := ((p.nTxBufferByte / p.nTxBuffer).toInt * tb).U
+  }
+
   val r_status = Reg(new EthMacStatusBus(p))
-  val r_config = Reg(new EthMacConfigBus(p))
+  val r_config = RegInit(init_config)
 
   val w_status = Wire(new EthMacStatusBus(p))
   val w_config = Wire(new EthMacConfigBus(p))
@@ -59,9 +74,9 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   io.b_mmap.status := 0.U
   io.b_mmap.config := Cat(  0.U(8.W),
-                            0.U(8.W),
-                            0.U(8.W),
-                            0.U((7 - FORMAT.NBIT).W), r_config.format, r_config.en)
+                            0.U((8 - SPEED.NBIT).W), r_config.speed,
+                            0.U((8 - FORMAT.NBIT).W), r_config.format,
+                            0.U(7.W), r_config.en)
   io.b_mmap.mac := r_config.mac.asUInt
   io.b_mmap.fcs_init := r_config.fcs_init
   io.b_mmap.fcs_poly := r_config.fcs_poly
@@ -73,8 +88,8 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   when (io.b_mmap.wen(WEN.CONFIG)) {
     r_config.en := io.b_mmap.wdata(0)
-    r_config.format := io.b_mmap.wdata(FORMAT.NBIT, 1)
-    r_config.ipg := io.b_mmap.wdata(15, 8)
+    r_config.format := io.b_mmap.wdata(8 + FORMAT.NBIT - 1, 8)
+    r_config.speed := io.b_mmap.wdata(16 + SPEED.NBIT - 1, 16)
   }   
   when (io.b_mmap.wen(WEN.MAC0)) {
     for (m <- 0 until 4) {
@@ -110,6 +125,7 @@ class EthMac (p: EthMacParams) extends Module {
   //              I/Os
   // ------------------------------ 
   io.b_mii.format := r_config.format
+  io.b_mii.speed := r_config.speed
 
   // ******************************
   //             MDIO
@@ -244,6 +260,7 @@ class EthMac (p: EthMacParams) extends Module {
 
   m_tx.io.i_config.en := r_config.en & r_config.tx_en
   m_tx.io.i_config.format := r_config.format
+  m_tx.io.i_config.speed := r_config.speed
   m_tx.io.i_config.buf := r_config.tx_buf
   m_tx.io.i_config.raw := r_config.tx_raw
   m_tx.io.i_config.ipg := r_config.ipg

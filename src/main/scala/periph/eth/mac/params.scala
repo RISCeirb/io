@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 08:17:06 am                                       *
+ * Last Modified: 2024-04-18 08:56:17 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,10 +31,11 @@ trait EthMacParams extends GenParams {
   def useHw: Boolean = false
   
   def useMMap: Boolean
-  def allFormat: Array[String] = Array("MII", "RMII")
+  def allFormat: Array[String] = Array("MII", "RMII", "RGMII")
   def hasFormat: Array[String]
   def hasMii: Boolean = (hasFormat contains "MII")
   def hasRmii: Boolean = (hasFormat contains "RMII")
+  def hasRgmii: Boolean = (hasFormat contains "RGMII")
   def nRxBufferDepth: Int
   def nTxFlowDepth: Int
   def nTxBuffer: Int

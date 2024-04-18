@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-17 06:35:23 pm                                       *
+ * Last Modified: 2024-04-18 03:01:50 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -36,7 +36,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     val i_config = Input(new EthMacTxConfigBus(p))
 
     val b_flow = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
-    val b_buf = if (p.nTxBuffer > 0) Some(Flipped(new BufferIO (log2Ceil(p.nTxBufferByte), p.nDataByte))) else None
+    val b_buf = if (p.nTxBuffer > 0) Some(Flipped(new BufferIO(log2Ceil(p.nTxBufferData), p.nDataByte))) else None
 
     val b_frame = new GenRVIO(p, new EthMaxTxFrameBus(), UInt(8.W))
   })  
@@ -448,9 +448,11 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ------------------------------
   val w_use_mii = Wire(Bool())
   val w_use_rmii = Wire(Bool())
+  val w_use_rgmii = Wire(Bool())
 
   w_use_mii := p.hasMii.B & (r_config.format === FORMAT.MII)
   w_use_rmii := p.hasRmii.B & (r_config.format === FORMAT.RMII)
+  w_use_rgmii := p.hasRgmii.B & (r_config.format === FORMAT.RGMII)
 
   when (w_use_mii) {
     w_tx_limit := 2.U
@@ -458,6 +460,9 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   }.elsewhen(w_use_rmii) {
     w_tx_limit := 4.U
     w_tx_shift := 2.U
+  }.elsewhen(w_use_rgmii) {
+    w_tx_limit := 1.U
+    w_tx_shift := 8.U
   }.otherwise {
     if (p.hasMii) {
       w_tx_limit := 2.U
@@ -465,6 +470,9 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
     } else if (p.hasRmii) {
       w_tx_limit := 4.U
       w_tx_shift := 2.U
+    } else if (p.hasRgmii) {
+      w_tx_limit := 1.U
+      w_tx_shift := 8.U
     } else {
       w_tx_limit := 2.U
       w_tx_shift := 4.U      
@@ -495,7 +503,7 @@ class EthMacTx (p: EthMacParams) extends Module {
     val i_config = Input(new EthMacTxConfigBus(p))
 
     val b_flow = Vec(p.nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-    val b_buf = if (p.nTxBuffer > 0) Some(new BufferIO (p.nTxBufferByte, p.nDataByte)) else None
+    val b_buf = if (p.nTxBuffer > 0) Some(new BufferIO(log2Ceil(p.nTxBufferData), p.nDataByte)) else None
 
     val clk_tx = Input(Clock())
     val rst_tx = Input(Bool())

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 11:22:17 am                                       *
+ * Last Modified: 2024-04-18 08:32:08 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -64,6 +64,7 @@ class EthMacTxStatusBus(p: EthMacParams) extends Bundle {
 class EthMacTxConfigBus(p: EthMacParams) extends Bundle {
   val en = Bool()
   val format = UInt(FORMAT.NBIT.W)
+  val speed = UInt(SPEED.NBIT.W)
   val buf = Bool()
   val raw = Bool()
   val mac = Vec(6, UInt(8.W))
@@ -99,6 +100,7 @@ class EthMacRxConfigBus extends Bundle {
   val en = Bool()
   val raw = Bool()
   val format = UInt(FORMAT.NBIT.W)
+  val speed = UInt(SPEED.NBIT.W)
   val mac = Vec(6, UInt(8.W))
   val fcs_init = UInt(32.W)
   val fcs_poly = UInt(32.W)
@@ -166,6 +168,7 @@ class EthMacConfigBus(p: EthMacParams) extends Bundle {
   // ------------------------------
   val en = Bool()
   val format = UInt(FORMAT.NBIT.W)
+  val speed = UInt(SPEED.NBIT.W)
   val mac = Vec(6, UInt(8.W))
   val fcs_init = UInt(32.W)
   val fcs_poly = UInt(32.W)
