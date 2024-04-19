@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-18 03:01:50 pm                                       *
+ * Last Modified: 2024-04-19 02:09:33 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -514,8 +514,10 @@ class EthMacTx (p: EthMacParams) extends Module {
   val m_config = Module(new GenAFifo(p, new EthMacTxConfigBus(p), UInt(0.W), 4, 2))
   val m_flow = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, p.nDataByte, 1, false))
   val m_buf = if (p.nTxBuffer > 0) Some(Module(new DataRam("", p.nTxBufferData, p.nDataByte))) else None
-  val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxCtrl(p))}
-  val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxIntf(p))}
+//  val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxCtrl(p))}
+//  val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxIntf(p))}
+  val m_ctrl = Module(new EthMacTxCtrl(p))
+  val m_intf = Module(new EthMacTxIntf(p))
 
   // ******************************
   //             STATUS
