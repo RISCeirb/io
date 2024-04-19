@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-19 02:09:33 pm                                       *
+ * Last Modified: 2024-04-19 03:24:48 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -400,17 +400,21 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
 
     val b_frame = Flipped(new GenRVIO(p, new EthMaxTxFrameBus(), UInt(8.W)))
     
-    val clk_tx = Input(Clock())
-    val rst_tx = Input(Bool())
+//    val clk_tx = Input(Clock())
+//    val rst_tx = Input(Bool())
     val b_tx = new EthMiiTxIO()
   })  
 
-  val m_fifo = Module(new GenAFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 8, 2))
+//  val m_fifo = Module(new GenAFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 8, 2))
+  val m_fifo = Module(new GenFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
   val m_dcnt = Module(new Counter(3))
 
-  val r_config = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(new EthMacTxConfigBus(p))}
-  val r_tx_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
-  val r_tx_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
+//  val r_config = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(new EthMacTxConfigBus(p))}
+//  val r_tx_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
+//  val r_tx_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
+  val r_config = Reg(new EthMacTxConfigBus(p))
+  val r_tx_valid = RegInit(false.B)
+  val r_tx_data = Reg(UInt(8.W))
 
   val w_config = Wire(new EthMacTxConfigBus(p))
   val w_tx_limit = Wire(UInt(3.W))
@@ -419,9 +423,10 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ******************************
   //             INPUT
   // ******************************
-  m_fifo.io.clk_in := clock
-  m_fifo.io.rst_in := reset.asBool
-  m_fifo.io.b_in <> io.b_frame
+  m_fifo.io.i_flush(0) := false.B
+//  m_fifo.io.clk_in := clock
+//  m_fifo.io.rst_in := reset.asBool
+  m_fifo.io.b_in(0) <> io.b_frame
 
   // ******************************
   //             OUTPUT
@@ -429,14 +434,14 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ------------------------------
   //             FIFO
   // ------------------------------
-  m_fifo.io.clk_out := io.clk_tx
-  m_fifo.io.rst_out := io.rst_tx
-  m_fifo.io.b_out.ready := ~r_tx_valid | m_dcnt.io.o_flag
+//  m_fifo.io.clk_out := io.clk_tx
+//  m_fifo.io.rst_out := io.rst_tx
+  m_fifo.io.b_out(0).ready := ~r_tx_valid | m_dcnt.io.o_flag
 
   // ------------------------------
   //             CONFIG
   // ------------------------------
-  when (m_fifo.io.b_out.valid & m_fifo.io.b_out.ctrl.get.start) {
+  when (m_fifo.io.b_out(0).valid & m_fifo.io.b_out(0).ctrl.get.start) {
     r_config := io.i_config
     w_config := io.i_config
   }.otherwise {
@@ -487,8 +492,8 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   m_dcnt.io.i_en := r_tx_valid
 
   when (~r_tx_valid | m_dcnt.io.o_flag) {
-    r_tx_valid := m_fifo.io.b_out.valid
-    r_tx_data := m_fifo.io.b_out.data.get
+    r_tx_valid := m_fifo.io.b_out(0).valid
+    r_tx_data := m_fifo.io.b_out(0).data.get
   }.otherwise {
     r_tx_data := (r_tx_data >> w_tx_shift)
   }
@@ -510,43 +515,59 @@ class EthMacTx (p: EthMacParams) extends Module {
     val b_tx = new EthMiiTxIO()
   })  
 
-//  val m_status = Module(new GenAFifo(p, new EthMacTxStatusBus(p), UInt(0.W), 4, 2))
-  val m_config = Module(new GenAFifo(p, new EthMacTxConfigBus(p), UInt(0.W), 4, 2))
-  val m_flow = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, p.nDataByte, 1, false))
-  val m_buf = if (p.nTxBuffer > 0) Some(Module(new DataRam("", p.nTxBufferData, p.nDataByte))) else None
-//  val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxCtrl(p))}
-//  val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) { Module(new EthMacTxIntf(p))}
-  val m_ctrl = Module(new EthMacTxCtrl(p))
-  val m_intf = Module(new EthMacTxIntf(p))
+  val m_status = Module(new SyncFF(p, new EthMacTxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new SyncFF(p, new EthMacTxConfigBus(p), UInt(0.W), 2))
+  val m_flow_in = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), p.nDataByte, 1, false))
+  val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
+  val m_flow_out = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, 1, 1, false))}
+//  val m_buf = if (p.nTxBuffer > 0) Some(Module(new DataRam("", p.nTxBufferData, p.nDataByte))) else None
+  val m_buf = if (p.nTxBuffer > 0) Some(Module(new Data2ClkRam("", p.nTxBufferData, p.nDataByte))) else None
+  val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxCtrl(p))}
+  val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxIntf(p))}
+//  val m_ctrl = Module(new EthMacTxCtrl(p))
+//  val m_intf = Module(new EthMacTxIntf(p))
 
   // ******************************
   //             STATUS
   // ****************************** 
-//  m_status.io.clk_in := io.clk_tx
-//  m_status.io.rst_in := io.rst_tx
+  m_status.io.clk_in := io.clk_tx
+  m_status.io.rst_in := io.rst_tx
 
-//  m_status.io.b_in.valid := true.B 
-//  m_status.io.b_in.hart := 0.U
-//  m_status.io.b_in.ctrl.get := DontCare
+  m_status.io.b_in.hart := 0.U
+  m_status.io.b_in.ctrl.get := DontCare
+  m_status.io.b_in.ctrl.get.idle := m_ctrl.io.o_idle
+  m_status.io.b_in.ctrl.get.cut := m_ctrl.io.o_cut
+  m_status.io.b_in.ctrl.get.end := m_ctrl.io.o_end
+  m_status.io.b_in.ctrl.get.buf_rslct :=  m_ctrl.io.o_rslct
+  m_status.io.b_in.ctrl.get.buf_rcnt :=  m_ctrl.io.o_rcnt
 
-//  m_status.io.clk_out := clock
-//  m_status.io.rst_out := reset.asBool
-//  m_status.io.b_out.ready := true.B 
-
-  io.o_status.idle := m_ctrl.io.o_idle
-  io.o_status.cut := m_ctrl.io.o_cut
-  io.o_status.end := m_ctrl.io.o_end
+  m_status.io.clk_out := clock
+  m_status.io.rst_out := reset.asBool
+  io.o_status := m_status.io.b_out.ctrl.get
   io.o_status.flow_depth := p.nTxFlowDepth.U
   for (db <- 0 until 4) {
     if ((pow(2, db).toInt) <= p.nDataByte) {
-      io.o_status.flow_full(db) := ~m_flow.io.b_in(pow(2, db).toInt - 1).ready
+      io.o_status.flow_full(db) := ~m_flow_in.io.b_in(pow(2, db).toInt - 1).ready
     } else {
       io.o_status.flow_full(db) := true.B
     }
   }
   io.o_status.buf_depth := p.nTxBufferDepth.U
-  io.o_status.buf_rslct :=  m_ctrl.io.o_rslct
-  io.o_status.buf_rcnt :=  m_ctrl.io.o_rcnt
+
+//  io.o_status.idle := m_ctrl.io.o_idle
+//  io.o_status.cut := m_ctrl.io.o_cut
+//  io.o_status.end := m_ctrl.io.o_end
+//  io.o_status.flow_depth := p.nTxFlowDepth.U
+//  for (db <- 0 until 4) {
+//    if ((pow(2, db).toInt) <= p.nDataByte) {
+//      io.o_status.flow_full(db) := ~m_flow.io.b_in(pow(2, db).toInt - 1).ready
+//    } else {
+//      io.o_status.flow_full(db) := true.B
+//    }
+//  }
+//  io.o_status.buf_depth := p.nTxBufferDepth.U
+//  io.o_status.buf_rslct :=  m_ctrl.io.o_rslct
+//  io.o_status.buf_rcnt :=  m_ctrl.io.o_rcnt
   
   // ******************************
   //             CONFIG
@@ -554,31 +575,42 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
 
-  m_config.io.b_in.valid := true.B 
   m_config.io.b_in.hart := 0.U
   m_config.io.b_in.ctrl.get := io.i_config
 
   m_config.io.clk_out := io.clk_tx
   m_config.io.rst_out := io.rst_tx
-
-  m_config.io.b_out.ready := true.B 
   
   // ******************************
   //              FLOW
   // ****************************** 
-  m_flow.io.i_flush(0) := false.B
-  m_flow.io.b_in <> io.b_flow
+  m_flow_in.io.i_flush(0) := false.B
+  m_flow_out.io.i_flush(0) := false.B
+
+  m_flow_in.io.b_in <> io.b_flow
+
+  m_flow.io.clk_in := clock
+  m_flow.io.rst_in := reset.asBool
+  m_flow.io.b_in <> m_flow_in.io.b_out(0)
+
+  m_flow.io.clk_out := io.clk_tx
+  m_flow.io.rst_out := io.rst_tx
+  m_flow_out.io.b_in(0) <> m_flow.io.b_out  
 
   // ******************************
   //             BUFFER
   // ******************************
   if (p.nTxBuffer > 0) {
+    m_buf.get.io.b_port(0).clk := clock
+    m_buf.get.io.b_port(0).rst := reset.asBool
     m_buf.get.io.b_port(0).en := io.b_buf.get.en
     m_buf.get.io.b_port(0).wen := io.b_buf.get.wen
     m_buf.get.io.b_port(0).addr := io.b_buf.get.addr
     m_buf.get.io.b_port(0).wdata := io.b_buf.get.wdata
     io.b_buf.get.rdata := DontCare
 
+    m_buf.get.io.b_port(1).clk := io.clk_tx
+    m_buf.get.io.b_port(1).rst := io.rst_tx
     m_buf.get.io.b_port(1).en := m_ctrl.io.b_buf.get.en
     m_buf.get.io.b_port(1).wen := m_ctrl.io.b_buf.get.wen
     m_buf.get.io.b_port(1).addr := m_ctrl.io.b_buf.get.addr
@@ -590,13 +622,13 @@ class EthMacTx (p: EthMacParams) extends Module {
   //             FRAME
   // ****************************** 
   m_ctrl.io.i_config := io.i_config
-  m_ctrl.io.b_flow <> m_flow.io.b_out(0)
+  m_ctrl.io.b_flow <> m_flow_out.io.b_out(0)
 
   m_intf.io.i_config := m_config.io.b_out.ctrl.get
   m_intf.io.b_frame <> m_ctrl.io.b_frame
 
-  m_intf.io.clk_tx := io.clk_tx
-  m_intf.io.rst_tx := io.rst_tx
+//  m_intf.io.clk_tx := io.clk_tx
+//  m_intf.io.rst_tx := io.rst_tx
   io.b_tx <> m_intf.io.b_tx
 }
 
