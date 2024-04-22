@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 11:13:28 am                                       *
+ * Last Modified: 2024-04-22 10:22:40 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -79,10 +79,12 @@ trait IOPltfParams extends MilkMemParams
   def nScan7s: Int
   def nEthMac: Int
   def hasEthMacFormat: Array[String]
-  def nEthMacRxDepth: Int
   def nEthMacTxFlowDepth: Int
   def nEthMacTxBuffer : Int
   def nEthMacTxBufferDepth: Int
+  def nEthMacRxFlowDepth: Int
+  def nEthMacRxBuffer : Int
+  def nEthMacRxBufferDepth: Int
   def nD32: Int
   def nD32Depth: Int
 
@@ -160,10 +162,12 @@ trait IOPltfParams extends MilkMemParams
     nDataByte = nDataByte,
     useMMap = true,
     hasFormat = hasEthMacFormat,
-    nRxBufferDepth = nEthMacRxDepth,
     nTxFlowDepth = nEthMacTxFlowDepth,
     nTxBuffer = nEthMacTxBuffer,
-    nTxBufferDepth = nEthMacTxBufferDepth
+    nTxBufferDepth = nEthMacTxBufferDepth,
+    nRxFlowDepth = nEthMacRxFlowDepth,
+    nRxBuffer = nEthMacRxBuffer,
+    nRxBufferDepth = nEthMacRxBufferDepth
   )
 
   def pD32: D32Params = new D32Config (
@@ -202,10 +206,12 @@ case class IOPltfConfig (
   nScan7s: Int,
   nEthMac: Int,
   hasEthMacFormat: Array[String],
-  nEthMacRxDepth: Int,
   nEthMacTxFlowDepth: Int,
   nEthMacTxBuffer : Int,
   nEthMacTxBufferDepth: Int,
+  nEthMacRxFlowDepth: Int,
+  nEthMacRxBuffer : Int,
+  nEthMacRxBufferDepth: Int,
   nD32: Int,
   nD32Depth: Int
 ) extends IOPltfParams

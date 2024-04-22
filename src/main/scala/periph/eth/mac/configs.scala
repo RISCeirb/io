@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 08:36:42 am                                       *
+ * Last Modified: 2024-04-22 10:45:03 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,9 +25,11 @@ object EthMacConfigBase extends EthMacConfig (
   nDataByte = 4,
   useMMap = true,
   hasFormat = Array(("RMII")),
-  nRxBufferDepth = 32,
   nTxFlowDepth = 64,
   nTxBuffer = 2,
-  nTxBufferDepth = 256
+  nTxBufferDepth = 256,
+  nRxFlowDepth = 64,
+  nRxBuffer = 2,
+  nRxBufferDepth = 256
 )
 

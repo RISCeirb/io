@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-18 08:32:08 am                                       *
+ * Last Modified: 2024-04-22 10:43:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -87,30 +87,39 @@ class EthMaxTxFrameBus extends Bundle {
 // ******************************
 //              RX
 // ******************************
-class EthMacRxStatusBus extends Bundle {
+class EthMacRxStatusBus(p: EthMacParams) extends Bundle {
   val idle = Bool()
   val cut = Bool()
-  val end = Bool()
   val err = Bool()
-  val deep = Bool()
-  val av = Vec(4, Bool())
+  val end = Bool()
+  val flow_depth = UInt(32.W)
+  val flow_av = Vec(4, Bool())
+  val flow_size = UInt(32.W)
+  val buf_depth = UInt(32.W)
+  val buf_wslct = UInt(log2Ceil(p.nRxBuffer + 1).W)
+  val buf_wcnt = UInt(log2Ceil(p.nRxBufferByte + 1).W)
 }
 
-class EthMacRxConfigBus extends Bundle {
+class EthMacRxConfigBus(p: EthMacParams) extends Bundle {
   val en = Bool()
-  val raw = Bool()
   val format = UInt(FORMAT.NBIT.W)
   val speed = UInt(SPEED.NBIT.W)
+  val buf = Bool()
+  val raw = Bool()
   val mac = Vec(6, UInt(8.W))
   val fcs_init = UInt(32.W)
   val fcs_poly = UInt(32.W)
   val fcs_cmp = UInt(32.W)
   val ipg = UInt(8.W)
+
+  val buf_state = Vec(p.nRxBuffer, UInt(RXSTATE.NBIT.W))
+  val buf_start = Vec(p.nRxBuffer, UInt(log2Ceil(p.nRxBufferByte).W))
+  val buf_size = Vec(p.nRxBuffer, UInt(log2Ceil(p.nRxBufferByte + 1).W))
 }
 
 class EthMaxRxFrameBus extends Bundle {
   val end = Bool()
-  val err = Bool()
+  val ipg = Bool()
 }
 
 // ******************************

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 11:22:36 am                                       *
+ * Last Modified: 2024-04-22 10:26:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -43,6 +43,16 @@ object TXSTATE {
 
 object EthMacTxFSM extends ChiselEnum {
   val s0IDLE, s1PRE, s2SFD, s3DST, s4SRC, s5TYPE, s6DATA, s7PAD, s8FCS, s9IPG, s10RAW = Value
+}
+
+object RXSTATE {
+  def NBIT  = 2
+  def X     = 0
+
+  def FREE  = 0.U(NBIT.W)
+  def WRITE = 1.U(NBIT.W)
+  def WAIT  = 2.U(NBIT.W)
+  def LOCK  = 3.U(NBIT.W)
 }
 
 object EthMacRxFSM extends ChiselEnum {

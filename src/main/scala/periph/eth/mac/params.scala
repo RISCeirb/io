@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-18 08:56:17 am                                       *
+ * Last Modified: 2024-04-22 10:43:58 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,12 +36,16 @@ trait EthMacParams extends GenParams {
   def hasMii: Boolean = (hasFormat contains "MII")
   def hasRmii: Boolean = (hasFormat contains "RMII")
   def hasRgmii: Boolean = (hasFormat contains "RGMII")
-  def nRxBufferDepth: Int
   def nTxFlowDepth: Int
   def nTxBuffer: Int
   def nTxBufferDepth: Int
   def nTxBufferByte: Int = nTxBufferDepth
   def nTxBufferData: Int = (nTxBufferDepth / nDataByte).toInt
+  def nRxFlowDepth: Int
+  def nRxBuffer: Int
+  def nRxBufferDepth: Int
+  def nRxBufferByte: Int = nRxBufferDepth
+  def nRxBufferData: Int = (nRxBufferDepth / nDataByte).toInt
 }
 
 case class EthMacConfig (
@@ -50,8 +54,10 @@ case class EthMacConfig (
   nDataByte: Int,
   useMMap: Boolean,
   hasFormat: Array[String],
-  nRxBufferDepth: Int,
   nTxFlowDepth: Int,
   nTxBuffer: Int,
-  nTxBufferDepth: Int
+  nTxBufferDepth: Int,
+  nRxFlowDepth: Int,
+  nRxBuffer: Int,
+  nRxBufferDepth: Int
 ) extends EthMacParams

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 11:13:37 am                                       *
+ * Last Modified: 2024-04-22 10:22:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -61,6 +61,9 @@ object IOPltfConfigBase extends IOPltfConfig (
   nEthMacTxFlowDepth = 32,
   nEthMacTxBuffer = 2,
   nEthMacTxBufferDepth = 256,
+  nEthMacRxFlowDepth = 32,
+  nEthMacRxBuffer = 2,
+  nEthMacRxBufferDepth = 256,
   nD32 = 0,
   nD32Depth = 4
 )
