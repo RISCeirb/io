@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 04:18:07 pm                                       *
+ * Last Modified: 2024-04-24 02:41:43 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -62,7 +62,7 @@ class MMap (p: IOPltfParams) extends Module {
       }
     )) else None
     val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p.pI2c, p.nDataByte)))) else None
-    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p.pEthMac, p.nDataByte, p.nEthMacTxBuffer)))) else None
+    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p.pEthMac, p.nDataByte, p.nEthMacTxBuffer, p.nEthMacRxBuffer)))) else None
     val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
     val b_scan7s = if (p.nScan7s > 0) Some(Vec(p.nScan7s, Flipped(new Scan7sMMapIO()))) else None          
     val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
@@ -245,10 +245,20 @@ class MMap (p: IOPltfParams) extends Module {
         io.b_eth_mac.get(em).tx_flow_data(b).hart := 0.U
         io.b_eth_mac.get(em).tx_flow_data(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
       }
-      if (p.nEthMacTxBuffer > 1) {
+      if (p.nEthMacTxBuffer > 0) {
         io.b_eth_mac.get(em).tx_buf_data.get := DontCare
         io.b_eth_mac.get(em).tx_buf_data.get.en := false.B  
+        io.b_eth_mac.get(em).tx_buf_data.get.wen := 0.U
         io.b_eth_mac.get(em).tx_buf_data.get.wdata := w_wdata << (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)   
+      }
+      for (b <- 0 until p.nDataByte) {
+        io.b_eth_mac.get(em).rx_flow_data(b).ready := false.B
+      }
+      if (p.nEthMacRxBuffer > 1) {
+        io.b_eth_mac.get(em).rx_buf_data.get := DontCare
+        io.b_eth_mac.get(em).rx_buf_data.get.en := false.B  
+        io.b_eth_mac.get(em).rx_buf_data.get.wen := 0.U
+        io.b_eth_mac.get(em).rx_buf_data.get.wdata := w_wdata << (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)  
       }
     }
   }
@@ -658,7 +668,7 @@ class MMap (p: IOPltfParams) extends Module {
             w_rdata := io.b_eth_mac.get(em).tx_buf_size(tb)        
           }
         }
-        if (p.nEthMacTxBuffer > 1) {   
+        if (p.nEthMacTxBuffer > 0) {   
           when ((w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
             io.b_eth_mac.get(em).tx_buf_data.get.en := true.B
             io.b_eth_mac.get(em).tx_buf_data.get.wen := 0.U
@@ -666,35 +676,68 @@ class MMap (p: IOPltfParams) extends Module {
           }
         }
 
-//        when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-//          w_rdata := io.b_eth_mac.get(em).rx_status        
-//        } 
-//        when (isReqAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-//          w_rdata := io.b_eth_mac.get(em).rx_config        
-//        }
-//        when (isReqAddr(COMMON.ETH_MAC0_RX_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-//          w_rdata := io.b_eth_mac.get(em).rx_depth        
-//        }
-//        when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-//          switch (w_req.ctrl.get.size) {
-//            is (SIZE.B1.U) {
-//              io.b_eth_mac.get(em).rx_frame(0).ready := true.B
-//              w_rdata := io.b_eth_mac.get(em).rx_frame(0).data.get
-//            }
-//            is (SIZE.B2.U) {
-//              for (b <- 0 until 2) {
-//                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
-//              }
-//              w_rdata := Cat(io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
-//            }
-//            is (SIZE.B4.U) {
-//              for (b <- 0 until 4) {
-//                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
-//              }
-//              w_rdata := Cat(io.b_eth_mac.get(em).rx_frame(3).data.get, io.b_eth_mac.get(em).rx_frame(2).data.get, io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
-//            }
-//          }    
-//        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_status        
+        } 
+        when (isReqAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_config        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_flow_depth        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_SIZE.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_flow_size        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          switch (w_req.ctrl.get.size) {
+            is (SIZE.B1.U) {
+              io.b_eth_mac.get(em).rx_flow_data(0).ready := true.B
+              w_rdata := io.b_eth_mac.get(em).rx_flow_data(0).data.get
+            }
+            is (SIZE.B2.U) {
+              for (b <- 0 until 2) {
+                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
+              }
+              w_rdata := Cat(io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
+            }
+            is (SIZE.B4.U) {
+              for (b <- 0 until 4) {
+                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
+              }
+              w_rdata := Cat(io.b_eth_mac.get(em).rx_flow_data(3).data.get, io.b_eth_mac.get(em).rx_flow_data(2).data.get, io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
+            }
+          }    
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_depth        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_WSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_wslct        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_WCNT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_wcnt        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_state(0)        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_state(1)        
+        }
+        for (rb <- 0 until p.nEthMacRxBuffer) {
+          when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_START.U + (4 * rb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+            w_rdata := io.b_eth_mac.get(em).rx_buf_start(rb)        
+          }
+          when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_SIZE.U + (4 * rb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+            w_rdata := io.b_eth_mac.get(em).rx_buf_size(rb)        
+          }
+        }
+        if (p.nEthMacRxBuffer > 0) {   
+          when ((w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
+            io.b_eth_mac.get(em).rx_buf_data.get.en := true.B
+            io.b_eth_mac.get(em).rx_buf_data.get.wen := 0.U
+            io.b_eth_mac.get(em).rx_buf_data.get.addr := (w_req.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
+          }
+        }
       }
     }
 
@@ -811,13 +854,13 @@ class MMap (p: IOPltfParams) extends Module {
             when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_STATE.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
               w_rdata := io.b_eth_mac.get(em).tx_buf_state.asUInt       
             }
-//            when (isReqAddr(COMMON.ETH_MAC0_RX_FRAME.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-//              for (b <- 0 until 8) {
-//                io.b_eth_mac.get(em).rx_frame(b).ready := true.B
-//              }
-//              w_rdata := Cat( io.b_eth_mac.get(em).rx_frame(7).data.get, io.b_eth_mac.get(em).rx_frame(6).data.get, io.b_eth_mac.get(em).rx_frame(5).data.get, io.b_eth_mac.get(em).rx_frame(4).data.get,
-//                              io.b_eth_mac.get(em).rx_frame(3).data.get, io.b_eth_mac.get(em).rx_frame(2).data.get, io.b_eth_mac.get(em).rx_frame(1).data.get, io.b_eth_mac.get(em).rx_frame(0).data.get)
-//            }
+            when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+              for (b <- 0 until 8) {
+                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
+              }
+              w_rdata := Cat( io.b_eth_mac.get(em).rx_flow_data(7).data.get, io.b_eth_mac.get(em).rx_flow_data(6).data.get, io.b_eth_mac.get(em).rx_flow_data(5).data.get, io.b_eth_mac.get(em).rx_flow_data(4).data.get,
+                              io.b_eth_mac.get(em).rx_flow_data(3).data.get, io.b_eth_mac.get(em).rx_flow_data(2).data.get, io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
+            }
           }
         }
       }
@@ -890,24 +933,28 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //        SYNCHRONOUS READ
   // ------------------------------
-  when (r_ack_rdata_av) {
-    r_ack_rdata_av := w_ack_pwait
-  }.otherwise {
-    when (w_ack.valid & w_ack.ctrl.get.ra & w_ack_pwait) {
-      if (p.nEthMac > 0) {
-        for (em <- 0 until p.nEthMac) {
-          when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
-            if (p.nEthMacTxBuffer > 0) {
-              r_ack_rdata_av := true.B
-              r_ack_rdata := io.b_eth_mac.get(em).tx_buf_data.get.rdata
-            }
-          }
+  r_ack_rdata_av := false.B
+  if (p.nEthMac > 0) {
+    for (em <- 0 until p.nEthMac) {
+      if (p.nEthMacTxBuffer > 0) {
+        when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
+          r_ack_rdata_av := w_ack.valid & w_ack.ctrl.get.ra & w_ack_pwait
+          r_ack_rdata := (io.b_eth_mac.get(em).tx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
+          w_ack.data.get := (io.b_eth_mac.get(em).tx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
+        }
+      }
+      if (p.nEthMacRxBuffer > 0) {
+        when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + p.nEthMacRxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
+          r_ack_rdata_av := w_ack.valid & w_ack.ctrl.get.ra & w_ack_pwait
+          r_ack_rdata := (io.b_eth_mac.get(em).rx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
+          w_ack.data.get := (io.b_eth_mac.get(em).rx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
         }
       }
     }
-  }
+  } 
 
   when (r_ack_rdata_av) {
+    r_ack_rdata_av := w_ack_pwait
     w_ack.data.get := r_ack_rdata
   }
 
@@ -1115,6 +1162,7 @@ class MMap (p: IOPltfParams) extends Module {
           io.b_eth_mac.get(em).wen(ETHMACWEN.MDIO_CONFIG) := isAckAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).mdio_creq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_CMD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).mdio_dreq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+
           io.b_eth_mac.get(em).wen(ETHMACWEN.TX_CONFIG) := isAckAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(ETHMACWEN.TX_DPAD) := isAckAddr(COMMON.ETH_MAC0_TX_DPAD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
           io.b_eth_mac.get(em).wen(ETHMACWEN.TX_FLOW_SIZE) := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_SIZE.U + (em * COMMON.ETH_MAC0_NBYTE).U)
@@ -1133,25 +1181,13 @@ class MMap (p: IOPltfParams) extends Module {
               }
             }
           }  
-          io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE0) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          for (tb <- 0 until p.nEthMacTxBuffer) {
-            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_START + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_START.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_SIZE + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_SIZE.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          }
-
           if (p.nEthMacTxBuffer > 0) {
-            val w_min = Wire(UInt(32.W))
-            val w_max = Wire(UInt(32.W))
-            val w_bet = Wire(UInt(32.W))
-
-            w_bet := w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0)
-            w_min := (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            w_max := (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U + p.nEthMacTxBufferDepth.U)
-
-            dontTouch(w_bet)
-            dontTouch(w_min)
-            dontTouch(w_max)
+            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE0) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            for (tb <- 0 until p.nEthMacTxBuffer) {
+              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_START + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_START.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
+              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_SIZE + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_SIZE.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            }
             when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U + p.nEthMacTxBufferDepth.U))) {
               io.b_eth_mac.get(em).tx_buf_data.get.en := true.B
               io.b_eth_mac.get(em).tx_buf_data.get.wen := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size) << w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0)
@@ -1159,8 +1195,16 @@ class MMap (p: IOPltfParams) extends Module {
             }
           }
 
-//          io.b_eth_mac.get(em).wen(7) := isAckAddr(COMMON.ETH_MAC0_FORMAT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-//          io.b_eth_mac.get(em).wen(9) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          io.b_eth_mac.get(em).wen(ETHMACWEN.RX_CONFIG) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+          if (p.nEthMacRxBuffer > 0) {
+            io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE0) := isAckAddr(COMMON.ETH_MAC0_RX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_RX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
+            when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U + p.nEthMacTxBufferDepth.U))) {
+              io.b_eth_mac.get(em).rx_buf_data.get.en := true.B
+              io.b_eth_mac.get(em).rx_buf_data.get.wen := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size) << w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0)
+              io.b_eth_mac.get(em).rx_buf_data.get.addr := (w_ack.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
+            }
+          }
         }
       }
 
@@ -1246,7 +1290,8 @@ class MMap (p: IOPltfParams) extends Module {
               for (b <- 0 until 8) {
                 io.b_eth_mac.get(em).tx_flow_data(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
               }
-              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)         
+              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)  
+              io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)          
             }
           }
         }

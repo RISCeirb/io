@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:46:22 am                                       *
+ * Last Modified: 2024-04-26 11:51:24 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,11 +20,13 @@ import chisel3.util._
 import scala.math._
 
 import herd.common.gen._
+import herd.common.mem.ram._
+import herd.common.mem.milk.{SIZE}
 import herd.common.tools.{Counter}
 
 
 class EthMacRxIntf (p: EthMacParams) extends Module {  
-  require((p.hasMii || p.hasRmii), "At least one valid Ethernet MAC/PHY format must be specified.")
+  require((p.hasMii || p.hasRmii || p.hasRgmii), "At least one valid Ethernet MAC/PHY format must be specified.")
   
   val io = IO(new Bundle {
     val i_config = Input(new EthMacRxConfigBus(p))
@@ -36,6 +38,8 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
     val i_crs = Input(Bool())
 
     val b_frame = new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W))
+
+    val o_dbg_intf = Output(new EthMacRxIntfDebug())
   })  
 
   val m_dcnt = Module(new Counter(3))
@@ -43,21 +47,28 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   val m_fifo = Module(new GenFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
 //  val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
 
-  val r_config = Reg(new EthMacTxConfigBus(p))
-  val r_rx_pend = RegInit(0.B)
+  val r_config = Reg(new EthMacRxConfigBus(p))
+  val r_rx_frame = RegInit(0.B)
   val r_rx_valid = RegInit(0.B)
   val r_rx_err = Reg(Bool())
   val r_rx_data = Reg(UInt(8.W))
+  val r_end = RegInit(false.B)
   val r_ipg = RegInit(true.B)
 
   val w_ipg = Wire(Bool())
-  val w_rx_valid = Wire(Bool())
-  val w_rx_limit = Wire(UInt(3.W))
-  val w_rx_shift = Wire(UInt(3.W))
+  val w_rx_limit = Wire(UInt(4.W))
+  val w_rx_shift = Wire(UInt(4.W))
 
   // ******************************
   //             INPUT
   // ******************************
+  // ------------------------------
+  //             CONFIG
+  // ------------------------------
+  when (~io.b_rx.valid) {
+    r_config := io.i_config
+  }
+
   // ------------------------------
   //             FORMAT
   // ------------------------------
@@ -96,49 +107,43 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
 
   // ------------------------------
   //              RX
-  // ------------------------------
-  // Pending & valid
-  when (w_use_mii) {
-    w_rx_valid := io.b_rx.valid
-    r_rx_pend := false.B
-  }.elsewhen(w_use_rmii) {
-    w_rx_valid := io.i_crs & (r_rx_pend | io.b_rx.data(1, 0).asUInt.orR)
-    r_rx_pend := w_rx_valid
-  }.elsewhen(w_use_rgmii) {
-    w_rx_valid := io.b_rx.valid
-    r_rx_pend := w_rx_valid
-  }.otherwise {
-    w_rx_valid := false.B
-    r_rx_pend := false.B
-  }
-
-  // Data
-  m_dcnt.io.i_limit := w_rx_limit
-  m_dcnt.io.i_init := false.B
-  m_dcnt.io.i_en := io.i_config.en & w_rx_valid
+  // ------------------------------  
+  m_dcnt.io.i_limit := Mux(~io.b_rx.valid, r_config.ipg, w_rx_limit)
+  m_dcnt.io.i_init := ~r_config.en
+  m_dcnt.io.i_en := r_config.en & io.b_rx.valid
 
   m_ecnt.io.i_limit := io.i_config.ipg
-  m_ecnt.io.i_init := r_ipg | w_rx_valid
-  m_ecnt.io.i_en := ~w_rx_valid
+  m_ecnt.io.i_init := ~r_config.en | r_ipg | io.b_rx.valid
+  m_ecnt.io.i_en := ~io.b_rx.valid
 
-  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~w_rx_valid
+  w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.valid
 
-  r_rx_valid := m_dcnt.io.o_flag & w_rx_valid
+  r_rx_frame := r_config.en & io.b_rx.valid & (r_ipg | r_rx_frame)
+  r_rx_valid := r_config.en & m_dcnt.io.o_flag & io.b_rx.valid
   r_rx_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_rx_err | io.b_rx.err))
-  for (s <- 1 until 8) {
-    when (s.U === w_rx_shift) {
-      r_rx_data := Cat(io.b_rx.data, r_rx_data(7, 8 - s))
-    }
-  } 
 
-  r_ipg := (r_ipg & ~w_rx_valid) | w_ipg
+  when (w_rx_shift === 8.U) {
+    r_rx_data := io.b_rx.data
+  }.otherwise {
+    for (s <- 1 until 8) {
+      when (s.U === w_rx_shift) {
+        r_rx_data := Cat(io.b_rx.data, r_rx_data(7, s))
+      }
+    } 
+  }
+
+  r_end := r_rx_frame & ~io.b_rx.valid
+  r_ipg := (r_ipg & ~io.b_rx.valid) | w_ipg
 
   // ------------------------------
-  //           ASYNC FIFO
+  //              FIFO             
   // ------------------------------
-  m_fifo.io.b_in(0).valid := r_rx_valid | w_ipg
+  m_fifo.io.i_flush(0) := false.B
+
+  m_fifo.io.b_in(0).valid := r_rx_valid | w_ipg | r_end
   m_fifo.io.b_in(0).hart := 0.U
   m_fifo.io.b_in(0).ctrl.get.err := r_rx_err
+  m_fifo.io.b_in(0).ctrl.get.end := r_end
   m_fifo.io.b_in(0).ctrl.get.ipg := w_ipg
   m_fifo.io.b_in(0).data.get := r_rx_data  
 
@@ -150,40 +155,72 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   // ******************************
   //           SIMULATION
   // ******************************
+  io.o_dbg_intf.en := r_config.en
+  io.o_dbg_intf.cnt := m_dcnt.io.o_val
+  io.o_dbg_intf.format := Cat(w_use_rgmii, w_use_rmii, w_use_mii)
+  io.o_dbg_intf.valid := r_rx_valid | w_ipg | r_end
+  io.o_dbg_intf.data := r_rx_data
+
   if (p.isSim) {
     dontTouch(w_use_mii)
     dontTouch(w_use_rmii)
     dontTouch(w_use_rgmii)
+    dontTouch(w_rx_limit)
+    dontTouch(w_rx_shift)
   }
 }
-/*
+
 class EthMacRxCtrl (p: EthMacParams) extends Module {
-  import herd.old.eth.EthMacRxFSM._
+  import herd.io.periph.eth.EthMacRxFSM._
   
   val io = IO(new Bundle {
-    val i_config = Input(new EthMacRxCtrlConfigBus())
+    val o_status = Output(new EthMacRxStatusBus(p))
+    val i_config = Input(new EthMacRxConfigBus(p))
 
     val b_frame = Flipped(new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W)))
 
-    val o_idle = Output(Bool())
-    val o_end = Output(Bool())
-    val o_cut = Output(Bool())
-    val o_err = Output(Bool())
+    val b_flow = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val b_buf = if (p.nRxBuffer > 0) Some(Flipped(new BufferIO(log2Ceil(p.nRxBufferData), p.nDataByte))) else None
 
-    val b_port = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val o_dbg_ctrl = Output(new EthMacRxCtrlDebug())
   })  
 
   val m_fcs = Module(new EthCrc32(8))
   val m_bcnt = Module(new Counter(16))
 
   val r_fsm = RegInit(s0IDLE)
-  val r_config = Reg(new EthMacRxCtrlConfigBus())
+  val r_config = Reg(new EthMacRxConfigBus(p))
+  val r_wslct = RegInit(0.U(log2Ceil(p.nRxBuffer + 1).W))
+  val r_wcnt = Reg(UInt(log2Ceil(p.nRxBufferByte + 1).W))
+  val r_wstart = Reg(UInt(log2Ceil(p.nRxBufferByte).W))
+  val r_waddr = RegInit(0.U(log2Ceil(p.nRxBufferByte).W))
   val r_end = RegInit(false.B)
   val r_cut = RegInit(false.B)
+  val r_filter = RegInit(false.B)
   val r_err = RegInit(false.B)
+  val r_mac = Reg(Bool())
   val r_broad = Reg(Bool())
 
+  val w_full = Wire(Bool())
   val w_fcs = Wire(UInt(32.W))
+  val w_frame_valid = Wire(Bool())
+  val w_buf_ready = Wire(Bool())
+  val w_buf_valid = Wire(Bool())
+  val w_buf_full = Wire(Bool())
+  val w_buf_free = Wire(Bool())
+
+  // ******************************
+  //          BUFFER STATE
+  // ****************************** 
+  w_buf_free := (io.i_config.buf_state(r_wslct) === RXSTATE.FREE)
+  w_buf_full := (r_wcnt >= p.nRxBufferByte.U)
+  for (rb <- 0 until p.nRxBuffer) {
+    when ((rb.U =/= r_wslct) & (r_waddr === io.i_config.buf_start(rb)) & (io.i_config.buf_state(rb) =/= RXSTATE.FREE)) {
+      when (io.i_config.buf_state(rb) =/= RXSTATE.FREE) {
+        w_buf_full := true.B
+      }
+    }
+  }
 
   // ******************************
   //              FSM
@@ -197,35 +234,63 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
   m_bcnt.io.i_init := true.B
   m_bcnt.io.i_en := false.B
 
-  io.o_idle := (r_fsm === s0IDLE)
-  io.o_end := r_end
-  io.o_cut := r_cut
-  io.o_err := r_err
-  io.b_port := DontCare
-  io.b_port.valid := false.B
-  io.b_port.hart := 0.U
-  m_fcs.io.i_bits := DontCare
-  
-  io.b_frame.ready := io.b_port.ready & (r_fsm =/= s0IDLE)  
+  io.o_status := DontCare
+  io.o_status.idle := (r_fsm === s0IDLE)
+  io.o_status.cut := r_cut
+  io.o_status.err := r_err
+  io.o_status.filter := r_filter
+  io.o_status.end := r_end
+  io.o_status.buf_wslct := r_wslct
+  io.o_status.buf_wstart := r_wstart
+  io.o_status.buf_wcnt := r_wcnt
 
+  io.b_frame.ready := (r_fsm =/= s0IDLE) & ((~r_config.buf & io.b_flow.ready) | (r_config.buf & ~w_buf_full)) | (r_fsm === s5IPG)
+  w_frame_valid := io.b_frame.valid & ~io.b_frame.ctrl.get.ipg & ~io.b_frame.ctrl.get.end
+
+  io.b_flow := DontCare
+  io.b_flow.valid := ((r_fsm === s2DST) | (r_fsm === s3BYTE) | (r_fsm === s4RAW)) & ~r_config.buf & w_frame_valid
+  io.b_flow.hart := 0.U
+  io.b_flow.data.get := io.b_frame.data.get
+
+  if (p.nRxBuffer > 0) {
+    w_buf_valid := ((r_fsm === s2DST) | (r_fsm === s3BYTE) | (r_fsm === s4RAW)) & r_config.buf & w_frame_valid & ~w_buf_full
+    w_buf_ready := true.B
+
+    io.b_buf.get.en := w_buf_valid 
+    io.b_buf.get.wen := SIZE.toMask(p.nDataByte, SIZE.B1.U) << r_waddr(log2Ceil(p.nDataByte) - 1, 0)
+    io.b_buf.get.addr := (r_waddr >> log2Ceil(p.nDataByte).U)
+    io.b_buf.get.wdata := io.b_frame.data.get << (r_waddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
+  } else {
+    w_buf_valid := false.B
+    w_buf_ready := false.B
+  }
+
+  w_full := (~r_config.buf & ~io.b_flow.ready) | (r_config.buf & w_buf_full)
+    
   switch (r_fsm) {
     // ------------------------------
     //             INIT
     // ------------------------------
     is (s0IDLE) {
       when (io.i_config.en & io.b_frame.valid) {
+        r_config := io.i_config
         r_end := false.B
         r_cut := false.B
+        r_filter := false.B
         r_err := false.B
-        when (~io.i_config.raw) { 
-          r_fsm := s1PRE
-          r_config := io.i_config
-          for (m <- 0 until 6) {
-            r_config.mac(m) := io.i_config.mac(6 - 1 - m)
+        r_mac := true.B
+        r_broad := true.B
+        r_wstart := r_waddr
+        r_wcnt := 0.U
+
+        when (~w_full & w_frame_valid) {
+          when (~io.i_config.raw) { 
+            r_fsm := s1PRE
+          }.otherwise {   
+            r_fsm := s4RAW    
           }
-        }.otherwise {   
-          r_fsm := s5RAW
-          r_config := io.i_config       
+        }.otherwise {
+          r_fsm := s5IPG
         }
       }
     }
@@ -236,23 +301,28 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
     is (s1PRE) {
       r_fsm := s1PRE
 
-      when (io.b_frame.valid & io.b_port.ready) {
-        r_fsm := s4IPG
-        r_cut := true.B
-        r_err := true.B
-        switch (io.b_frame.data.get) {
-          is ("h55".U) {
-            r_fsm := s1PRE
-            r_cut := false.B
-            r_err := false.B
-          }
-          is ("hd5".U) {
-            r_fsm := s2DST
-            r_cut := false.B
-            r_err := false.B
+      when (io.b_frame.valid) {
+        when (io.b_frame.ctrl.get.ipg | io.b_frame.ctrl.get.end) {
+          r_fsm := Mux(io.b_frame.ctrl.get.ipg, s0IDLE, s5IPG)
+          r_end := true.B
+          r_cut := true.B
+          r_waddr := r_wstart
+        }.otherwise {
+          r_err := true.B
+          switch (io.b_frame.data.get) {
+            is ("h55".U) {
+              r_fsm := s1PRE
+              r_cut := false.B
+              r_err := false.B
+            }
+            is ("hd5".U) {
+              r_fsm := s2DST
+              r_cut := false.B
+              r_err := false.B
+            }
           }
         }
-      }    
+      }         
     }
 
     // ------------------------------
@@ -263,39 +333,59 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
-      m_fcs.io.i_bits := io.b_frame.data.get
-      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
-      io.b_port.data.get := io.b_frame.data.get      
+      m_bcnt.io.i_en := false.B
 
-      when (io.b_frame.valid & io.b_port.ready) {
-        m_bcnt.io.i_en := true.B  
-
-        when (io.b_frame.ctrl.get.end) {
-          r_fsm := s4IPG
+      when (io.b_frame.valid) {
+        when (io.b_frame.ctrl.get.ipg | io.b_frame.ctrl.get.end) {
+          r_fsm := Mux(io.b_frame.ctrl.get.ipg, s0IDLE, s5IPG)
+          r_end := true.B
           r_cut := true.B
-          r_err := true.B
-        }.elsewhen (m_bcnt.io.o_val === 0.U) {
-          r_broad := (io.b_frame.data.get === "hff".U)
-
-          when ((io.b_frame.data.get =/= "hff".U) & (io.b_frame.data.get =/= r_config.mac(0))) {
-            r_fsm := s4IPG
-            r_cut := true.B
-            r_err := true.B
+          when (r_config.filter_cut) {
+            r_filter := true.B
+            r_waddr := r_wstart
+          }.otherwise {
+            when (r_wslct === (p.nRxBuffer - 1).U) {
+              r_wslct := 0.U
+            }.otherwise {
+              r_wslct := r_wslct + 1.U
+            }
           }
         }.otherwise {
-          when (r_broad & (io.b_frame.data.get =/= "hff".U)) {
-            r_fsm := s4IPG
+          when (~w_full) {
+            m_bcnt.io.i_en := true.B
+            if (p.nRxBuffer > 0) {
+              when (r_config.buf) {
+                r_waddr := r_waddr + 1.U
+                r_wcnt := r_wcnt + 1.U              
+              }
+            }  
+
+            r_mac := r_mac & (io.b_frame.data.get === r_config.mac(5.U - m_bcnt.io.o_val))
+            r_broad := r_broad & (io.b_frame.data.get === "hff".U)
+
+            when(m_bcnt.io.o_flag) {
+              when (r_config.filter_mac & (~r_mac | (io.b_frame.data.get =/= r_config.mac(5.U - m_bcnt.io.o_val))) & (~r_broad | (io.b_frame.data.get =/= "hff".U))) {
+                r_fsm := s5IPG
+                r_filter := true.B
+                r_waddr := r_wstart
+              }.elsewhen (r_config.filter_broad & (~r_mac | (io.b_frame.data.get =/= r_config.mac(5.U - m_bcnt.io.o_val)))) {
+                r_fsm := s5IPG
+                r_filter := true.B
+                r_waddr := r_wstart
+              }.otherwise {
+                r_fsm := s3BYTE
+              }
+            }
+          }.otherwise {
+            r_fsm := s5IPG
+            r_end := true.B
             r_cut := true.B
-            r_err := true.B
-          }.elsewhen(~r_broad & (io.b_frame.data.get =/= r_config.mac(m_bcnt.io.o_val))) {
-            r_fsm := s4IPG
-            r_cut := true.B
-            r_err := true.B
-          }.elsewhen(m_bcnt.io.o_flag) {
-            r_fsm := s3BYTE
+            when (r_config.filter_cut) {
+              r_waddr := r_wstart
+            }
           }
         }
-      }      
+      }     
     }
 
     // ------------------------------
@@ -304,48 +394,116 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
     is (s3BYTE) {
       r_fsm := s3BYTE
 
-      m_bcnt.io.i_limit := 6.U
+      m_bcnt.io.i_limit := 0.U
       m_bcnt.io.i_init := false.B
-      m_fcs.io.i_bits := io.b_frame.data.get
-      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
-      io.b_port.data.get := io.b_frame.data.get   
+      m_bcnt.io.i_en := false.B
 
-      when (io.b_frame.valid & io.b_port.ready) {
-        m_bcnt.io.i_en := true.B  
-
-        when (io.b_frame.ctrl.get.end) {
-          r_fsm := s0IDLE
+      when (io.b_frame.valid) {
+        when (io.b_frame.ctrl.get.ipg | (io.b_frame.ctrl.get.end & (r_wcnt < 64.U))) {
+          r_fsm := Mux(io.b_frame.ctrl.get.ipg, s0IDLE, s5IPG)
           r_end := true.B
-          r_err := (w_fcs =/= r_config.fcs_cmp)
-        }.elsewhen (m_bcnt.io.o_flag) {
-          r_fsm := s3BYTE
-        } 
-      }
-    }
-
-    // ------------------------------
-    //     INTERPACKET GAP (IPG)
-    // ------------------------------
-    is (s4IPG) {
-      r_fsm := s4IPG
-
-      when (io.b_frame.valid & io.b_frame.ctrl.get.end) {
-        r_fsm := s0IDLE
-      }
+          r_cut := true.B
+          when (r_config.filter_cut) {
+            r_filter := true.B
+            r_waddr := r_wstart
+          }
+        }.otherwise {
+          when (io.b_frame.ctrl.get.end) {
+            r_fsm := s5IPG
+            r_end := true.B
+            when (r_config.filter_fcs & (w_fcs =/= r_config.fcs_cmp)) {
+              r_err := true.B
+              r_filter := true.B
+              r_waddr := r_wstart
+            }.otherwise {
+              when (r_wslct === (p.nRxBuffer - 1).U) {
+                r_wslct := 0.U
+              }.otherwise {
+                r_wslct := r_wslct + 1.U
+              }
+            }
+          }.otherwise {
+            when (~w_full) {
+              m_bcnt.io.i_en := true.B
+              if (p.nRxBuffer > 0) {
+                when (r_config.buf) {
+                  r_waddr := r_waddr + 1.U
+                  r_wcnt := r_wcnt + 1.U              
+                }
+              } 
+            }.otherwise {
+              r_fsm := s5IPG
+              r_end := true.B
+              r_cut := true.B
+              when (r_config.filter_cut) {
+                r_waddr := r_wstart
+              }
+            }             
+          }
+        }
+      } 
     }
 
     // ------------------------------
     //              RAW
     // ------------------------------
-    is (s5RAW) {
-      r_fsm := s5RAW
+    is (s4RAW) {
+      r_fsm := s4RAW
 
-      io.b_port.valid := io.b_frame.valid & ~io.b_frame.ctrl.get.end
-      io.b_port.data.get := io.b_frame.data.get
+      m_bcnt.io.i_limit := 0.U
+      m_bcnt.io.i_init := false.B
+      m_bcnt.io.i_en := false.B
 
-      when (io.b_frame.valid & io.b_frame.ctrl.get.end) {
+      when (io.b_frame.valid) {
+        when (io.b_frame.ctrl.get.ipg) {
+          r_fsm := Mux(io.b_frame.ctrl.get.ipg, s0IDLE, s5IPG)
+          r_end := true.B
+          r_cut := true.B
+          when (r_wslct === (p.nRxBuffer - 1).U) {
+            r_wslct := 0.U
+          }.otherwise {
+            r_wslct := r_wslct + 1.U
+          }          
+        }.otherwise {
+          when (~w_full) {            
+            m_bcnt.io.i_en := true.B
+            if (p.nRxBuffer > 0) {
+              when (r_config.buf) {
+                r_waddr := r_waddr + 1.U
+                r_wcnt := r_wcnt + 1.U              
+              }
+            }  
+
+            when (io.b_frame.ctrl.get.end) {
+              r_fsm := s5IPG
+              r_end := true.B
+              when (r_wslct === (p.nRxBuffer - 1).U) {
+                r_wslct := 0.U
+              }.otherwise {
+                r_wslct := r_wslct + 1.U
+              } 
+            }
+          }.otherwise {
+            r_fsm := s5IPG
+            r_end := true.B
+            r_cut := true.B
+            when (r_config.filter_cut) {
+              r_waddr := r_wstart
+            }           
+          } 
+        }
+      }    
+    }
+
+    // ------------------------------
+    //     INTERPACKET GAP (IPG)
+    // ------------------------------
+    is (s5IPG) {
+      r_fsm := s5IPG
+
+      when (io.b_frame.valid & io.b_frame.ctrl.get.ipg) {
         r_fsm := s0IDLE
-      }      
+      }
     }
   }
 
@@ -355,16 +513,33 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
   m_fcs.io.i_init := r_config.fcs_init
   m_fcs.io.i_poly := r_config.fcs_poly
 
-  m_fcs.io.i_en := io.b_frame.valid & ~io.b_frame.ctrl.get.end & io.b_port.ready
+  m_fcs.io.i_en := w_frame_valid & ((~r_config.buf & io.b_flow.ready) | (r_config.buf & ~w_buf_full))
   m_fcs.io.i_first := (m_bcnt.io.o_val === 0.U) & (r_fsm === s2DST)  
+  m_fcs.io.i_bits := io.b_frame.data.get
 
   w_fcs := m_fcs.io.o_crc
+  
+  // ******************************
+  //           SIMULATION
+  // ******************************
+  io.o_dbg_ctrl.fsm := r_fsm.asUInt
+  io.o_dbg_ctrl.ready := (r_fsm =/= s0IDLE) & ((~r_config.buf & io.b_flow.ready) | (r_config.buf & ~w_buf_full)) | (r_fsm === s5IPG)
+  io.o_dbg_ctrl.valid := io.b_frame.valid
+  io.o_dbg_ctrl.ipg := io.b_frame.ctrl.get.ipg
+  io.o_dbg_ctrl.end := io.b_frame.ctrl.get.end
+  io.o_dbg_ctrl.data := io.b_frame.data.get
+  io.o_dbg_ctrl.full := w_full
+
+  if (p.isSim) {
+    dontTouch(w_buf_free)
+    dontTouch(w_buf_full)
+  }  
 }
 
 class EthMacRx (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
-    val i_config = Input(new EthMacRxConfigBus())
-    val o_status = Output(new EthMacRxStatusBus())
+    val i_config = Input(new EthMacRxConfigBus(p))
+    val o_status = Output(new EthMacRxStatusBus(p))
 
     val clk_rx = Input(Clock())
     val rst_rx = Input(Bool())
@@ -372,58 +547,113 @@ class EthMacRx (p: EthMacParams) extends Module {
     val i_col = Input(Bool())
     val i_crs = Input(Bool())
 
-    val b_port = Vec(p.nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+    val b_flow = Vec(p.nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+    val b_buf = if (p.nRxBuffer > 0) Some(new BufferIO(log2Ceil(p.nRxBufferData), p.nDataByte)) else None
+
+    val o_dbg_ctrl = Output(new EthMacRxCtrlDebug())
+    val o_dbg_intf = Output(new EthMacRxIntfDebug())
   })  
 
-  val m_config = Module(new GenAFifo(p, new EthMacRxIntfConfigBus(), UInt(0.W), 4, 2))
-  val m_intf = Module(new EthMacRxIntf(p))
-  val m_ctrl = Module(new EthMacRxCtrl(p))
-  val m_buf = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxBufferDepth, 1, p.nDataByte, false))
+  val m_status = Module(new SyncFF(p, new EthMacRxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new SyncFF(p, new EthMacRxConfigBus(p), UInt(0.W), 2))
+  val m_intf = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxIntf(p))}
+  val m_ctrl = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxCtrl(p))}
+  val m_flow_in = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), 1, 1, false))}
+  val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
+  val m_flow_out = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxFlowDepth, 1, p.nDataByte, false))
+  val m_buf = if (p.nRxBuffer > 0) Some(Module(new Data2ClkRam("", p.nRxBufferData, p.nDataByte))) else None
 
-  val r_config = Reg(new EthMacRxIntfConfigBus())
+  // ******************************
+  //             STATUS
+  // ****************************** 
+  m_status.io.clk_in := io.clk_rx
+  m_status.io.rst_in := io.rst_rx
 
+  m_status.io.b_in.hart := 0.U
+  m_status.io.b_in.ctrl.get := m_ctrl.io.o_status
+
+  m_status.io.clk_out := clock
+  m_status.io.rst_out := reset.asBool
+  io.o_status := m_status.io.b_out.ctrl.get
+  io.o_status.flow_depth := p.nRxFlowDepth.U
+  for (db <- 0 until 4) {
+    if ((pow(2, db).toInt) <= p.nDataByte) {
+      io.o_status.flow_av(db) := m_flow_out.io.b_out(pow(2, db).toInt - 1).ready
+    } else {
+      io.o_status.flow_av(db) := true.B
+    }
+  }
+  io.o_status.buf_depth := p.nRxBufferDepth.U
+  
+  // ******************************
+  //             CONFIG
+  // ****************************** 
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
-  m_config.io.b_in.valid := true.B 
-  m_config.io.b_in.hart := 0.U
-  m_config.io.b_in.ctrl.get := io.i_config.intf
-   
-  m_config.io.clk_out := io.clk_rx
-  m_config.io.rst_out := io.rst_rx.asBool
-  m_config.io.b_out.ready := true.B
-  when (m_config.io.b_out.valid) {
-    r_config := m_config.io.b_out.ctrl.get
-  }
 
-  m_intf.io.i_config := r_config
-  m_intf.io.clk_rx := io.clk_rx
-  m_intf.io.rst_rx := io.rst_rx
+  m_config.io.b_in.hart := 0.U
+  m_config.io.b_in.ctrl.get := io.i_config
+
+  m_config.io.clk_out := io.clk_rx
+  m_config.io.rst_out := io.rst_rx
+
+  // ******************************
+  //             FRAME
+  // ****************************** 
+  m_intf.io.i_config := m_config.io.b_out.ctrl.get
   m_intf.io.b_rx <> io.b_rx
   m_intf.io.i_col := io.i_col
   m_intf.io.i_crs := io.i_crs
 
-  m_ctrl.io.i_config := io.i_config.ctrl
+  m_ctrl.io.i_config := m_config.io.b_out.ctrl.get
   m_ctrl.io.b_frame <> m_intf.io.b_frame
 
-  m_buf.io.i_flush(0) := m_ctrl.io.o_err
-  m_buf.io.b_in(0) <> m_ctrl.io.b_port
+  // ******************************
+  //              FLOW
+  // ****************************** 
+  m_flow_in.io.i_flush(0) := false.B
+  m_flow_out.io.i_flush(0) := false.B
 
-  io.b_port <> m_buf.io.b_out
-  
-  io.o_status.idle := m_ctrl.io.o_idle
-  io.o_status.end := m_ctrl.io.o_end
-  io.o_status.cut := m_ctrl.io.o_cut
-  io.o_status.err := m_ctrl.io.o_err
-  io.o_status.deep := (p.nRxBufferDepth >= 1518).B
-  for (db <- 0 until 4) {
-    if ((pow(2, db).toInt) <= p.nDataByte) {
-      io.o_status.av(db) := m_buf.io.o_val(pow(2, db).toInt - 1).valid
-    } else {
-      io.o_status.av(db) := false.B
-    }
+  m_flow_in.io.b_in(0) <> m_ctrl.io.b_flow
+
+  m_flow.io.clk_in := clock
+  m_flow.io.rst_in := reset.asBool
+  m_flow.io.b_in <> m_flow_in.io.b_out(0)
+
+  m_flow.io.clk_out := io.clk_rx
+  m_flow.io.rst_out := io.rst_rx
+  m_flow_out.io.b_in(0) <> m_flow.io.b_out  
+
+  io.b_flow <> m_flow_out.io.b_out
+
+  // ******************************
+  //             BUFFER
+  // ******************************
+  if (p.nTxBuffer > 0) {
+    m_buf.get.io.b_port(0).clk := io.clk_rx
+    m_buf.get.io.b_port(0).rst := io.rst_rx
+    m_buf.get.io.b_port(0).en := m_ctrl.io.b_buf.get.en
+    m_buf.get.io.b_port(0).wen := m_ctrl.io.b_buf.get.wen
+    m_buf.get.io.b_port(0).addr := m_ctrl.io.b_buf.get.addr
+    m_buf.get.io.b_port(0).wdata := m_ctrl.io.b_buf.get.wdata
+    m_ctrl.io.b_buf.get.rdata := DontCare
+
+    m_buf.get.io.b_port(1).clk := clock
+    m_buf.get.io.b_port(1).rst := reset.asBool
+    m_buf.get.io.b_port(1).en := io.b_buf.get.en
+    m_buf.get.io.b_port(1).wen := io.b_buf.get.wen
+    m_buf.get.io.b_port(1).addr := io.b_buf.get.addr
+    m_buf.get.io.b_port(1).wdata := io.b_buf.get.wdata
+    io.b_buf.get.rdata := m_buf.get.io.b_port(1).rdata
   }
+  
+  // ******************************
+  //           SIMULATION
+  // ******************************
+  io.o_dbg_intf := m_intf.io.o_dbg_intf
+  io.o_dbg_ctrl := m_ctrl.io.o_dbg_ctrl
 }
-*/
+
 object EthMacRxIntf extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
     new EthMacRxIntf(EthMacConfigBase),
@@ -437,7 +667,7 @@ object EthMacRxIntf extends App {
     )      
   )
 }
-/*
+
 object EthMacRxCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
     new EthMacRxCtrl(EthMacConfigBase),
@@ -464,4 +694,4 @@ object EthMacRx extends App {
       args
     )      
   )
-}*/
+}

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 03:36:14 pm                                       *
+ * Last Modified: 2024-04-23 03:56:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -156,6 +156,20 @@ object COMMON {
   def ETH_MAC0_TX_BUF_STATE1  = "h4081054"
   def ETH_MAC0_TX_BUF_START   = "h4081100"
   def ETH_MAC0_TX_BUF_SIZE    = "h4081180"
+
+  def ETH_MAC0_RX_STATUS      = "h4082000"
+  def ETH_MAC0_RX_CONFIG      = "h4082004"
+  def ETH_MAC0_RX_FLOW_DEPTH  = "h4082010"
+  def ETH_MAC0_RX_FLOW_SIZE   = "h4082014"
+  def ETH_MAC0_RX_FLOW_DATA   = "h4082018"
+  def ETH_MAC0_RX_BUF_DEPTH   = "h4082040"
+  def ETH_MAC0_RX_BUF_WSLCT   = "h4082044"
+  def ETH_MAC0_RX_BUF_WCNT    = "h4082048"
+  def ETH_MAC0_RX_BUF_STATE   = "h4082050"
+  def ETH_MAC0_RX_BUF_STATE0  = "h4082050"
+  def ETH_MAC0_RX_BUF_STATE1  = "h4082054"
+  def ETH_MAC0_RX_BUF_START   = "h4082100"
+  def ETH_MAC0_RX_BUF_SIZE    = "h4082180"
 
   def ETH_MAC0_TX_BUF_DATA    = "h40a0000"
   def ETH_MAC0_RX_BUF_DATA    = "h40b0000"

@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-18 02:31:15 pm                                       *
+ * Last Modified: 2024-04-26 08:35:06 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -24,7 +24,7 @@ import herd.common.gen._
 
 class EthMac (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
-    val b_mmap = new EthMacMMapIO(p, p.nDataByte, p.nTxBuffer)
+    val b_mmap = new EthMacMMapIO(p, p.nDataByte, p.nTxBuffer, p.nRxBuffer)
 
     val clk_mdio = Input(Clock())
     val rst_mdio = Input(Bool())
@@ -36,11 +36,14 @@ class EthMac (p: EthMacParams) extends Module {
     val rst_tx = Input(Bool())
 
     val b_mii = new EthMiiIO()
+
+    val o_dbg = Output(new EthMacDebug())
   })  
 
   val m_mdio = Module(new EthMacMdio(p))
-//  val m_rx = Module(new EthMacRx(p))
   val m_tx = Module(new EthMacTx(p))
+  val m_rx = Module(new EthMacRx(p))
+  val m_loop = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), 8, 2))
 
   // ******************************
   //              INIT
@@ -76,7 +79,7 @@ class EthMac (p: EthMacParams) extends Module {
   io.b_mmap.config := Cat(  0.U(8.W),
                             0.U((8 - SPEED.NBIT).W), r_config.speed,
                             0.U((8 - FORMAT.NBIT).W), r_config.format,
-                            0.U(7.W), r_config.en)
+                            0.U(7.W), r_config.loop, r_config.en)
   io.b_mmap.mac := r_config.mac.asUInt
   io.b_mmap.fcs_init := r_config.fcs_init
   io.b_mmap.fcs_poly := r_config.fcs_poly
@@ -88,6 +91,7 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------ 
   when (io.b_mmap.wen(WEN.CONFIG)) {
     r_config.en := io.b_mmap.wdata(0)
+    r_config.loop := io.b_mmap.wdata(1)
     r_config.format := io.b_mmap.wdata(8 + FORMAT.NBIT - 1, 8)
     r_config.speed := io.b_mmap.wdata(16 + SPEED.NBIT - 1, 16)
   }   
@@ -211,7 +215,6 @@ class EthMac (p: EthMacParams) extends Module {
     r_config.tx_en := io.b_mmap.wdata(0)
     r_config.tx_buf := io.b_mmap.wdata(1)
     r_config.tx_raw := io.b_mmap.wdata(2)
-    r_config.tx_dpad := io.b_mmap.wdata(23, 16)
   }    
   when (io.b_mmap.wen(WEN.TX_DPAD)) {
     r_config.tx_dpad := io.b_mmap.wdata
@@ -276,72 +279,151 @@ class EthMac (p: EthMacParams) extends Module {
 
   m_tx.io.clk_tx := io.clk_tx
   m_tx.io.rst_tx := io.rst_tx
-  m_tx.io.b_tx <> io.b_mii.tx  
+  m_tx.io.b_tx <> io.b_mii.tx 
 
-//  // ******************************
-//  //              RX
-//  // ******************************
-//  // ------------------------------
-//  //             READ
-//  // ------------------------------ 
-//  if (p.useMMap) {
-//    io.b_mmap.rx_status := Cat( 0.U(8.W),
-//                                    0.U(8.W),
-//                                    0.U(4.W), m_rx.io.o_status.av.asUInt,
-//                                    0.U(3.W), m_rx.io.o_status.deep, m_rx.io.o_status.err, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
-//    io.b_mmap.rx_config := Cat( 0.U(8.W),
-//                                    0.U(8.W),
-//                                    r_config.rx.intf.ipg, 
-//                                    0.U(7.W), r_config.rx.ctrl.raw, r_config.rx.ctrl.en)
-//    io.b_mmap.rx_depth := p.nRxBufferDepth.U
-//  } else {
-//    io.o_status.get.rx := m_rx.io.o_status
-//  }
-//
-//  // ------------------------------
-//  //             WRITE
-//  // ------------------------------ 
-//  if (p.useMMap) {
-//    when (io.b_mmap.wen(9)) {
-//      r_config.rx.ctrl.en := io.b_mmap.wdata(0)
-//      r_config.rx.ctrl.raw := io.b_mmap.wdata(1)
-//      r_config.rx.intf.ipg := io.b_mmap.wdata(15, 8)
-//    }    
-//
-//    w_config.rx := r_config.rx
-//    for (b <- 0 until 6) {
-//      w_config.rx.ctrl.mac(b) := r_config.mac((b + 1) * 8 - 1, b * 8)
-//    }    
-//    w_config.rx.ctrl.fcs_init := r_config.fcs_init
-//    w_config.rx.ctrl.fcs_poly := r_config.fcs_poly
-//    w_config.rx.ctrl.fcs_cmp := r_config.fcs_cmp
-//    w_config.rx.intf.format := r_config.format
-//  } else {
-//    w_config.rx := io.i_config.get.rx
-//  }
-//
+  // ******************************
+  //              RX
+  // ******************************
+  val w_rx_buf_state = Wire(UInt(64.W))
+
+  w_rx_buf_state := r_config.rx_buf_state.asUInt
+
+  // ------------------------------
+  //             READ
+  // ------------------------------ 
+  io.b_mmap.rx_status := Cat( 0.U(8.W),
+                              0.U(8.W),
+                              0.U(4.W), m_rx.io.o_status.flow_av.asUInt,
+                              0.U(3.W), m_rx.io.o_status.err, m_rx.io.o_status.filter, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
+  io.b_mmap.rx_config := Cat( 0.U(4.W), r_config.rx_filter_fcs, r_config.rx_filter_broad, r_config.rx_filter_mac, r_config.rx_filter_cut,  
+                              0.U(8.W),
+                              0.U(8.W),
+                              0.U(5.W), r_config.rx_raw, r_config.rx_buf, r_config.rx_en)                      
+  io.b_mmap.rx_flow_depth := p.nRxFlowDepth.U
+  io.b_mmap.rx_flow_size := r_config.rx_flow_size
+                  
+  if (p.nRxBuffer > 0) {
+    io.b_mmap.rx_buf_depth := p.nRxBufferDepth.U
+    io.b_mmap.rx_buf_wslct := m_rx.io.o_status.buf_wslct
+    io.b_mmap.rx_buf_wcnt := m_rx.io.o_status.buf_wcnt
+    io.b_mmap.rx_buf_state(0) := w_rx_buf_state(31, 0)
+    io.b_mmap.rx_buf_state(1) := w_rx_buf_state(63, 31)  
+    io.b_mmap.rx_buf_start := 0.U.asTypeOf(io.b_mmap.rx_buf_start)
+    io.b_mmap.rx_buf_size := 0.U.asTypeOf(io.b_mmap.rx_buf_size)
+    for (tb <- 0 until p.nRxBuffer) {
+      io.b_mmap.rx_buf_start(tb) := r_config.rx_buf_start(tb)
+      io.b_mmap.rx_buf_size(tb) := r_config.rx_buf_size(tb)
+    }
+  } else {
+    io.b_mmap.rx_buf_depth := 0.U
+    io.b_mmap.rx_buf_wslct := 0.U
+    io.b_mmap.rx_buf_wcnt := 0.U
+    io.b_mmap.rx_buf_state(0) := 0.U
+    io.b_mmap.rx_buf_state(1) := 0.U
+    io.b_mmap.rx_buf_start := 0.U.asTypeOf(io.b_mmap.rx_buf_start)
+    io.b_mmap.rx_buf_size := 0.U.asTypeOf(io.b_mmap.rx_buf_size)
+  }
+
+  // ------------------------------
+  //             WRITE
+  // ------------------------------ 
+  r_status.rx_idle := m_rx.io.o_status.idle
+  r_status.rx_buf_wslct := m_rx.io.o_status.buf_wslct
+
+  when (io.b_mmap.wen(WEN.RX_CONFIG)) {
+    r_config.rx_en := io.b_mmap.wdata(0)
+    r_config.rx_buf := io.b_mmap.wdata(1)
+    r_config.rx_raw := io.b_mmap.wdata(2)
+    r_config.rx_filter_cut := io.b_mmap.wdata(24)
+    r_config.rx_filter_mac := io.b_mmap.wdata(25)
+    r_config.rx_filter_broad := io.b_mmap.wdata(26)
+    r_config.rx_filter_fcs := io.b_mmap.wdata(27)
+  }   
+  when (io.b_mmap.wen(WEN.RX_BUF_STATE0)) {
+    for (tb <- 0 until min(32, p.nTxBuffer)) {
+      r_config.rx_buf_state(tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    }      
+  }
+  when (io.b_mmap.wen(WEN.RX_BUF_STATE1)) {
+    for (tb <- 0 until (p.nTxBuffer - 32)) {
+      r_config.rx_buf_state(32 + tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    }      
+  }
+
+  for (tb <- 0 until p.nTxBuffer) {
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & r_status.rx_idle & ~m_rx.io.o_status.idle & (r_config.rx_buf_state(tb) === RXSTATE.FREE) & (r_status.rx_buf_wslct === tb.U)) {
+      r_config.rx_buf_state(tb) := RXSTATE.WRITE
+      r_config.rx_buf_start(tb) := m_rx.io.o_status.buf_wstart
+    }
+
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.end & (r_config.rx_buf_state(tb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === tb.U)) {
+      r_config.rx_buf_state(tb) := RXSTATE.WAIT
+      r_config.rx_buf_size(tb) := m_rx.io.o_status.buf_wcnt
+    }
+
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.filter & (r_config.rx_buf_state(tb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === tb.U)) {
+      r_config.rx_buf_state(tb) := RXSTATE.FREE
+      r_config.rx_buf_size(tb) := 0.U
+    }
+  }
+
   // ------------------------------
   //             MODULE
   // ------------------------------ 
-//  if (p.useMMap) {
-//    m_rx.io.b_port <> io.b_mmap.rx_frame
-//  } else {
-//    m_rx.io.b_port <> io.b_port.get.rx
-//  }
-//
-//  m_rx.io.i_config := w_config.rx
-//
-//  m_rx.io.clk_rx := io.clk_rx
-//  m_rx.io.rst_rx := io.rst_rx
-//  m_rx.io.b_rx <> io.b_mii.rx
-//  m_rx.io.i_crs := io.b_mii.crs
-//  m_rx.io.i_col := io.b_mii.col
+  m_rx.io.b_flow <> io.b_mmap.rx_flow_data
+  if (p.nRxBuffer > 0) m_rx.io.b_buf.get <> io.b_mmap.rx_buf_data.get
 
-  io.b_mii.rx <> DontCare
+  m_rx.io.i_config.en := r_config.en & r_config.rx_en
+  m_rx.io.i_config.format := r_config.format
+  m_rx.io.i_config.speed := r_config.speed
+  m_rx.io.i_config.buf := r_config.rx_buf
+  m_rx.io.i_config.raw := r_config.rx_raw
+  m_rx.io.i_config.filter_cut := r_config.rx_filter_cut
+  m_rx.io.i_config.filter_mac := r_config.rx_filter_mac
+  m_rx.io.i_config.filter_broad := r_config.rx_filter_broad
+  m_rx.io.i_config.filter_fcs := r_config.rx_filter_fcs
+  m_rx.io.i_config.ipg := r_config.ipg
+  m_rx.io.i_config.mac := r_config.mac  
+  m_rx.io.i_config.fcs_init := r_config.fcs_init
+  m_rx.io.i_config.fcs_poly := r_config.fcs_poly
+  m_rx.io.i_config.fcs_cmp := r_config.fcs_cmp
+  m_rx.io.i_config.buf_state := r_config.rx_buf_state
+  m_rx.io.i_config.buf_start := r_config.rx_buf_start
+  m_rx.io.i_config.buf_size := r_config.rx_buf_size  
+
+  m_rx.io.clk_rx := io.clk_rx
+  m_rx.io.rst_rx := io.rst_rx
+  m_rx.io.b_rx <> io.b_mii.rx 
+  m_rx.io.i_crs := io.b_mii.crs
+  m_rx.io.i_col := io.b_mii.col 
+
+  // ******************************
+  //              LOOP
+  // ******************************
+  m_loop.io.clk_in := io.clk_tx
+  m_loop.io.rst_in := io.rst_tx
+  m_loop.io.b_in.valid := r_config.loop & m_tx.io.b_tx.valid
+  m_loop.io.b_in.hart := 0.U
+  m_loop.io.b_in.data.get := m_tx.io.b_tx.data
+
+  m_loop.io.clk_out := io.clk_rx
+  m_loop.io.rst_out := io.rst_rx
+  m_loop.io.b_out.ready := r_config.loop
+
+  when (r_config.loop) {
+    io.b_mii.tx.valid := false.B
+    m_rx.io.b_rx.valid := m_loop.io.b_out.valid
+    m_rx.io.b_rx.data := m_loop.io.b_out.data.get
+    m_rx.io.b_rx.err := false.B
+    m_rx.io.i_crs := false.B
+    m_rx.io.i_col := false.B
+  }
 
   // ******************************
   //           SIMULATION
   // ******************************
+  io.o_dbg.rx_ctrl := m_rx.io.o_dbg_ctrl
+  io.o_dbg.rx_intf := m_rx.io.o_dbg_intf
   if (p.isSim) {
 
   }  

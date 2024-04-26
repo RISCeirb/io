@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:22:52 am                                       *
+ * Last Modified: 2024-04-22 03:00:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -57,7 +57,6 @@ object IOPltfConfigBase extends IOPltfConfig (
   nScan7s = 1,
   nEthMac = 1,
   hasEthMacFormat = Array("MII"),
-  nEthMacRxDepth = 32,
   nEthMacTxFlowDepth = 32,
   nEthMacTxBuffer = 2,
   nEthMacTxBufferDepth = 256,

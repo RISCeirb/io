@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:43:34 am                                       *
+ * Last Modified: 2024-04-26 11:51:09 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -81,7 +81,7 @@ class EthMacTxConfigBus(p: EthMacParams) extends Bundle {
 
 class EthMaxTxFrameBus extends Bundle {
   val start = Bool()
-  val end = Bool()
+  val ipg = Bool()
 }
 
 // ******************************
@@ -91,12 +91,14 @@ class EthMacRxStatusBus(p: EthMacParams) extends Bundle {
   val idle = Bool()
   val cut = Bool()
   val err = Bool()
+  val filter = Bool()
   val end = Bool()
   val flow_depth = UInt(32.W)
   val flow_av = Vec(4, Bool())
   val flow_size = UInt(32.W)
   val buf_depth = UInt(32.W)
   val buf_wslct = UInt(log2Ceil(p.nRxBuffer + 1).W)
+  val buf_wstart = UInt(log2Ceil(p.nRxBufferByte).W)
   val buf_wcnt = UInt(log2Ceil(p.nRxBufferByte + 1).W)
 }
 
@@ -106,6 +108,10 @@ class EthMacRxConfigBus(p: EthMacParams) extends Bundle {
   val speed = UInt(SPEED.NBIT.W)
   val buf = Bool()
   val raw = Bool()
+  val filter_cut = Bool()
+  val filter_mac = Bool()
+  val filter_broad = Bool()
+  val filter_fcs = Bool()
   val mac = Vec(6, UInt(8.W))
   val fcs_init = UInt(32.W)
   val fcs_poly = UInt(32.W)
@@ -118,6 +124,7 @@ class EthMacRxConfigBus(p: EthMacParams) extends Bundle {
 }
 
 class EthMaxRxFrameBus extends Bundle {
+  val err = Bool()
   val end = Bool()
   val ipg = Bool()
 }
@@ -155,7 +162,7 @@ class EthMacStatusBus(p: EthMacParams) extends Bundle {
   val tx_end = Bool()
   val tx_cut = Bool()
   val tx_flow_depth = UInt(32.W)
-  val tx_flow_full = Vec(4, Bool())
+  val tx_flow_av = Vec(4, Bool())
   val tx_buf_depth = UInt(32.W)
   val tx_buf_rslct = UInt(log2Ceil(p.nTxBuffer + 1).W)
   val tx_buf_rcnt = UInt(log2Ceil(p.nTxBufferByte + 1).W)
@@ -166,9 +173,14 @@ class EthMacStatusBus(p: EthMacParams) extends Bundle {
   val rx_idle = Bool()
   val rx_end = Bool()
   val rx_cut = Bool()
+  val rx_filter = Bool()
   val rx_err = Bool()
-  val rx_deep = Bool()
-  val rx_av = Vec(4, Bool())
+  val rx_flow_depth = UInt(32.W)
+  val rx_flow_av = Vec(4, Bool())
+  val rx_flow_size = UInt(32.W)
+  val rx_buf_depth = UInt(32.W)
+  val rx_buf_wslct = UInt(log2Ceil(p.nRxBuffer + 1).W)
+  val rx_buf_wcnt = UInt(log2Ceil(p.nRxBufferByte + 1).W)
 }
 
 class EthMacConfigBus(p: EthMacParams) extends Bundle {
@@ -176,6 +188,7 @@ class EthMacConfigBus(p: EthMacParams) extends Bundle {
   //            COMMON
   // ------------------------------
   val en = Bool()
+  val loop = Bool()
   val format = UInt(FORMAT.NBIT.W)
   val speed = UInt(SPEED.NBIT.W)
   val mac = Vec(6, UInt(8.W))
@@ -207,12 +220,20 @@ class EthMacConfigBus(p: EthMacParams) extends Bundle {
   val rx_en = Bool()
   val rx_buf = Bool()
   val rx_raw = Bool()
+  val rx_filter_cut = Bool()
+  val rx_filter_mac = Bool()
+  val rx_filter_broad = Bool()
+  val rx_filter_fcs = Bool()
+  val rx_flow_size = UInt(16.W)
+  val rx_buf_state = Vec(p.nRxBuffer, UInt(RXSTATE.NBIT.W))
+  val rx_buf_start = Vec(p.nRxBuffer, UInt(log2Ceil(p.nRxBufferByte).W))
+  val rx_buf_size = Vec(p.nRxBuffer, UInt(log2Ceil(p.nRxBufferByte + 1).W))
 }
 
 // ******************************
 //        MEMORY REGISTER
 // ******************************
-class EthMacMMapIO(p: GenParams, nDataByte: Int, nTxBuffer: Int) extends Bundle {
+class EthMacMMapIO(p: GenParams, nDataByte: Int, nTxBuffer: Int, nRxBuffer: Int) extends Bundle {
   val wen = Input(Vec(WEN.N, Bool()))  
   val wdata = Input(UInt((nDataByte * 8).W)) 
 
@@ -244,10 +265,45 @@ class EthMacMMapIO(p: GenParams, nDataByte: Int, nTxBuffer: Int) extends Bundle 
   val tx_buf_size = Vec(32, UInt(32.W))
   val tx_buf_data = if (nTxBuffer > 0) Some(new BufferIO(16, nDataByte)) else None
 
+  val rx_status = Output(UInt(32.W))
+  val rx_config = Output(UInt(32.W))
+  val rx_flow_depth = Output(UInt(32.W))
+  val rx_flow_size = Output(UInt(32.W))
+  val rx_flow_data = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+  val rx_buf_depth = UInt(32.W)
+  val rx_buf_wslct = UInt(32.W)
+  val rx_buf_wcnt = UInt(32.W)
+  val rx_buf_state = Vec(2, UInt(32.W))
+  val rx_buf_start = Vec(32, UInt(32.W))
+  val rx_buf_size = Vec(32, UInt(32.W))
+  val rx_buf_data = if (nRxBuffer > 0) Some(new BufferIO(16, nDataByte)) else None
+
 //  val rx_status = Output(UInt(32.W))
 //  val rx_config = Output(UInt(32.W))
 //  val rx_depth = Output(UInt(32.W))
 //  val rx_flow = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
 }
 
+class EthMacRxIntfDebug extends Bundle {
+  val en = Bool()
+  val cnt = UInt(3.W)
+  val format = UInt(3.W)
+  val valid = Bool()
+  val data = UInt(8.W)
+}
+
+class EthMacRxCtrlDebug extends Bundle {
+  val fsm = UInt(3.W)
+  val ready = Bool()
+  val valid = Bool()
+  val data = UInt(8.W)
+  val ipg = Bool()
+  val end = Bool()
+  val full = Bool()
+}
+
+class EthMacDebug extends Bundle {
+  val rx_intf = new EthMacRxIntfDebug()
+  val rx_ctrl = new EthMacRxCtrlDebug()
+}
 

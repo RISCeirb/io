@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:26:51 am                                       *
+ * Last Modified: 2024-04-23 06:27:35 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -56,11 +56,11 @@ object RXSTATE {
 }
 
 object EthMacRxFSM extends ChiselEnum {
-  val s0IDLE, s1PRE, s2DST, s3BYTE, s4IPG, s5RAW = Value
+  val s0IDLE, s1PRE, s2DST, s3BYTE, s4RAW, s5IPG = Value
 }
 
 object WEN {
-  def N             = 89
+  def N             = 159
 
   def ETH           = 0
   def STATUS        = ETH + 0
@@ -100,6 +100,14 @@ object WEN {
   def RX            = 85
   def RX_STATUS     = RX + 0
   def RX_CONFIG     = RX + 1
-  def RX_DEPTH      = RX + 2
-  def RX_FLOW       = RX + 3
+  def RX_FLOW_DEPTH = RX + 2
+  def RX_FLOW_SIZE  = RX + 3
+  def RX_BUF_DEPTH  = RX + 4
+  def RX_BUF_WSLCT  = RX + 5
+  def RX_BUF_WCNT   = RX + 6
+  def RX_BUF_STATE  = RX + 7
+  def RX_BUF_STATE0 = RX + 7
+  def RX_BUF_STATE1 = RX + 8
+  def RX_BUF_START  = RX + 9
+  def RX_BUF_SIZE   = RX + 41
 }

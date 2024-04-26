@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-17 09:42:55 am                                       *
+ * Last Modified: 2024-04-25 06:43:29 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -70,6 +70,8 @@ class IOPltf (p: IOPltfParams) extends Module {
 
     val o_irq_msi = Output(Vec(p.nHart, Bool()))
     val o_irq_mei = Output(Vec(p.nHart, Bool()))
+
+    val o_dbg = Output(new EthMacDebug())
   })
 
   // ******************************
@@ -246,6 +248,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //           SIMULATION
   // ******************************  
+  io.o_dbg := m_eth_mac(0).io.o_dbg
   if (p.isSim) {
     
   } 
