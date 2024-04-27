@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-23 03:56:14 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-27 06:17:12 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -151,6 +151,7 @@ object COMMON {
   def ETH_MAC0_TX_BUF_DEPTH   = "h4081040"
   def ETH_MAC0_TX_BUF_RSLCT   = "h4081044"
   def ETH_MAC0_TX_BUF_RCNT    = "h4081048"
+  def ETH_MAC0_TX_BUF_WSLCT   = "h408104c"
   def ETH_MAC0_TX_BUF_STATE   = "h4081050"
   def ETH_MAC0_TX_BUF_STATE0  = "h4081050"
   def ETH_MAC0_TX_BUF_STATE1  = "h4081054"
@@ -165,6 +166,7 @@ object COMMON {
   def ETH_MAC0_RX_BUF_DEPTH   = "h4082040"
   def ETH_MAC0_RX_BUF_WSLCT   = "h4082044"
   def ETH_MAC0_RX_BUF_WCNT    = "h4082048"
+  def ETH_MAC0_RX_BUF_RSLCT   = "h408204c"
   def ETH_MAC0_RX_BUF_STATE   = "h4082050"
   def ETH_MAC0_RX_BUF_STATE0  = "h4082050"
   def ETH_MAC0_RX_BUF_STATE1  = "h4082054"

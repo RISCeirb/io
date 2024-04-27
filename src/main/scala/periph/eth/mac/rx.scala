@@ -1,10 +1,10 @@
 /*
- * File: rx.scala                                                              *
+ * File: rx.scala
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-26 11:51:24 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-27 10:40:54 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -55,6 +55,7 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   val r_end = RegInit(false.B)
   val r_ipg = RegInit(true.B)
 
+  val w_valid = Wire(Bool())
   val w_ipg = Wire(Bool())
   val w_rx_limit = Wire(UInt(4.W))
   val w_rx_shift = Wire(UInt(4.W))
@@ -108,18 +109,20 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   // ------------------------------
   //              RX
   // ------------------------------  
+  w_valid := io.b_rx.valid & (r_rx_frame | (io.b_rx.data(1, 0) === 1.U))
+
   m_dcnt.io.i_limit := Mux(~io.b_rx.valid, r_config.ipg, w_rx_limit)
   m_dcnt.io.i_init := ~r_config.en
-  m_dcnt.io.i_en := r_config.en & io.b_rx.valid
+  m_dcnt.io.i_en := r_config.en & w_valid
 
   m_ecnt.io.i_limit := io.i_config.ipg
   m_ecnt.io.i_init := ~r_config.en | r_ipg | io.b_rx.valid
   m_ecnt.io.i_en := ~io.b_rx.valid
-
+  
   w_ipg := ~r_ipg & m_ecnt.io.o_flag & ~io.b_rx.valid
 
-  r_rx_frame := r_config.en & io.b_rx.valid & (r_ipg | r_rx_frame)
-  r_rx_valid := r_config.en & m_dcnt.io.o_flag & io.b_rx.valid
+  r_rx_frame := r_config.en & w_valid & (r_ipg | r_rx_frame)
+  r_rx_valid := r_config.en & m_dcnt.io.o_flag & w_valid
   r_rx_err := Mux((m_dcnt.io.o_val === 0.U), io.b_rx.err, (r_rx_err | io.b_rx.err))
 
   when (w_rx_shift === 8.U) {
@@ -132,8 +135,8 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
     } 
   }
 
-  r_end := r_rx_frame & ~io.b_rx.valid
-  r_ipg := (r_ipg & ~io.b_rx.valid) | w_ipg
+  r_end := r_rx_frame & ~w_valid
+  r_ipg := (r_ipg & ~w_valid) | w_ipg
 
   // ------------------------------
   //              FIFO             
@@ -272,16 +275,17 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
     //             INIT
     // ------------------------------
     is (s0IDLE) {
+      r_end := false.B
+      r_cut := false.B
+      r_filter := false.B
+      r_err := false.B
+      r_mac := true.B
+      r_broad := true.B
+      r_wstart := r_waddr
+      r_wcnt := 0.U
+      
       when (io.i_config.en & io.b_frame.valid) {
         r_config := io.i_config
-        r_end := false.B
-        r_cut := false.B
-        r_filter := false.B
-        r_err := false.B
-        r_mac := true.B
-        r_broad := true.B
-        r_wstart := r_waddr
-        r_wcnt := 0.U
 
         when (~w_full & w_frame_valid) {
           when (~io.i_config.raw) { 
@@ -308,7 +312,9 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
           r_cut := true.B
           r_waddr := r_wstart
         }.otherwise {
+          r_fsm := s5IPG
           r_err := true.B
+
           switch (io.b_frame.data.get) {
             is ("h55".U) {
               r_fsm := s1PRE
@@ -503,6 +509,14 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
 
       when (io.b_frame.valid & io.b_frame.ctrl.get.ipg) {
         r_fsm := s0IDLE
+        r_end := false.B
+        r_cut := false.B
+        r_filter := false.B
+        r_err := false.B
+        r_mac := true.B
+        r_broad := true.B
+        r_wstart := r_waddr
+        r_wcnt := 0.U
       }
     }
   }
@@ -529,6 +543,9 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
   io.o_dbg_ctrl.end := io.b_frame.ctrl.get.end
   io.o_dbg_ctrl.data := io.b_frame.data.get
   io.o_dbg_ctrl.full := w_full
+  io.o_dbg_ctrl.wslct := r_wslct
+  io.o_dbg_ctrl.wcnt := r_wcnt
+  io.o_dbg_ctrl.wstart := r_wstart
 
   if (p.isSim) {
     dontTouch(w_buf_free)

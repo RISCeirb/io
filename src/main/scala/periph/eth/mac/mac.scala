@@ -1,10 +1,10 @@
 /*
- * File: mac.scala                                                             *
+ * File: mac.scala
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-26 08:35:06 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-27 07:24:47 pm
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2024 HerdWare                                                 *
@@ -69,6 +69,9 @@ class EthMac (p: EthMacParams) extends Module {
   w_status := r_status
   w_config := r_config
 
+  r_status := w_status
+  r_config := w_config
+
   // ******************************
   //              MAC
   // ******************************
@@ -90,39 +93,39 @@ class EthMac (p: EthMacParams) extends Module {
   //             WRITE
   // ------------------------------ 
   when (io.b_mmap.wen(WEN.CONFIG)) {
-    r_config.en := io.b_mmap.wdata(0)
-    r_config.loop := io.b_mmap.wdata(1)
-    r_config.format := io.b_mmap.wdata(8 + FORMAT.NBIT - 1, 8)
-    r_config.speed := io.b_mmap.wdata(16 + SPEED.NBIT - 1, 16)
+    w_config.en := io.b_mmap.wdata(0)
+    w_config.loop := io.b_mmap.wdata(1)
+    w_config.format := io.b_mmap.wdata(8 + FORMAT.NBIT - 1, 8)
+    w_config.speed := io.b_mmap.wdata(16 + SPEED.NBIT - 1, 16)
   }   
   when (io.b_mmap.wen(WEN.MAC0)) {
     for (m <- 0 until 4) {
-      r_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
+      w_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
     }
   }   
   when (io.b_mmap.wen(WEN.MAC1)) {
     for (m <- 0 until 2) {
-      r_config.mac(m + 4) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
+      w_config.mac(m + 4) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
     }
   } 
   if (p.nDataByte >= 8) {
     when (io.b_mmap.wen(WEN.MAC0) & io.b_mmap.wen(WEN.MAC1)) {
       for (m <- 0 until 6) {
-        r_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
+        w_config.mac(m) := io.b_mmap.wdata(((m + 1) * 8) - 1, m * 8)
       }
     }
   }    
   when (io.b_mmap.wen(WEN.FCS_INIT)) {
-    r_config.fcs_init := io.b_mmap.wdata(31, 0)
+    w_config.fcs_init := io.b_mmap.wdata(31, 0)
   }  
   when (io.b_mmap.wen(WEN.FCS_POLY)) {
-    r_config.fcs_poly := io.b_mmap.wdata(31, 0)
+    w_config.fcs_poly := io.b_mmap.wdata(31, 0)
   }  
   when (io.b_mmap.wen(WEN.FCS_CMP)) {
-    r_config.fcs_cmp := io.b_mmap.wdata(31, 0)
+    w_config.fcs_cmp := io.b_mmap.wdata(31, 0)
   }    
   when (io.b_mmap.wen(WEN.IPG)) {
-    r_config.ipg := io.b_mmap.wdata(31, 0)
+    w_config.ipg := io.b_mmap.wdata(31, 0)
   }  
 
   // ------------------------------
@@ -150,7 +153,7 @@ class EthMac (p: EthMacParams) extends Module {
   //             WRITE
   // ------------------------------ 
   when (io.b_mmap.wen(WEN.MDIO_CONFIG)) {
-    r_config.mdio_en := io.b_mmap.wdata(0)
+    w_config.mdio_en := io.b_mmap.wdata(0)
   }    
 
   // ------------------------------
@@ -177,7 +180,7 @@ class EthMac (p: EthMacParams) extends Module {
   io.b_mmap.tx_status := Cat( 0.U(8.W),
                               0.U(8.W),
                               0.U(4.W), m_tx.io.o_status.flow_full.asUInt,
-                              0.U(5.W), m_tx.io.o_status.cut, m_tx.io.o_status.end, m_tx.io.o_status.idle)
+                              r_status.tx_buf_full, 0.U(4.W), m_tx.io.o_status.cut, m_tx.io.o_status.end, m_tx.io.o_status.idle)
   io.b_mmap.tx_config := Cat( 0.U(8.W),
                               0.U(8.W),
                               0.U(8.W),
@@ -190,6 +193,7 @@ class EthMac (p: EthMacParams) extends Module {
     io.b_mmap.tx_buf_depth := p.nTxBufferDepth.U
     io.b_mmap.tx_buf_rslct := m_tx.io.o_status.buf_rslct
     io.b_mmap.tx_buf_rcnt := m_tx.io.o_status.buf_rcnt
+    io.b_mmap.tx_buf_wslct := r_status.tx_buf_wslct
     io.b_mmap.tx_buf_state(0) := w_tx_buf_state(31, 0)
     io.b_mmap.tx_buf_state(1) := w_tx_buf_state(63, 31)  
     io.b_mmap.tx_buf_start := 0.U.asTypeOf(io.b_mmap.tx_buf_start)
@@ -212,19 +216,19 @@ class EthMac (p: EthMacParams) extends Module {
   //             WRITE
   // ------------------------------ 
   when (io.b_mmap.wen(WEN.TX_CONFIG)) {
-    r_config.tx_en := io.b_mmap.wdata(0)
-    r_config.tx_buf := io.b_mmap.wdata(1)
-    r_config.tx_raw := io.b_mmap.wdata(2)
+    w_config.tx_en := io.b_mmap.wdata(0)
+    w_config.tx_buf := io.b_mmap.wdata(1)
+    w_config.tx_raw := io.b_mmap.wdata(2)
   }    
   when (io.b_mmap.wen(WEN.TX_DPAD)) {
-    r_config.tx_dpad := io.b_mmap.wdata
+    w_config.tx_dpad := io.b_mmap.wdata
   }    
   when (io.b_mmap.wen(WEN.TX_FLOW_SIZE)) {
-    r_config.tx_flow_size := io.b_mmap.wdata
+    w_config.tx_flow_size := io.b_mmap.wdata
   }  
   when (io.b_mmap.wen(WEN.TX_BUF_STATE0)) {
     for (tb <- 0 until min(32, p.nTxBuffer)) {
-      r_config.tx_buf_state(tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+      w_config.tx_buf_state(tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
     }      
   }
   when (io.b_mmap.wen(WEN.TX_BUF_STATE1)) {
@@ -235,23 +239,32 @@ class EthMac (p: EthMacParams) extends Module {
 
   for (tb <- 0 until p.nTxBuffer) {
     when (r_config.en & r_config.tx_en & r_config.tx_buf & (r_config.tx_buf_state(tb) === TXSTATE.WAIT) & (m_tx.io.o_status.buf_rslct === tb.U)) {
-      r_config.tx_buf_state(tb) := TXSTATE.FIRE
+      w_config.tx_buf_state(tb) := TXSTATE.FIRE
     }
 
     when (r_config.en & r_config.tx_en & r_config.tx_buf & (r_config.tx_buf_state(tb) === TXSTATE.FIRE) & (m_tx.io.o_status.buf_rslct === tb.U) & m_tx.io.o_status.end) {
-      r_config.tx_buf_state(tb) := TXSTATE.FREE
+      w_config.tx_buf_state(tb) := TXSTATE.FREE
+    }
+  }
+
+  w_status.tx_buf_full := true.B
+  w_status.tx_buf_wslct := 0.U
+  for (tb <- (p.nTxBuffer - 1) to 0 by -1) {
+    when (w_config.tx_buf_state(tb) === TXSTATE.FREE) {
+      w_status.tx_buf_full := false.B
+      w_status.tx_buf_wslct := tb.U
     }
   }
 
   for (tb <- 0 until p.nTxBuffer) {
     when (io.b_mmap.wen(WEN.TX_BUF_START + tb)) {
-      r_config.tx_buf_start(tb) := io.b_mmap.wdata
+      w_config.tx_buf_start(tb) := io.b_mmap.wdata
     }
   }
 
   for (tb <- 0 until p.nTxBuffer) {
     when (io.b_mmap.wen(WEN.TX_BUF_SIZE + tb)) {
-      r_config.tx_buf_size(tb) := io.b_mmap.wdata
+      w_config.tx_buf_size(tb) := io.b_mmap.wdata
     }
   }
 
@@ -294,7 +307,7 @@ class EthMac (p: EthMacParams) extends Module {
   io.b_mmap.rx_status := Cat( 0.U(8.W),
                               0.U(8.W),
                               0.U(4.W), m_rx.io.o_status.flow_av.asUInt,
-                              0.U(3.W), m_rx.io.o_status.err, m_rx.io.o_status.filter, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
+                              r_status.rx_buf_av, 0.U(2.W), m_rx.io.o_status.err, m_rx.io.o_status.filter, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
   io.b_mmap.rx_config := Cat( 0.U(4.W), r_config.rx_filter_fcs, r_config.rx_filter_broad, r_config.rx_filter_mac, r_config.rx_filter_cut,  
                               0.U(8.W),
                               0.U(8.W),
@@ -306,6 +319,7 @@ class EthMac (p: EthMacParams) extends Module {
     io.b_mmap.rx_buf_depth := p.nRxBufferDepth.U
     io.b_mmap.rx_buf_wslct := m_rx.io.o_status.buf_wslct
     io.b_mmap.rx_buf_wcnt := m_rx.io.o_status.buf_wcnt
+    io.b_mmap.rx_buf_rslct := r_status.rx_buf_rslct
     io.b_mmap.rx_buf_state(0) := w_rx_buf_state(31, 0)
     io.b_mmap.rx_buf_state(1) := w_rx_buf_state(63, 31)  
     io.b_mmap.rx_buf_start := 0.U.asTypeOf(io.b_mmap.rx_buf_start)
@@ -331,39 +345,48 @@ class EthMac (p: EthMacParams) extends Module {
   r_status.rx_buf_wslct := m_rx.io.o_status.buf_wslct
 
   when (io.b_mmap.wen(WEN.RX_CONFIG)) {
-    r_config.rx_en := io.b_mmap.wdata(0)
-    r_config.rx_buf := io.b_mmap.wdata(1)
-    r_config.rx_raw := io.b_mmap.wdata(2)
-    r_config.rx_filter_cut := io.b_mmap.wdata(24)
-    r_config.rx_filter_mac := io.b_mmap.wdata(25)
-    r_config.rx_filter_broad := io.b_mmap.wdata(26)
-    r_config.rx_filter_fcs := io.b_mmap.wdata(27)
+    w_config.rx_en := io.b_mmap.wdata(0)
+    w_config.rx_buf := io.b_mmap.wdata(1)
+    w_config.rx_raw := io.b_mmap.wdata(2)
+    w_config.rx_filter_cut := io.b_mmap.wdata(24)
+    w_config.rx_filter_mac := io.b_mmap.wdata(25)
+    w_config.rx_filter_broad := io.b_mmap.wdata(26)
+    w_config.rx_filter_fcs := io.b_mmap.wdata(27)
   }   
   when (io.b_mmap.wen(WEN.RX_BUF_STATE0)) {
-    for (tb <- 0 until min(32, p.nTxBuffer)) {
-      r_config.rx_buf_state(tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    for (rb <- 0 until min(32, p.nRxBuffer)) {
+      w_config.rx_buf_state(rb) := io.b_mmap.wdata(((rb + 1) * 2) - 1, rb * 2)
     }      
   }
   when (io.b_mmap.wen(WEN.RX_BUF_STATE1)) {
-    for (tb <- 0 until (p.nTxBuffer - 32)) {
-      r_config.rx_buf_state(32 + tb) := io.b_mmap.wdata(((tb + 1) * 2) - 1, tb * 2)
+    for (rb <- 0 until (p.nRxBuffer - 32)) {
+      w_config.rx_buf_state(32 + rb) := io.b_mmap.wdata(((rb + 1) * 2) - 1, rb * 2)
     }      
   }
 
-  for (tb <- 0 until p.nTxBuffer) {
-    when (r_config.en & r_config.rx_en & r_config.rx_buf & r_status.rx_idle & ~m_rx.io.o_status.idle & (r_config.rx_buf_state(tb) === RXSTATE.FREE) & (r_status.rx_buf_wslct === tb.U)) {
-      r_config.rx_buf_state(tb) := RXSTATE.WRITE
-      r_config.rx_buf_start(tb) := m_rx.io.o_status.buf_wstart
+  for (rb <- 0 until p.nRxBuffer) {
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & r_status.rx_idle & ~m_rx.io.o_status.idle & (r_config.rx_buf_state(rb) === RXSTATE.FREE) & (r_status.rx_buf_wslct === rb.U)) {
+      w_config.rx_buf_state(rb) := RXSTATE.WRITE
+      w_config.rx_buf_start(rb) := m_rx.io.o_status.buf_wstart
     }
 
-    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.end & (r_config.rx_buf_state(tb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === tb.U)) {
-      r_config.rx_buf_state(tb) := RXSTATE.WAIT
-      r_config.rx_buf_size(tb) := m_rx.io.o_status.buf_wcnt
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.end & (r_config.rx_buf_state(rb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === rb.U)) {
+      w_config.rx_buf_state(rb) := RXSTATE.WAIT
+      w_config.rx_buf_size(rb) := m_rx.io.o_status.buf_wcnt
     }
 
-    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.filter & (r_config.rx_buf_state(tb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === tb.U)) {
-      r_config.rx_buf_state(tb) := RXSTATE.FREE
-      r_config.rx_buf_size(tb) := 0.U
+    when (r_config.en & r_config.rx_en & r_config.rx_buf & m_rx.io.o_status.filter & (r_config.rx_buf_state(rb) === RXSTATE.WRITE) & (r_status.rx_buf_wslct === rb.U)) {
+      w_config.rx_buf_state(rb) := RXSTATE.FREE
+      w_config.rx_buf_size(rb) := 0.U
+    }
+  }
+
+  w_status.rx_buf_av := false.B
+  w_status.rx_buf_rslct := 0.U
+  for (rb <- (p.nRxBuffer - 1) to 0 by -1) {
+    when (w_config.rx_buf_state(rb) === RXSTATE.WAIT) {
+      w_status.rx_buf_av := true.B
+      w_status.rx_buf_rslct := rb.U
     }
   }
 
@@ -424,6 +447,11 @@ class EthMac (p: EthMacParams) extends Module {
   // ******************************
   io.o_dbg.rx_ctrl := m_rx.io.o_dbg_ctrl
   io.o_dbg.rx_intf := m_rx.io.o_dbg_intf
+  for (rb <- 0 until 2) {
+    io.o_dbg.rx_state(rb) := r_config.rx_buf_state(rb)
+    io.o_dbg.rx_size(rb) := r_config.rx_buf_size(rb)
+    io.o_dbg.rx_start(rb) := r_config.rx_buf_start(rb)
+  }
   if (p.isSim) {
 
   }  

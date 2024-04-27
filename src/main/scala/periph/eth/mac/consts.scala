@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-23 06:27:35 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-27 06:20:54 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -60,7 +60,7 @@ object EthMacRxFSM extends ChiselEnum {
 }
 
 object WEN {
-  def N             = 159
+  def N             = 161
 
   def ETH           = 0
   def STATUS        = ETH + 0
@@ -90,14 +90,15 @@ object WEN {
   def TX_BUF_DEPTH  = TX + 5
   def TX_BUF_RSLCT  = TX + 6
   def TX_BUF_RCNT   = TX + 7
-  def TX_BUF_STATE  = TX + 8
-  def TX_BUF_STATE0 = TX + 8
-  def TX_BUF_STATE1 = TX + 9
-  def TX_BUF_START  = TX + 10
-  def TX_BUF_SIZE   = TX + 42
+  def TX_BUF_WSLCT  = TX + 8
+  def TX_BUF_STATE  = TX + 9
+  def TX_BUF_STATE0 = TX + 9
+  def TX_BUF_STATE1 = TX + 10
+  def TX_BUF_START  = TX + 11
+  def TX_BUF_SIZE   = TX + 43
 //  def TX_BUF_DATA  = TX + 
 
-  def RX            = 85
+  def RX            = 86
   def RX_STATUS     = RX + 0
   def RX_CONFIG     = RX + 1
   def RX_FLOW_DEPTH = RX + 2
@@ -105,9 +106,10 @@ object WEN {
   def RX_BUF_DEPTH  = RX + 4
   def RX_BUF_WSLCT  = RX + 5
   def RX_BUF_WCNT   = RX + 6
-  def RX_BUF_STATE  = RX + 7
-  def RX_BUF_STATE0 = RX + 7
-  def RX_BUF_STATE1 = RX + 8
-  def RX_BUF_START  = RX + 9
-  def RX_BUF_SIZE   = RX + 41
+  def RX_BUF_RSLCT  = RX + 7
+  def RX_BUF_STATE  = RX + 8
+  def RX_BUF_STATE0 = RX + 8
+  def RX_BUF_STATE1 = RX + 9
+  def RX_BUF_START  = RX + 10
+  def RX_BUF_SIZE   = RX + 42
 }

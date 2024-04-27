@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala                                                            *
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-24 02:41:43 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-27 06:22:41 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -654,6 +654,9 @@ class MMap (p: IOPltfParams) extends Module {
         when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_RCNT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_buf_rcnt        
         }
+        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_WSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).tx_buf_wslct        
+        }
         when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).tx_buf_state(0)        
         }
@@ -716,6 +719,9 @@ class MMap (p: IOPltfParams) extends Module {
         }
         when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_WCNT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).rx_buf_wcnt        
+        }
+        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_RSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
+          w_rdata := io.b_eth_mac.get(em).rx_buf_rslct        
         }
         when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
           w_rdata := io.b_eth_mac.get(em).rx_buf_state(0)        
