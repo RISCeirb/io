@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala                                                            *
+ * File: mmap.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-02-08 09:35:28 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-29 07:24:42 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -22,7 +22,6 @@ import herd.common.bus._
 import herd.common.core.{HpcBus}
 import herd.common.gen._
 import herd.common.mem.milk._
-import herd.io.periph.uart._
 import herd.io.periph.timer._
 
 

@@ -1,10 +1,10 @@
 /*
- * File: io.scala                                                              *
+ * File: io.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-02-08 09:34:58 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-30 08:52:32 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -82,10 +82,9 @@ class IOCore (p: IOCoreParams) extends Module {
   m_clint.io.i_irq(RISCVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
-  if (p.nCTimer >= 1) m_clint.io.i_irq(CUSTOMIRQ.CTIMER0) := m_ctimer(0).io.o_irq
-  if (p.nCTimer >= 2) m_clint.io.i_irq(CUSTOMIRQ.CTIMER1) := m_ctimer(1).io.o_irq
-  if (p.nCTimer >= 3) m_clint.io.i_irq(CUSTOMIRQ.CTIMER2) := m_ctimer(2).io.o_irq
-  if (p.nCTimer >= 4) m_clint.io.i_irq(CUSTOMIRQ.CTIMER3) := m_ctimer(3).io.o_irq  
+  for (ct <- 0 until p.nCTimer) {
+    m_clint.io.i_irq(CUSTOMIRQ.CTIMER(ct)) := m_ctimer(ct).io.o_irq
+  }
 
   // ******************************
   //            TIMERS
