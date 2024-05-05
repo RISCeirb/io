@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:39:24 pm                                       *
+ * Last Modified: 2024-05-03 08:23:24 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,7 +36,7 @@ trait DmaParams extends GenParams
   def nAddrBase: String
   def nDataByte: Int = pMilk.nDataByte
   def nDataBit: Int = nDataByte * 8
-  def nByte: String = "00000100"
+  def nByte: String = "h00000100"
 
   def useHw: Boolean
 

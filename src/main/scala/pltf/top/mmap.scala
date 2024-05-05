@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala
+ * File: mmap.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-27 06:22:41 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-03 08:24:48 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -73,13 +73,13 @@ class MMap (p: IOPltfParams) extends Module {
 
   def isReqAddr(off: UInt): Bool = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := BigInt(p.nAddrBase, 16).U + off
+    w_addr := p.nAddrBase.U + off
     return (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) === w_addr(COMMON.NBIT - 1, 0))
   }
   
   def isAckAddr(off: UInt): Bool = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := BigInt(p.nAddrBase, 16).U + off
+    w_addr := p.nAddrBase.U + off
     return (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) === w_addr(COMMON.NBIT - 1, 0))
   }
 

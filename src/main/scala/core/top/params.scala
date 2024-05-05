@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:37:55 pm                                       *
+ * Last Modified: 2024-05-03 08:23:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,7 +34,7 @@ trait IOCoreParams extends MilkMemParams
   def isSim: Boolean  
 
   def nHart: Int
-  def nByte: String = "00020000"
+  def nByte: String = "h00020000"
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:30:07 pm                                       *
+ * Last Modified: 2024-05-03 10:26:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,7 +37,7 @@ object IOCoreConfigBase extends IOCoreConfig (
   
   nHart = 1,
   nAddrBit = 32,
-  nAddrBase = "00000000",
+  nAddrBase = "h00000000",
 
   useHw = false,
   

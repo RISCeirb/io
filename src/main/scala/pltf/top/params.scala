@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:22:40 am                                       *
+ * Last Modified: 2024-05-03 08:23:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,7 +49,7 @@ trait IOPltfParams extends MilkMemParams
     }    
   }
   def nHart64b: Int = (nHart + 64 - 1) / 64
-  def nByte: String = "04800010"
+  def nByte: String = "h04800010"
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte

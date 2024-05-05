@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 05:57:22 pm                                       *
+ * Last Modified: 2024-05-03 08:25:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,13 +34,13 @@ class MMap (p: DmaParams) extends Module {
 
   def isReqAddr(off: UInt): Bool = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := BigInt(p.nAddrBase, 16).U + off
+    w_addr := p.nAddrBase.U + off
     return (w_req.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
   
   def isAckAddr(off: UInt): Bool = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := BigInt(p.nAddrBase, 16).U + off
+    w_addr := p.nAddrBase.U + off
     return (w_ack.ctrl.get.addr(ADDR.NBIT, 0) === w_addr(ADDR.NBIT, 0))
   }
 
