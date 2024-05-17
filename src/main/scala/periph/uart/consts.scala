@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:27:30 pm
+ * Last Modified: 2024-05-01 09:38:45 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,6 +20,23 @@ import chisel3.util._
 import scala.math._
 
 
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x40
+  def NBIT      = log2Ceil(RANGE)
+
+  def STATUS    = "h000"
+  def CONFIG    = "h004"
+  def CYCLE     = "h008"
+  def DIN       = "h010"
+  def DOUT      = "h018"
+}
+
+// ******************************
+//            INTERNAL
+// ******************************
 object UartFSM extends ChiselEnum {
   val s0IDLE, s1START, s2DATA, s3PARITY, s4STOP0, s5STOP1, s6END = Value
 }

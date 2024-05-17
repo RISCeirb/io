@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:42:23 pm                                       *
+ * Last Modified: 2024-05-04 06:45:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,18 +19,19 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
+import herd.io.periph._
 
 
-trait UartParams extends GenParams {
+trait UartParams extends PeriphParams {
   def isSim: Boolean
 
   def nHart: Int = 1
   def nDataByte: Int
-  def nDataBit: Int = nDataByte * 8
 
   def useHw: Boolean = false
-  
+
   def useMMap: Boolean
+  def nMMapByte: Int = ADDR.RANGE
   def nBufferDepth: Int
 }
 
@@ -38,6 +39,7 @@ case class UartConfig (
   isSim: Boolean,
   
   nDataByte: Int,
-  useMMap: Boolean,
+  
+  useMMap: Boolean,  
   nBufferDepth: Int
 ) extends UartParams

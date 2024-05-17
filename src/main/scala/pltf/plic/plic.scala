@@ -1,13 +1,13 @@
 /*
- * File: plic.scala
+ * File: plic.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 03:14:04 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-04 08:37:02 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */

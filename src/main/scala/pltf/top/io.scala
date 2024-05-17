@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 08:32:10 pm                                       *
+ * Last Modified: 2024-05-16 06:24:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,38 +21,47 @@ import chisel3.util._
 import herd.common.gen._
 import herd.common.bus._
 import herd.common.mem.milk._
-import herd.io.periph.gpio._
-import herd.io.periph.gpio.{MODE => GPIOMODE}
+import herd.io.periph.advtimer._
 import herd.io.periph.timer._
-import herd.io.periph.uart._
-import herd.io.periph.ps2._
+import herd.io.periph.gpio32._
+import herd.io.periph.gpio32.{MODE => GPIO32MODE}
 import herd.io.periph.spi._
+import herd.io.periph.uart._
 import herd.io.periph.i2c._
-import herd.io.periph.eth._
-import herd.io.periph.pwm._
 import herd.io.periph.scan7s._
+import herd.io.periph.ps2._
+import herd.io.periph.eth._
 import herd.io.periph.d32._
-import herd.io.pltf.plic._
 
 
 class IOPltf (p: IOPltfParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for IOPltf.")
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "IOPltf must have 32 or 64 data bits.")
+  for (ps0 <- 0 until p.nPeriphRange.size) {
+    for (ps1 <- 0 until p.nPeriphRange.size) {
+      if (ps0 != ps1) {
+        require((p.nPeriphRange(ps0)(0) < p.nPeriphRange(ps1)(0)) || (p.nPeriphRange(ps0)(0) >= (p.nPeriphRange(ps1)(0) + p.nPeriphRange(ps1)(1))), "Some peripheral memory ranges overlap: " + p.nPeriphName(ps0) + " and " + p.nPeriphName(ps1))
+        require((p.nPeriphRange(ps1)(0) < p.nPeriphRange(ps0)(0)) || (p.nPeriphRange(ps1)(0) >= (p.nPeriphRange(ps0)(0) + p.nPeriphRange(ps0)(1))), "Some peripheral memory ranges overlap: " + p.nPeriphName(ps0) + " and " + p.nPeriphName(ps1))
+      }       
+    }
+  }
 
   val io = IO(new Bundle {      
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_gpio = Vec(p.nGpio32b, new BiDirectIO(UInt(32.W)))
-    val b_ps2_kb = if (p.usePs2Keyboard) Some(new Ps2IO()) else None
-    val b_uart = Vec(p.nUart, new UartIO())
+    val o_pwm = Vec(p.nPAdvTimer, Output(Bool()))
+    val b_gpio32 = Vec(p.nGpio32, new BiDirectIO(UInt(32.W)))
     val b_spi = MixedVec(
       for (ps <- p.pSpi) yield {
         new SpiIO(ps.nSlave)
       }
     )
+    val b_uart = Vec(p.nUart, new UartIO())
     val b_i2c = Vec(p.nI2c, new I2cIO())
+    val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
+    val b_ps2_kb = Vec(p.nPs2Keyboard, new Ps2IO())
 
     val clk_mii_mdio = Input(Vec(p.nEthMac, Clock()))
     val rst_mii_mdio = Input(Vec(p.nEthMac, Bool()))
@@ -62,14 +71,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     val rst_mii_tx = Input(Vec(p.nEthMac, Bool()))
     val b_mii = Vec(p.nEthMac, new EthMiiIO())
     
-    val o_pwm = Vec(p.nPwm, Output(Bool()))
-    val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
     val b_d32 = Vec(p.nD32, new D32IO())
-
-    val i_dma_irq = if (p.useDma) Some(Input(Bool())) else None
-
-    val o_irq_msi = Output(Vec(p.nHart, Bool()))
-    val o_irq_mei = Output(Vec(p.nHart, Bool()))
 
     val o_dbg = Output(new EthMacDebug())
   })
@@ -78,105 +80,128 @@ class IOPltf (p: IOPltfParams) extends Module {
   //            MODULE
   // ******************************
   val m_mmap = Module(new MMap(p))
-  val m_plic = Module(new Plic(p))
-  val m_gpio = if (p.nGpio > 0) Some(Module(new Gpio(p.pGpio))) else None
-  val m_ptimer = Seq.fill(p.nPTimer){Module(new Timer(p.pPTimer))}
-  val m_ps2_kb = if (p.usePs2Keyboard) Some(Module(new Ps2Keyboard(p.pPs2Keyboard))) else None
-  val m_uart = Seq.fill(p.nUart){Module(new Uart(p.pUart))}
+  val m_padvtimer = for (pat <- p.pPAdvTimer) yield {
+    val m_padvtimer = Module(new AdvTimer(pat))
+    m_padvtimer
+  } 
+  val m_ptimer = for (ppt <- p.pPTimer) yield {
+    val m_ptimer = Module(new Timer(ppt))
+    m_ptimer
+  } 
+  val m_gpio32 = for (pg32 <- p.pGpio32) yield {
+    val m_gpio32 = Module(new Gpio32(pg32))
+    m_gpio32
+  } 
   val m_spi = for (ps <- p.pSpi) yield {
     val m_spi = Module(new Spi(ps))
     m_spi
   } 
-  val m_i2c = Seq.fill(p.nI2c){Module(new I2c(p.pI2c))}
-  val m_eth_mac = Seq.fill(p.nEthMac){Module(new EthMac(p.pEthMac))}
-  val m_pwm = Seq.fill(p.nPwm){Module(new Pwm(p.pPwm))}
-  val m_scan7s = Seq.fill(p.nScan7s){Module(new Scan7s(p.pScan7s))}
-  val m_d32 = Seq.fill(p.nD32){Module(new D32(p.pD32))}
+  val m_uart = for (pu <- p.pUart) yield {
+    val m_uart = Module(new Uart(pu))
+    m_uart
+  } 
+  val m_i2c = for (pi <- p.pI2c) yield {
+    val m_i2c = Module(new I2c(pi))
+    m_i2c
+  } 
+  val m_scan7s = for (ps7 <- p.pScan7s) yield {
+    val m_scan7s = Module(new Scan7s(ps7))
+    m_scan7s
+  } 
+  val m_ps2_kb = for (ppk <- p.pPs2Keyboard) yield {
+    val m_ps2_kb = Module(new Ps2Keyboard(ppk))
+    m_ps2_kb
+  } 
+  val m_eth_mac = for (pem <- p.pEthMac) yield {
+    val m_eth_mac = Module(new EthMac(pem))
+    m_eth_mac
+  } 
+  val m_d32 = for (pd32 <- p.pD32) yield {
+    val m_d32 = Module(new D32(pd32))
+    m_d32
+  } 
 
   // ******************************
   //             MMAP 
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
-  m_mmap.io.b_port <> io.b_port
+  m_mmap.io.b_port <> io.b_port 
 
   // ******************************
-  //             PLIC
+  //             TIMER
   // ******************************
-  m_plic.io.b_mmap <> m_mmap.io.b_plic
-  for (b <- 0 until p.nPlicCause) {
-    m_plic.io.i_irq(b) := false.B
-  }
-  if (p.useDma) m_plic.io.i_irq(ID.DMA) := io.i_dma_irq.get
-  if (p.nUart > 0) m_plic.io.i_irq(ID.UART0_TX) := m_uart(0).io.o_irq_tx
-  if (p.nUart > 0) m_plic.io.i_irq(ID.UART0_RX) := m_uart(0).io.o_irq_rx
-  if (p.nPTimer > 0) m_plic.io.i_irq(ID.PTIMER0) := m_ptimer(0).io.o_irq
-  if (p.nPTimer > 1) m_plic.io.i_irq(ID.PTIMER1) := m_ptimer(1).io.o_irq
-  if (p.nPTimer > 2) m_plic.io.i_irq(ID.PTIMER2) := m_ptimer(2).io.o_irq
-  if (p.nPTimer > 3) m_plic.io.i_irq(ID.PTIMER3) := m_ptimer(3).io.o_irq
-
-  // ******************************
-  //             GPIO
-  // ******************************
-  if (p.nGpio > 0) {
-    m_gpio.get.io.b_mmap <> m_mmap.io.b_gpio.get
-    for (g32 <- 0 until p.nGpio32b) {
-      val w_eno = Wire(Vec(32, Bool()))
-
-      for (g <- 0 until 32) {
-        w_eno(g) := (m_gpio.get.io.b_gpio(g32).mode(g) === GPIOMODE.OUT)
-      }
-
-      io.b_gpio(g32).eno := w_eno.asUInt
-      io.b_gpio(g32).out := m_gpio.get.io.b_gpio(g32).dout
-      m_gpio.get.io.b_gpio(g32).din := io.b_gpio(g32).in
-    }
+  for (pat <- 0 until p.nPAdvTimer) {
+    m_padvtimer(pat).io.b_mmap <> m_mmap.io.b_padvtimer(pat)
+    io.o_pwm(pat) := m_padvtimer(pat).io.o_out
   }
 
-  // ******************************
-  //            TIMERS
-  // ******************************
   for (pt <- 0 until p.nPTimer) {
-    m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer.get(pt)
+    m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer(pt)
+  }
+
+  // ******************************
+  //              GPIO
+  // ******************************
+  for (g32 <- 0 until p.nGpio32) {
+    val w_eno = Wire(Vec(32, Bool()))
+
+    m_gpio32(g32).io.b_mmap <> m_mmap.io.b_gpio32(g32)
+
+    for (g <- 0 until 32) {
+      w_eno(g) := (m_gpio32(g32).io.b_gpio.mode(g) === GPIO32MODE.OUT)
+    }
+
+    io.b_gpio32(g32).eno := w_eno.asUInt
+    io.b_gpio32(g32).out := m_gpio32(g32).io.b_gpio.dout
+    m_gpio32(g32).io.b_gpio.din := io.b_gpio32(g32).in
+  }   
+
+  // ******************************
+  //              SPI
+  // ******************************
+  for (s <- 0 until p.nSpi) {
+    m_spi(s).io.b_mmap.get <> m_mmap.io.b_spi(s)
+    m_spi(s).io.b_spi <> io.b_spi(s)
+  }
+
+  // ******************************
+  //              UART
+  // ******************************
+  for (u <- 0 until p.nUart) {
+    m_uart(u).io.b_mmap.get <> m_mmap.io.b_uart(u)
+    m_uart(u).io.b_uart <> io.b_uart(u)
+  }
+
+  // ******************************
+  //              I2C
+  // ******************************
+  for (i <- 0 until p.nUart) {
+    m_i2c(i).io.b_mmap.get <> m_mmap.io.b_i2c(i)
+    m_i2c(i).io.b_i2c <> io.b_i2c(i)
+  }
+
+  // ******************************
+  //             SCAN7S             
+  // ******************************
+  for (s7 <- 0 until p.nScan7s) {
+    m_scan7s(s7).io.b_mmap <> m_mmap.io.b_scan7s(s7)
+    io.o_seg7(s7) := m_scan7s(s7).io.o_seg7
   }
 
   // ******************************
   //         PS/2 KEYBOARD
   // ******************************
-  if (p.usePs2Keyboard) {
-    m_ps2_kb.get.io.b_mmap.get <> m_mmap.io.b_ps2_kb.get
-    m_ps2_kb.get.io.b_ps2 <> io.b_ps2_kb.get
+  for (pk <- 0 until p.nPs2Keyboard) {
+    m_ps2_kb(pk).io.b_mmap.get <> m_mmap.io.b_ps2_kb(pk)
+    m_ps2_kb(pk).io.b_ps2 <> io.b_ps2_kb(pk)
   }  
-
-  // ******************************
-  //             UART
-  // ******************************
-  for (u <- 0 until p.nUart) {
-    m_uart(u).io.b_mmap.get <> m_mmap.io.b_uart.get(u)
-    m_uart(u).io.b_uart <> io.b_uart(u)
-  }
-
-  // ******************************
-  //           SPI MASTER
-  // ******************************
-  for (sm <- 0 until p.nSpi) {
-    m_spi(sm).io.b_mmap.get <> m_mmap.io.b_spi.get(sm)
-    m_spi(sm).io.b_spi <> io.b_spi(sm)
-  }
-
-  // ******************************
-  //           I2C MASTER
-  // ******************************
-  for (im <- 0 until p.nI2c) {
-    m_i2c(im).io.b_mmap.get <> m_mmap.io.b_i2c.get(im)
-    m_i2c(im).io.b_i2c <> io.b_i2c(im)
-  }
 
   // ******************************
   //         ETHERNET MAC
   // ******************************
   for (em <- 0 until p.nEthMac) {
-    m_eth_mac(em).io.b_mmap <> m_mmap.io.b_eth_mac.get(em)
+    m_eth_mac(em).io.b_mmap <> m_mmap.io.b_eth_mac(em)
 
     m_eth_mac(em).io.clk_mdio := io.clk_mii_mdio(em)
     m_eth_mac(em).io.rst_mdio := io.rst_mii_mdio(em)
@@ -189,59 +214,41 @@ class IOPltf (p: IOPltfParams) extends Module {
   }
 
   // ******************************
-  //              PWM
-  // ******************************
-  for (pwm <- 0 until p.nPwm) {
-    m_pwm(pwm).io.b_mmap <> m_mmap.io.b_pwm.get(pwm)
-    io.o_pwm(pwm) := m_pwm(pwm).io.o_pwm
-  }
-
-  // ******************************
-  //             SCAN7S             
-  // ******************************
-  for (s7 <- 0 until p.nScan7s) {
-    m_scan7s(s7).io.b_mmap.get <> m_mmap.io.b_scan7s.get(s7)
-    io.o_seg7(s7) := m_scan7s(s7).io.o_seg7
-  }
-
-  dontTouch(io.o_seg7)
-
-  // ******************************
-  //            DATA 32
+  //              D32
   // ******************************
   for (d32 <- 0 until p.nD32) {
-    m_d32(d32).io.b_mmap <> m_mmap.io.b_d32.get(d32)
+    m_d32(d32).io.b_mmap <> m_mmap.io.b_d32(d32)
     m_d32(d32).io.b_d32 <> io.b_d32(d32)
   }
 
   // ******************************
-  //             I/Os
-  // ******************************
-  for (h <- 0 until p.nHart) {
-    io.o_irq_mei(h) := m_plic.io.o_irq_ei(h)
-    io.o_irq_msi(h) := m_mmap.io.o_irq_msi(h)     
-  }
-  
-  // ******************************
-  //            REPORT
+  //             REPORT
   // ******************************
   def report(): Unit = {
     println("------------------------------")
     println("Memory: PLATFORM I/Os")
-    println("Address base: 0x" + p.nAddrBase.substring(1))
+    println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)
-    println("GPIOs: " + p.nGpio)
-    println("Platform timers: " + p.nPTimer)
-    println("UART: " + p.nUart)
-    println("SPI: " + p.nSpi)
-    println("I2C: " + p.nI2c)
-    if (p.usePs2Keyboard) {
-      println("PS/2 keyboard: 1")
+    println("Peripherals: " + p.nPeriphName.size)
+
+    // Peripheral memory ranges
+    var num: Int = 0
+    var base: BigInt = p.nPeriphRange(0)(0)
+    var threshold: BigInt = 0
+    for (ps0 <- 0 until p.nPeriphRange.size) {
+      var first: Boolean = true
+
+      for (ps1 <- 0 until p.nPeriphRange.size) {
+        if ((p.nPeriphRange(ps1)(0) >= threshold) && (first || (p.nPeriphRange(ps1)(0) < base))) {
+          first = false
+          num = ps1
+          base = p.nPeriphRange(ps1)(0)
+        }        
+      }
+      println("  -" + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0)) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)) + ": " + p.nPeriphName(num))
+      threshold = p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)
     }
-    println("Ethernet MAC: " + p.nEthMac)
-    println("PWM: " + p.nPwm)
-    println("7-segment scan: " + p.nScan7s)
     println("------------------------------")
   }
 
@@ -267,5 +274,3 @@ object IOPltf extends App {
     )      
   )
 }
-
-

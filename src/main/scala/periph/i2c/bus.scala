@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-04-03 10:08:59 am                                       *
+ * Last Modified: 2024-05-16 01:21:42 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -52,23 +52,6 @@ class I2cConfigBus extends Bundle {
 class I2cCtrlBus extends Bundle {
   val rw = Bool()
   val mb = Bool()
-}
-
-// ******************************
-//        MEMORY REGISTER
-// ******************************
-class I2cMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
-  val wen = Input(Vec(4, Bool()))  
-  val wdata = Input(UInt(32.W))    
-
-  val status = Output(UInt(32.W))
-  val config = Output(UInt(32.W))
-  val cycle = Output(UInt(32.W))
-  val addr = Output(UInt(8.W))
-  
-  val creq = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(8.W), UInt(0.W))))
-  val dreq = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  val read = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
 }
 
 // ******************************

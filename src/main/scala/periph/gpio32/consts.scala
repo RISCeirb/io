@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:40:26 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 09:38:20 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -13,27 +13,37 @@
  */
 
 
-package herd.io.periph.gpio
+package herd.io.periph.gpio32
+
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
-import herd.common.gen._
 
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x80
+  def NBIT      = log2Ceil(RANGE)
 
-trait GpioParams extends GenParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-
-  def useHw: Boolean = false
-
-  def nGpio: Int
-  def nGpio32b: Int = (nGpio + 32 - 1) / 32 
+  def MODE      = "h000"
+  def MODE0     = "h000"
+  def MODE1     = "h004"
+  def DIN       = "h020"
+  def DOUT      = "h024"
+  def DSET      = "h028"
+  def DRST      = "h02c"
 }
 
-case class GpioConfig (
-  isSim: Boolean,
-  
-  nGpio: Int
-) extends GpioParams
+// ******************************
+//            INTERNAL
+// ******************************
+object MODE {
+  def NBIT  = 2
+  def X     = 0
+
+  def IN    = 0.U(NBIT.W)
+  def OUT   = 1.U(NBIT.W)
+}

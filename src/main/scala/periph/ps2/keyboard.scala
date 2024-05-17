@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:09:25 pm                                       *
+ * Last Modified: 2024-05-16 04:00:46 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,6 +20,7 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.tools.{Counter}
+import herd.io.periph._
 
 
 class Ps2KeyboardCtrl (p: Ps2Params) extends Module {
@@ -228,157 +229,185 @@ class Ps2KeyboardCtrl (p: Ps2Params) extends Module {
 
 class Ps2Keyboard (p: Ps2Params) extends Module {  
   val io = IO(new Bundle {
-    val o_irq_send = Output(Bool())
-    val o_irq_rec = Output(Bool())    
+    val o_irq_idle = if (p.useMMap) Some(Output(Bool())) else None
+    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
 
-    val b_mmap = if (p.useMMap) Some(new Ps2KeyboardMMapIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
     val o_status = if (!p.useMMap) Some(Output(new Ps2KeyboardStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new Ps2KeyboardConfigBus())) else None
+
     val b_port = if (!p.useMMap) Some(new Ps2PortIO(p, p.nDataByte)) else None
 
     val b_ps2 = new Ps2IO()
   })
 
-  val m_send = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_ps2 = Module(new Ps2KeyboardCtrl(p))
-  val m_rec = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_write = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_ctrl = Module(new Ps2KeyboardCtrl(p))
+  val m_read = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
-  val r_status = Reg(new Ps2KeyboardStatusBus())
-  val r_config = Reg(new Ps2KeyboardConfigBus())
+  val init_status = Wire(new Ps2KeyboardStatusBus())
+  val init_config = Wire(new Ps2KeyboardConfigBus())
+
+  init_status := DontCare
+  init_config := DontCare
+  init_config.en := false.B
+
+  val r_status = RegInit(init_status)
+  val r_config = RegInit(init_config)
+  val r_rdata = Reg(UInt(p.nDataBit.W))
 
   val w_status = Wire(new Ps2KeyboardStatusBus())
   val w_config = Wire(new Ps2KeyboardConfigBus())
-  val w_idle = Wire(Bool())  
 
-  // ******************************
-  //            STATUS
-  // ******************************
   w_status := r_status
-  
-  w_status.full(0) := ~m_send.io.b_in(0).ready
-  w_status.full(1) := ~m_send.io.b_in(1).ready
-  w_status.full(2) := ~m_send.io.b_in(3).ready
+  w_status.idle := ~m_write.io.b_out(0).valid & m_ctrl.io.o_idle
+  w_status.full(0) := ~m_write.io.b_in(0).ready
+  w_status.full(1) := ~m_write.io.b_in(1).ready
+  w_status.full(2) := ~m_write.io.b_in(3).ready
   if (p.nDataByte > 4) {
-    w_status.full(3) := ~m_send.io.b_in(7).ready
+    w_status.full(3) := ~m_write.io.b_in(7).ready
   } else {
     w_status.full(3) := true.B
   }
 
-  w_status.av(0) := m_rec.io.o_val(0).valid
-  w_status.av(1) := m_rec.io.o_val(1).valid
-  w_status.av(2) := m_rec.io.o_val(3).valid
+  w_status.av(0) := m_read.io.o_val(0).valid
+  w_status.av(1) := m_read.io.o_val(1).valid
+  w_status.av(2) := m_read.io.o_val(3).valid
   if (p.nDataByte >= 4) {
-    w_status.av(3) := m_rec.io.o_val(7).valid
+    w_status.av(3) := m_read.io.o_val(7).valid
   } else {
     w_status.av(3) := false.B
   }
-
-  w_idle := ~m_send.io.b_out(0).valid & m_ps2.io.o_idle
-
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.status := Cat(  0.U(8.W),
-                                  0.U(4.W), w_status.av.asUInt,
-                                  0.U(4.W), w_status.full.asUInt,
-                                  0.U(7.W), w_status.idle)
-  } else {
-    io.o_status.get := r_status
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  r_status.idle := w_idle
-
-  // ******************************
-  //            CONFIG
-  // ******************************
   w_config := r_config
 
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  if (p.useMMap) {
-    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                  0.U(8.W),
-                                  0.U(8.W),
-                                  0.U(7.W), r_config.en)
-    io.b_mmap.get.cycle := r_config.cycle
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(1)) {
-      r_config.en := io.b_mmap.get.wdata(0)
-      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
-    }
-  
-    when (io.b_mmap.get.wen(2)) {
-      r_config.cycle := io.b_mmap.get.wdata
-    }
-  }
+  r_status := w_status
+  r_config := w_config
 
   // ******************************
-  //            KEYBOARD
+  //       MEMORY MAPPED BUS
   // ******************************
-  // ------------------------------
-  //             SEND
-  // ------------------------------
-  m_send.io.i_flush(0) := false.B
-  if (p.useMMap) {
-    m_send.io.b_in <> io.b_mmap.get.send    
+  if (p.useMMap) {  
+    m_ctrl.io.i_config := r_config
+
+    // ------------------------------
+    //              READ
+    // ------------------------------
+    io.b_mmap.get.rdata := r_rdata
+
+    r_rdata := 0.U
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), w_status.av.asUInt,
+                        0.U(4.W), w_status.full.asUInt,
+                        0.U(7.W), w_status.idle)
+      }
+      is (ADDR.CONFIG.U) {
+        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+                        0.U(8.W),
+                        0.U(8.W),
+                        0.U(7.W), r_config.en)
+      }
+      is (ADDR.READ.U) {
+        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+
+        w_rbyte := 0.U.asTypeOf(w_rbyte)
+        for (r <- 0 until p.nDataByte) {
+          when (io.b_mmap.get.ren(r)) {
+            w_rbyte(r) := m_read.io.b_out(r).data.get              
+          }
+        }
+        r_rdata := w_rbyte.asTypeOf(r_rdata)
+      }
+    }
+
+    // ------------------------------
+    //             WRITE
+    // ------------------------------
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.CONFIG.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.en := io.b_mmap.get.wdata(0)
+          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)        
+        }        
+      }
+      is (ADDR.CYCLE.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.cycle := io.b_mmap.get.wdata
+        }        
+      }
+    }
+
+    // ------------------------------
+    //           WRITE BYTE
+    // ------------------------------
+    for (b <- 0 until p.nDataByte) {
+      m_write.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.WRITE.U)
+      m_write.io.b_in(b).hart := 0.U
+      m_write.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+    }
+
+    // ------------------------------
+    //           READ BYTE
+    // ------------------------------  
+    for (b <- 0 until p.nDataByte) {
+      m_read.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.READ.U)
+    }
+
+    // ------------------------------
+    //           INTERRUPT
+    // ------------------------------
+    io.o_irq_idle.get := ~r_status.idle & m_ctrl.io.o_idle
+
+    io.o_irq_read.get := false.B
+    switch (w_config.irq) {
+      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_val(0).valid}
+      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_val(1).valid}
+      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_val(3).valid}
+      is (IRQ.B8)   {
+        if (p.nDataByte >= 8) {
+                      io.o_irq_read.get := m_read.io.o_val(7).valid
+        }      
+      }
+    }
+
+  // ******************************
+  //            EXTERNAL
+  // ******************************
   } else {
-    m_send.io.b_in <> io.b_port.get.send
-  }
+    m_ctrl.io.i_config := io.i_config.get
+    io.o_status.get := w_status
 
-  // ------------------------------
-  //          CONTROLLER
-  // ------------------------------  
-  m_ps2.io.i_config := w_config
-
-  m_ps2.io.b_in <> m_send.io.b_out(0)
-
-  m_ps2.io.b_ps2 <> io.b_ps2
-
-  // ------------------------------
-  //             REC
-  // ------------------------------  
-  m_rec.io.i_flush(0) := false.B
-  m_rec.io.b_in(0) <> m_ps2.io.b_out
-  if (p.useMMap) {
-    io.b_mmap.get.rec <> m_rec.io.b_out
-  } else {
-    io.b_port.get.rec <> m_rec.io.b_out
+    m_write.io.b_in <> io.b_port.get.write
+    io.b_port.get.read <> m_read.io.b_out
   }
 
   // ******************************
-  //           INTERRUPT
+  //           WRITE BYTE
   // ******************************
-  io.o_irq_send := ~r_status.idle & w_idle
+  m_write.io.i_flush(0) := false.B
 
-  io.o_irq_rec := false.B
-  switch (w_config.irq) {
-    is (IRQ.B1)   { io.o_irq_rec := m_rec.io.o_val(0).valid}
-    is (IRQ.B2)   { io.o_irq_rec := m_rec.io.o_val(1).valid}
-    is (IRQ.B4)   { io.o_irq_rec := m_rec.io.o_val(3).valid}
-    is (IRQ.B8)   {
-      if (p.nDataByte >= 8) {
-                    io.o_irq_rec := m_rec.io.o_val(7).valid
-      }      
-    }
-  }
+  m_ctrl.io.b_in <> m_write.io.b_out(0)
+
+  // ******************************
+  //           READ BYTE
+  // ******************************  
+  m_read.io.i_flush(0) := false.B
+
+  m_read.io.b_in(0) <> m_ctrl.io.b_out
+
+  // ******************************
+  //              I/O
+  // ******************************
+  m_ctrl.io.b_ps2 <> io.b_ps2
 
   // ******************************
   //           SIMULATION
   // ******************************
   if (p.isSim) {
     
-  }
+  }  
 }
 
 object Ps2KeyboardCtrl extends App {

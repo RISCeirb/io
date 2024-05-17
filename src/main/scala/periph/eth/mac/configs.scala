@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:45:03 am                                       *
+ * Last Modified: 2024-05-04 06:44:18 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,7 +23,7 @@ object EthMacConfigBase extends EthMacConfig (
   isSim = true,
   
   nDataByte = 4,
-  useMMap = true,
+  
   hasFormat = Array(("RMII")),
   nTxFlowDepth = 64,
   nTxBuffer = 2,

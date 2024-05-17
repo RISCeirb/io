@@ -1,13 +1,13 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:27:21 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-07 07:22:04 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -21,6 +21,24 @@ import chisel3.util._
 import scala.math._
 
 
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x80
+  def NBIT      = log2Ceil(RANGE)
+
+  def STATUS    = "h000"
+  def CONFIG    = "h004"
+  def CYCLE     = "h008"
+  def CREQ      = "h010"
+  def DREQ      = "h018"
+  def READ      = "h020"
+}
+
+// ******************************
+//            INTERNAL
+// ******************************
 object SpiFSM extends ChiselEnum {
   val s0IDLE, s1SYNC, s2DATA, s3END, s4DELAY, s5SCLK = Value
 }

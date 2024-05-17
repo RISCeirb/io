@@ -3,25 +3,25 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:08:41 pm                                       *
+ * Last Modified: 2024-05-04 06:44:35 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.gpio
+package herd.io.periph.gpio32
 
 import chisel3._
 import chisel3.util._
 
 
-object GpioConfigBase extends GpioConfig (
+object Gpio32ConfigBase extends Gpio32Config (
   isSim = true,
   
-  nGpio = 64
+  nDataByte = 4
 )
 

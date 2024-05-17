@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-04 08:15:29 am                                       *
+ * Last Modified: 2024-05-04 06:44:46 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,20 +19,23 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
+import herd.io.periph._
 
 
-trait Scan7sParams extends GenParams {
+trait Scan7sParams extends PeriphParams {
   def isSim: Boolean
 
   def nHart: Int = 1
+  def nDataByte: Int
 
   def useHw: Boolean = false
-
-  def useMMap: Boolean
+  
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
 }
 
 case class Scan7sConfig (
   isSim: Boolean,
 
-  useMMap: Boolean
+  nDataByte: Int
 ) extends Scan7sParams

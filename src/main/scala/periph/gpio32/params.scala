@@ -1,9 +1,9 @@
 /*
- * File: consts.scala                                                          *
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-03-31 11:28:17 pm                                       *
+ * Last Modified: 2024-05-04 06:44:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,18 +13,28 @@
  */
 
 
-package herd.io.periph.gpio
-
+package herd.io.periph.gpio32
 
 import chisel3._
 import chisel3.util._
-import scala.math._
+
+import herd.io.periph._
 
 
-object MODE {
-  def NBIT  = 2
-  def X     = 0
+trait Gpio32Params extends PeriphParams {
+  def isSim: Boolean
 
-  def IN    = 0.U(NBIT.W)
-  def OUT   = 1.U(NBIT.W)
+  def nHart: Int = 1
+  def nDataByte: Int
+
+  def useHw: Boolean = false
+  
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
 }
+
+case class Gpio32Config (
+  isSim: Boolean,
+
+  nDataByte: Int
+) extends Gpio32Params

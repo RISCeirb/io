@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:10:52 pm                                       *
+ * Last Modified: 2024-05-12 08:18:29 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,164 +20,156 @@ import chisel3.util._
 import scala.math._
 
 import herd.common.gen._
+import herd.io.periph._
 
 
 class Uart(p: UartParams) extends Module {
   require ((p.nDataByte <= 8), "Uart allows to simultaneously read or write only 8 or less bytes.")
   
   val io = IO(new Bundle {
-    val o_irq_tx = Output(Bool())
-    val o_irq_rx = Output(Bool())
+    val o_irq_tx = if (p.useMMap) Some(Output(Bool())) else None
+    val o_irq_rx = if (p.useMMap) Some(Output(Bool())) else None
 
-    val b_mmap = if (p.useMMap) Some(new UartMMapIO(p, p.nDataByte)) else None
+    val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None
 
     val o_status = if (!p.useMMap) Some(Output(new UartStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new UartConfigBus())) else None
+
     val b_port = if (!p.useMMap) Some(new UartPortIO(p, p.nDataByte)) else None
 
     val b_uart = new UartIO()
   })
 
-  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_tx = Module(new Tx(p))
-  val m_rx = Module(new Rx(p))
-  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_ctrl = Module(new UartCtrl(p))
 
-  val r_status = Reg(new UartStatusBus())
-  val r_config = Reg(new UartConfigBus())
+  val init_status = Wire(new UartStatusBus())
+  val init_config = Wire(new UartConfigBus())
+
+  init_status := DontCare
+  init_config := DontCare
+  init_config.en := false.B
+
+  val r_status = RegInit(init_status)
+  val r_config = RegInit(init_config)
+  val r_rdata = Reg(UInt(p.nDataBit.W))
 
   val w_status = Wire(new UartStatusBus())
   val w_config = Wire(new UartConfigBus())
-  val w_idle = Wire(Bool())  
 
-  // ******************************
-  //            STATUS
-  // ******************************
-  w_status := r_status
-
-  for (db <- 0 until 4) {
-    if ((pow(2, db).toInt) <= p.nDataByte) {
-      w_status.full(db) := ~m_tx_fifo.io.b_in(pow(2, db).toInt - 1).ready
-      w_status.av(db) := m_rx_fifo.io.o_val(pow(2, db).toInt - 1).valid
-    } else {
-      w_status.full(db) := true.B
-      w_status.av(db) := false.B
-    }
-  }
-
-  w_idle := ~m_tx_fifo.io.b_out(0).valid & m_tx.io.o_idle
-
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.status := Cat(  0.U(8.W),
-                                  0.U(4.W), w_status.av.asUInt,
-                                  0.U(4.W), w_status.full.asUInt,
-                                  0.U(7.W), w_status.idle)
-  } else {
-    io.o_status.get := r_status
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  r_status.idle := w_idle
-
-  // ******************************
-  //            CONFIG
-  // ******************************
+  w_status := m_ctrl.io.o_status
   w_config := r_config
 
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                  0.U(8.W),
-                                  0.U(8.W),
-                                  0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
-    io.b_mmap.get.cycle := r_config.cycle
-  }
+  r_status := w_status
+  r_config := w_config
 
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
+  // ******************************
+  //       MEMORY MAPPED BUS
+  // ******************************
   if (p.useMMap) {
-    when (io.b_mmap.get.wen(1)) {
-      r_config.en := io.b_mmap.get.wdata(0)
-      r_config.is8bit := io.b_mmap.get.wdata(1)
-      r_config.parity := io.b_mmap.get.wdata(2)
-      r_config.stop := io.b_mmap.get.wdata(4, 3)
-      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
+    m_ctrl.io.i_config := r_config
+    
+    // ------------------------------
+    //              READ
+    // ------------------------------
+    io.b_mmap.get.rdata := r_rdata
+
+    r_rdata := 0.U
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), m_ctrl.io.o_status.av.asUInt,
+                        0.U(4.W), m_ctrl.io.o_status.full.asUInt,
+                        0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
+      }
+      is (ADDR.CONFIG.U) {
+        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+                        0.U(8.W),
+                        0.U(8.W),
+                        0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
+      }
+      is (ADDR.CYCLE.U) {
+        r_rdata := r_config.cycle
+      }
+      is (ADDR.DIN.U) {
+        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+
+        w_rbyte := 0.U.asTypeOf(w_rbyte)
+        for (r <- 0 until p.nDataByte) {
+          when (io.b_mmap.get.ren(r)) {
+            w_rbyte(r) := m_ctrl.io.b_port.rx(r).data.get              
+          }
+        }
+        r_rdata := w_rbyte.asTypeOf(r_rdata)
+      }
     }
-  
-    when (io.b_mmap.get.wen(2)) {
-      r_config.cycle := io.b_mmap.get.wdata
-    } 
-  } else {
-    r_config := io.i_config.get
-  }
-  // ******************************
-  //              TX
-  // ******************************
-  // ------------------------------
-  //             FIFO
-  // ------------------------------
-  m_tx_fifo.io.i_flush(0) := false.B
-  if (p.useMMap) {
-    io.b_mmap.get.tx <> m_tx_fifo.io.b_in
-  } else {
-    io.b_port.get.tx <> m_tx_fifo.io.b_in
-  } 
 
-  // ------------------------------
-  //           CONNECT
-  // ------------------------------
-  m_tx.io.i_config := w_config
-  
-  m_tx_fifo.io.b_out(0) <> m_tx.io.b_in
-
-  io.b_uart.tx := m_tx.io.o_tx
-
-  // ******************************
-  //              RX
-  // ******************************  
-  // ------------------------------
-  //           CONNECT
-  // ------------------------------
-  m_rx.io.i_config := w_config
-
-  m_rx.io.i_rx := io.b_uart.rx
-
-  m_rx_fifo.io.b_in(0) <> m_rx.io.b_out
-
-  // ------------------------------
-  //             FIFO
-  // ------------------------------
-  m_rx_fifo.io.i_flush(0) := false.B
-  if (p.useMMap) {
-    m_rx_fifo.io.b_out <> io.b_mmap.get.rx
-  } else {
-    m_rx_fifo.io.b_out <> io.b_port.get.rx
-  }
-
-  // ******************************
-  //           INTERRUPT
-  // ******************************
-  io.o_irq_tx := ~r_status.idle & w_idle
-
-  io.o_irq_rx := false.B
-  switch (w_config.irq) {
-    is (IRQ.B1)   { io.o_irq_rx := m_rx_fifo.io.o_val(0).valid}
-    is (IRQ.B2)   { io.o_irq_rx := m_rx_fifo.io.o_val(1).valid}
-    is (IRQ.B4)   { io.o_irq_rx := m_rx_fifo.io.o_val(3).valid}
-    is (IRQ.B8)   {
-      if (p.nDataByte >= 8) {
-                    io.o_irq_rx := m_rx_fifo.io.o_val(7).valid
-      }      
+    // ------------------------------
+    //             WRITE
+    // ------------------------------
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.CONFIG.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.en := io.b_mmap.get.wdata(0)
+          w_config.is8bit := io.b_mmap.get.wdata(1)
+          w_config.parity := io.b_mmap.get.wdata(2)
+          w_config.stop := io.b_mmap.get.wdata(4, 3)
+          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)             
+        }        
+      }
+      is (ADDR.CYCLE.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.cycle := io.b_mmap.get.wdata           
+        }        
+      }
     }
+
+    // ------------------------------
+    //               RX
+    // ------------------------------
+    for (b <- 0 until p.nDataByte) {
+      m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.DIN.U)
+    }
+
+    // ------------------------------
+    //               TX
+    // ------------------------------
+    for (b <- 0 until p.nDataByte) {
+      m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.DOUT.U)
+      m_ctrl.io.b_port.tx(b).hart := 0.U
+      m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+    }
+
+    // ------------------------------
+    //           INTERRUPTS
+    // ------------------------------
+    io.o_irq_tx.get := ~r_status.tx_idle & m_ctrl.io.o_status.tx_idle
+
+    io.o_irq_rx.get := false.B
+    switch (w_config.irq) {
+      is (IRQ.B1)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(0)}
+      is (IRQ.B2)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(1)}
+      is (IRQ.B4)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(3)}
+      is (IRQ.B8)   {
+        if (p.nDataByte >= 8) {
+                      io.o_irq_rx.get := m_ctrl.io.o_status.av(7)
+        }      
+      }
+    }
+
+  // ******************************
+  //            EXTERNAL
+  // ******************************
+  } else {
+    m_ctrl.io.i_config := io.i_config.get
+    io.o_status.get := m_ctrl.io.o_status
+
+    m_ctrl.io.b_port <> io.b_port.get
   }
+
+  // ******************************
+  //              I/O
+  // ******************************
+  m_ctrl.io.b_uart <> io.b_uart
 
   // ******************************
   //           SIMULATION

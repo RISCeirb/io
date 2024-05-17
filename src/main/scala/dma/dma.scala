@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:39:15 pm                                       *
+ * Last Modified: 2024-05-04 08:10:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -43,25 +43,337 @@ class Dma (p: DmaParams) extends Module {
   val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
   val m_slave = Module(new DmaSlave(p))
 
-  val r_status = Reg(new DmaStatusBus(p))
-  val r_config = Reg(new DmaConfigBus(p))
+  val init_status = Wire(new DmaStatusBus(p))
+  val init_config = Wire(new DmaConfigBus(p))
+
+  init_status := DontCare
+  init_config := DontCare
+  init_config.start := false.B
+
+  val r_status = RegInit(init_status)
+  val r_config = RegInit(init_config)
+  val r_rdata = Reg(UInt(p.nDataBit.W))
 
   val w_status = Wire(new DmaStatusBus(p))
   val w_config = Wire(new DmaConfigBus(p))
-  val w_end = Wire(Bool())  
+
+  w_status := r_status
+  w_config := r_config
+
+  r_status := w_status
+  r_config := w_config
 
   // ******************************
-  //             MMAP 
+  //       MEMORY MAPPED BUS
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
 
   m_mmap.io.b_port <> io.b_port
 
-  // ******************************
-  //            STATUS
-  // ******************************
-  w_status := r_status
+  // ------------------------------
+  //              READ
+  // ------------------------------
+  m_mmap.io.b_dma.rdata := r_rdata
 
+  r_rdata := 0.U
+  switch (m_mmap.io.b_dma.addr) {
+    is (ADDR.STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W),
+                      0.U((8 - SIZE.NBIT).W), r_status.size, 
+                      0.U(5.W), r_status.end, r_status.error, r_status.idle) 
+    }
+    is (ADDR.CONFIG.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U((8 - SMODE.NBIT).W), r_config.smode,
+                      0.U((8 - MMODE.NBIT).W), r_config.mmode,
+                      0.U((6 - SIZE.NBIT).W), r_config.size, r_config.rw, r_config.start)
+    }
+    is (ADDR.HART.U) {
+      r_rdata := r_status.hart
+    }
+    is (ADDR.HARTH.U) {
+      r_rdata := r_status.hart(63, 32)
+    }
+    is (ADDR.MADDR.U) {
+      r_rdata := r_config.maddr
+    }
+    is (ADDR.MADDRH.U) {
+      r_rdata := r_config.maddr(63, 32)
+    }
+    is (ADDR.SADDR.U) {
+      r_rdata := r_config.saddr
+    }
+    is (ADDR.SADDRH.U) {
+      r_rdata := r_config.saddr(63, 32)
+    }
+    is (ADDR.OFFSET.U) {
+      r_rdata := r_config.offset
+    }
+    is (ADDR.OFFSETH.U) {
+      r_rdata := r_config.offset(63, 32)
+    }
+    is (ADDR.DATA0.U) {
+      r_rdata := r_config.data(63, 0)
+    }
+    is (ADDR.DATA0H.U) {
+      r_rdata := r_config.data(63, 32)
+    }
+    is (ADDR.DATA1.U) {
+      r_rdata := r_config.data(127, 64)
+    }
+    is (ADDR.DATA1H.U) {
+      r_rdata := r_config.data(127, 96)
+    }
+    is (ADDR.DATA2.U) {
+      r_rdata := r_config.data(191, 128)
+    }
+    is (ADDR.DATA2H.U) {
+      r_rdata := r_config.data(191, 160)
+    }
+    is (ADDR.DATA3.U) {
+      r_rdata := r_config.data(255, 192)
+    }
+    is (ADDR.DATA3H.U) {
+      r_rdata := r_config.data(255, 224)
+    }
+    is (ADDR.CMD0.U) {
+      r_rdata := r_config.cmd.asUInt
+    }
+    is (ADDR.CMD1.U) {
+      r_rdata := r_config.cmd(1)
+    }
+  }
+
+  // ------------------------------
+  //             WRITE
+  // ------------------------------
+  w_config.start := false.B
+
+  when (m_mmap.io.b_dma.wen.orR & r_status.idle) {
+    w_status.hart := m_mmap.io.b_dma.hart
+    w_status.size := SIZE.B1.U
+    for (b <- 1 to log2Ceil(p.nDataByte)) {
+      when ((w_config.maddr(b - 1, 0) === 0.U) & (w_config.saddr(b - 1, 0) === 0.U)) {
+        val w_size = Wire(UInt(SIZE.NBIT.W))
+
+        w_size := (SIZE.toSize(pow(2,b).toInt)).U
+        when ((w_config.size === SIZE.B0.U) | (w_config.size > w_size)) {
+          w_status.size := w_size
+        }
+      }
+    }
+  }    
+
+  switch (m_mmap.io.b_dma.addr) {
+    is (ADDR.CONFIG.U) {
+      when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(0) & m_mmap.io.b_dma.wen(3)) {  
+        w_config.start := m_mmap.io.b_dma.wdata(0)
+        w_config.rw := m_mmap.io.b_dma.wdata(1)
+        w_config.size := m_mmap.io.b_dma.wdata(2 + SIZE.NBIT - 1, 2)
+        w_config.mmode := m_mmap.io.b_dma.wdata(8 + MMODE.NBIT - 1, 8)
+        w_config.smode := m_mmap.io.b_dma.wdata(16 + SMODE.NBIT - 1, 16)  
+
+        when (m_mmap.io.b_dma.wen(0) & m_mmap.io.b_dma.wen(3) & r_status.idle) {
+          r_status.hart := m_mmap.io.b_dma.hart
+          r_status.size := SIZE.B1.U
+          for (b <- 1 to log2Ceil(p.nDataByte)) {
+            when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
+              val w_size = Wire(UInt(SIZE.NBIT.W))
+
+              w_size := (SIZE.toSize(pow(2,b).toInt)).U
+              when ((r_config.size === SIZE.B0.U) | (r_config.size > w_size)) {
+                r_status.size := w_size
+              }
+            }
+          }
+        }    
+      }
+    }
+    is (ADDR.MADDR.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
+    }
+    is (ADDR.MADDRH.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
+    }
+    is (ADDR.SADDR.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
+    }
+    is (ADDR.SADDRH.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
+    }
+    is (ADDR.OFFSET.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.offset.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.offset := w_wbyte.asTypeOf(w_config.offset)
+    }
+    is (ADDR.OFFSETH.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.offset.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.offset := w_wbyte.asTypeOf(w_config.offset)
+    }
+    is (ADDR.DATA0.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA0H.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA1.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(8 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA1H.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(12 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA2.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(16 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA2H.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(20 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA3.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(24 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.DATA3H.U) {
+      val w_wbyte = Wire(Vec(32, UInt(8.W)))
+
+      w_wbyte := r_config.data.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(28 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.data := w_wbyte.asTypeOf(w_config.data)
+    }
+    is (ADDR.CMD0.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
+      for (w <- 0 until p.nDataByte) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
+    }
+    is (ADDR.CMD1.U) {
+      val w_wbyte = Wire(Vec(8, UInt(8.W)))
+
+      w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
+      for (w <- 0 until 4) {
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        }
+      }
+      w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
+    }
+  }
+  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+
+  m_mmap.io.b_port <> io.b_port
+
+  // ******************************
+  //             STATUS
+  // ******************************
   w_status.idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
   w_status.error := false.B
   when ((r_config.mmode === MMODE.DATA) & (r_status.size =/= r_config.size)) {
@@ -73,153 +385,11 @@ class Dma (p: DmaParams) extends Module {
   when ((r_config.mmode >= 2.U) | (r_config.smode >= 3.U)) {
     w_status.error := true.B
   }
+  w_status.end := ~r_status.idle & ~r_status.error & w_status.idle
 
-  w_end := ~r_status.idle & ~r_status.error & w_status.idle
-
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  m_mmap.io.b_dma.status := Cat(
-    0.U(8.W),
-    0.U(8.W),
-    0.U(8.W),
-    0.U((6 - SIZE.NBIT).W), r_status.size, r_status.error, r_status.idle
-  ) 
-  m_mmap.io.b_dma.hart := r_status.hart
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------  
-  r_status.idle := w_status.idle
-  r_status.error := w_status.error
-
-  // Update at start
-  when (m_mmap.io.b_dma.wen(1) & r_status.idle) {
-    r_status.hart := m_mmap.io.b_dma.whart
-    r_status.size := SIZE.B1.U
-    for (b <- 1 to log2Ceil(p.nDataByte)) {
-      when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
-        val w_size = Wire(UInt(SIZE.NBIT.W))
-
-        w_size := (SIZE.toSize(pow(2,b).toInt)).U
-        when ((r_config.size === SIZE.B0.U) | (r_config.size > w_size)) {
-          r_status.size := w_size
-        }
-      }
-    }
+  when (w_status.end) {
+    w_status.hart := 0.U
   }
-
-  // Update at end
-  when (w_end) {
-    r_status.hart := 0.U
-  }
-
-  // ******************************
-  //            CONFIG
-  // ******************************
-  w_config := r_config
-
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  m_mmap.io.b_dma.config := Cat(  0.U(8.W),
-                                  0.U((8 - SMODE.NBIT).W), r_config.smode,
-                                  0.U((8 - MMODE.NBIT).W), r_config.mmode,
-                                  0.U((6 - SIZE.NBIT).W), r_config.size, r_config.rw, r_config.start)
-  m_mmap.io.b_dma.maddr := r_config.maddr
-  m_mmap.io.b_dma.saddr := r_config.saddr
-  m_mmap.io.b_dma.offset := r_config.offset
-  m_mmap.io.b_dma.data := r_config.data
-  m_mmap.io.b_dma.cmd := r_config.cmd  
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------   
-  r_config.start := false.B
-  when (~r_config.start & r_status.idle) {
-    // Config
-    when (m_mmap.io.b_dma.wen(1)) {
-      r_config.start := m_mmap.io.b_dma.wdata(0)
-      r_config.rw := m_mmap.io.b_dma.wdata(1)
-      r_config.size := m_mmap.io.b_dma.wdata(2 + SIZE.NBIT - 1, 2)
-      r_config.mmode := m_mmap.io.b_dma.wdata(8 + MMODE.NBIT - 1, 8)
-      r_config.smode := m_mmap.io.b_dma.wdata(16 + SMODE.NBIT - 1, 16)
-    }
-    // Master address
-    when (m_mmap.io.b_dma.wen(4)) {
-      r_config.maddr := Cat(r_config.maddr(63, 32), m_mmap.io.b_dma.wdata)
-    }
-    when (m_mmap.io.b_dma.wen(5)) {
-      r_config.maddr := Cat(m_mmap.io.b_dma.wdata, r_config.maddr(31, 0))
-    }
-    when (m_mmap.io.b_dma.wen(4) & m_mmap.io.b_dma.wen(5)) {
-      r_config.maddr := m_mmap.io.b_dma.wdata
-    }
-    // Slave Address
-    when (m_mmap.io.b_dma.wen(6)) {
-      r_config.saddr := Cat(r_config.saddr(63, 32), m_mmap.io.b_dma.wdata)
-    }
-    when (m_mmap.io.b_dma.wen(7)) {
-      r_config.saddr := Cat(m_mmap.io.b_dma.wdata, r_config.saddr(31, 0))
-    }
-    when (m_mmap.io.b_dma.wen(6) & m_mmap.io.b_dma.wen(7)) {
-      r_config.saddr := m_mmap.io.b_dma.wdata
-    }
-    // Address offset
-    when (m_mmap.io.b_dma.wen(8)) {
-      r_config.offset := Cat(r_config.offset(63, 32), m_mmap.io.b_dma.wdata)
-    }
-    when (m_mmap.io.b_dma.wen(9)) {
-      r_config.offset := Cat(m_mmap.io.b_dma.wdata, r_config.offset(31, 0))
-    }
-    when (m_mmap.io.b_dma.wen(8) & m_mmap.io.b_dma.wen(9)) {
-      r_config.offset := m_mmap.io.b_dma.wdata
-    }
-    // Data
-    when (m_mmap.io.b_dma.wen(10)) {
-      r_config.data := Cat(r_config.data(255, 64),  r_config.data(63, 32),    m_mmap.io.b_dma.wdata)
-    }
-    when (m_mmap.io.b_dma.wen(11)) {
-      r_config.data := Cat(r_config.data(255, 64),  m_mmap.io.b_dma.wdata,    r_config.data(31, 0))
-    }
-    when (m_mmap.io.b_dma.wen(10) & m_mmap.io.b_dma.wen(11)) {
-      r_config.data := Cat(r_config.data(255, 64),  m_mmap.io.b_dma.wdata)
-    }
-    when (m_mmap.io.b_dma.wen(12)) {
-      r_config.data := Cat(r_config.data(255, 128), r_config.data(128, 96),   m_mmap.io.b_dma.wdata,    r_config.data(63, 0))
-    }
-    when (m_mmap.io.b_dma.wen(13)) {
-      r_config.data := Cat(r_config.data(255, 128), m_mmap.io.b_dma.wdata,    r_config.data(95, 64),    r_config.data(63, 0))
-    }
-    when (m_mmap.io.b_dma.wen(12) & m_mmap.io.b_dma.wen(13)) {
-      r_config.data := Cat(r_config.data(255, 128), m_mmap.io.b_dma.wdata,    r_config.data(63, 0))
-    } 
-    when (m_mmap.io.b_dma.wen(14)) {
-      r_config.data := Cat(r_config.data(255, 192), r_config.data(191, 128),  m_mmap.io.b_dma.wdata,    r_config.data(127, 0))
-    }
-    when (m_mmap.io.b_dma.wen(15)) {
-      r_config.data := Cat(r_config.data(255, 192), m_mmap.io.b_dma.wdata,    r_config.data(159, 128),  r_config.data(127, 0))
-    }
-    when (m_mmap.io.b_dma.wen(14) & m_mmap.io.b_dma.wen(15)) {
-      r_config.data := Cat(r_config.data(255, 192), m_mmap.io.b_dma.wdata,    r_config.data(127, 0))
-    }
-    when (m_mmap.io.b_dma.wen(16)) {
-      r_config.data := Cat(r_config.data(255, 224), r_config.data(191, 128),  m_mmap.io.b_dma.wdata,    r_config.data(191, 0))
-    }
-    when (m_mmap.io.b_dma.wen(17)) {
-      r_config.data := Cat(m_mmap.io.b_dma.wdata,   r_config.data(223, 192),  r_config.data(191, 0))
-    }
-    when (m_mmap.io.b_dma.wen(16) & m_mmap.io.b_dma.wen(17)) {
-      r_config.data := Cat(m_mmap.io.b_dma.wdata,   r_config.data(191, 0))
-    }
-
-    // Command
-    for (c <- 0 until 2) {
-      when (m_mmap.io.b_dma.wen(18 + c)) {
-        r_config.cmd(c) := m_mmap.io.b_dma.wdata
-      }
-    }
-  } 
 
   // ******************************
   //             MASTER
@@ -246,7 +416,7 @@ class Dma (p: DmaParams) extends Module {
   m_slave.io.b_milk <> io.b_smilk
 
   // ******************************
-  //            BUFFER
+  //             BUFFER
   // ******************************
   if (p.useHw) m_buf_req.io.b_hw.get(0) <> io.b_hw.get(r_status.hart)
   m_buf_req.io.i_flush(0) := false.B
@@ -292,7 +462,7 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //           INTERRUPT
   // ******************************
-  io.o_irq := w_end
+  io.o_irq := w_status.end
 
   // ******************************
   //               HW
@@ -306,6 +476,21 @@ class Dma (p: DmaParams) extends Module {
       }
     }
   }
+
+
+
+  // ******************************
+  //             REPORT
+  // ******************************
+  def report(): Unit = {
+    println("------------------------------")
+    println("Memory: DMA")
+    println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
+    println("Memory size:  0x" + p.nByte.substring(1))
+    println("Data size: " + p.nDataBit)
+    println("------------------------------")
+  }
+  report()
 
   // ******************************
   //           SIMULATION

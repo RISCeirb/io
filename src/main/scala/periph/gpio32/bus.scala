@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-27 11:47:57 am
+ * Last Modified: 2024-04-28 08:45:35 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,14 +13,14 @@
  */
 
 
-package herd.io.periph.gpio
+package herd.io.periph.gpio32
 
 import chisel3._
 import chisel3.util._
 
 
 // ******************************
-//             GPIO
+//              I/O
 // ******************************
 class GpioIO(nGpio: Int) extends Bundle {
   val mode = Output(Vec(nGpio, UInt(MODE.NBIT.W)))
@@ -29,13 +29,13 @@ class GpioIO(nGpio: Int) extends Bundle {
 }
 
 // ******************************
-//       MEMORY REGISTER BUS
+//            CONTROL
 // ******************************
-class GpioMMapIO (nGpio32b: Int) extends Bundle {
-  val wen = Input(Vec(4 * nGpio32b, Bool()))  
-  val wdata = Input(UInt(32.W))    
+class Gpio32StatusBus(p: Gpio32Params) extends Bundle {
+  val din = UInt(32.W)
+}
 
-  val mode = Output(Vec(nGpio32b, Vec(2, UInt(32.W))))
-  val din = Output(Vec(nGpio32b, UInt(32.W))) 
-  val dout = Output(Vec(nGpio32b, UInt(32.W)))
+class Gpio32ConfigBus(p: Gpio32Params) extends Bundle {
+  val mode = Vec(32, UInt(MODE.NBIT.W))
+  val dout = UInt(32.W)
 }

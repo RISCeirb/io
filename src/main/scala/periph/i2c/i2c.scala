@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:09:06 pm                                       *
+ * Last Modified: 2024-05-16 02:06:13 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,6 +20,7 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.tools.{Counter}
+import herd.io.periph._
 
 
 class I2cCtrl (p: I2cParams) extends Module {
@@ -407,13 +408,14 @@ class I2cCtrl (p: I2cParams) extends Module {
 
 class I2c (p: I2cParams) extends Module {  
   val io = IO(new Bundle {
-    val o_irq_req = Output(Bool())
-    val o_irq_read = Output(Bool())    
+    val o_irq_req = if (p.useMMap) Some(Output(Bool())) else None
+    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
 
-    val b_mmap = if (p.useMMap) Some(new I2cMMapIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
     val o_status = if (!p.useMMap) Some(Output(new I2cStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new I2cConfigBus())) else None
+
     val b_port = if (!p.useMMap) Some(new I2cPortIO(p, p.nDataByte)) else None
 
     val b_i2c = new I2cIO()
@@ -421,24 +423,25 @@ class I2c (p: I2cParams) extends Module {
 
   val m_creq = Module(new GenFifo(p,new I2cCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_i2c = Module(new I2cCtrl(p))
+  val m_ctrl = Module(new I2cCtrl(p))
   val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
+  val init_status = Wire(new I2cStatusBus())
+  val init_config = Wire(new I2cConfigBus())
+
+  init_status := DontCare
+  init_config := DontCare
+  init_config.en := false.B
+  
   val r_status = Reg(new I2cStatusBus())
   val r_config = Reg(new I2cConfigBus())
+  val r_rdata = Reg(UInt(p.nDataBit.W))
 
   val w_status = Wire(new I2cStatusBus())
   val w_config = Wire(new I2cConfigBus())
-  val w_idle = Wire(Bool())  
 
-  // ******************************
-  //            STATUS
-  // ******************************
   w_status := r_status
-
-  w_status.err_aa := m_i2c.io.o_err_aa
-  w_status.err_da := m_i2c.io.o_err_da
-  
+  w_status.idle := ~m_creq.io.b_out(0).valid & ~m_dreq.io.b_out(0).valid & m_ctrl.io.o_idle
   w_status.full(0) := ~m_creq.io.b_in(0).ready | ~m_dreq.io.b_in(0).ready
   w_status.full(1) := ~m_creq.io.b_in(1).ready | ~m_dreq.io.b_in(1).ready
   w_status.full(2) := ~m_creq.io.b_in(3).ready | ~m_dreq.io.b_in(3).ready
@@ -447,7 +450,6 @@ class I2c (p: I2cParams) extends Module {
   } else {
     w_status.full(3) := true.B
   }
-
   w_status.av(0) := m_read.io.o_val(0).valid
   w_status.av(1) := m_read.io.o_val(1).valid
   w_status.av(2) := m_read.io.o_val(3).valid
@@ -456,136 +458,160 @@ class I2c (p: I2cParams) extends Module {
   } else {
     w_status.av(3) := true.B
   }
-
-  w_idle := ~m_creq.io.b_out(0).valid & ~m_dreq.io.b_out(0).valid & m_i2c.io.o_idle
-
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.status := Cat(  0.U(8.W),
-                                  0.U(4.W), w_status.av.asUInt,
-                                  0.U(4.W), w_status.full.asUInt,
-                                  w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
-  } else {
-    io.o_status.get := r_status
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  r_status.idle := w_idle
-
-  // ******************************
-  //            CONFIG
-  // ******************************
   w_config := r_config
 
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  if (p.useMMap) {
-    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                  0.U(8.W),
-                                  0.U(8.W), 
-                                  0.U(7.W), r_config.en)
-    io.b_mmap.get.cycle := r_config.cycle
-    io.b_mmap.get.addr := r_config.addr
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(1)) {
-      r_config.en := io.b_mmap.get.wdata(0)
-      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
-    }
-  
-    when (io.b_mmap.get.wen(2)) {
-      r_config.cycle := io.b_mmap.get.wdata
-    }
-  
-    when (io.b_mmap.get.wen(3)) {
-      r_config.addr := io.b_mmap.get.wdata
-    }
-  }
+  r_status := w_status
+  r_config := w_config
 
   // ******************************
-  //            MASTER
+  //       MEMORY MAPPED BUS
   // ******************************
-  // ------------------------------
-  //            REQUEST
-  // ------------------------------  
-  m_creq.io.i_flush(0) := false.B
-  m_dreq.io.i_flush(0) := false.B
+  if (p.useMMap) {  
+    m_ctrl.io.i_config := r_config
 
-  if (p.useMMap) {
+    // ------------------------------
+    //              READ
+    // ------------------------------
+    io.b_mmap.get.rdata := r_rdata
+
+    r_rdata := 0.U
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), w_status.av.asUInt,
+                        0.U(4.W), w_status.full.asUInt,
+                        w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
+      }
+      is (ADDR.CONFIG.U) {
+        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+                        0.U(8.W),
+                        0.U(8.W), 
+                        0.U(7.W), r_config.en)
+      }
+      is (ADDR.CYCLE.U) {
+        r_rdata := r_config.cycle
+      }
+      is (ADDR.ADDR.U) {
+        r_rdata := r_config.addr
+      }
+      is (ADDR.READ.U) {
+        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+
+        w_rbyte := 0.U.asTypeOf(w_rbyte)
+        for (r <- 0 until p.nDataByte) {
+          when (io.b_mmap.get.ren(r)) {
+            w_rbyte(r) := m_read.io.b_out(r).data.get              
+          }
+        }
+        r_rdata := w_rbyte.asTypeOf(r_rdata)
+      }
+    }
+
+    // ------------------------------
+    //             WRITE
+    // ------------------------------
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.CONFIG.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.en := io.b_mmap.get.wdata(0)
+          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)        
+        }        
+      }
+      is (ADDR.CYCLE.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.cycle := io.b_mmap.get.wdata
+        }        
+      }
+      is (ADDR.ADDR.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.cycle := io.b_mmap.get.wdata
+        }        
+      }
+    }
+
+    // ------------------------------
+    //         REQUEST COMMAND
+    // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
-      m_creq.io.b_in(b).valid := io.b_mmap.get.creq(b).valid
-      m_creq.io.b_in(b).hart := io.b_mmap.get.creq(b).hart
-      m_creq.io.b_in(b).ctrl.get.rw := io.b_mmap.get.creq(b).ctrl.get(0)
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.creq(b).ctrl.get(7)
+      m_creq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.CREQ.U)
+      m_creq.io.b_in(b).hart := 0.U
+      m_creq.io.b_in(b).ctrl.get.rw := io.b_mmap.get.wdata(8 * b)
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.wdata(8 * b + 7)
+
+      m_dreq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.DREQ.U)
+      m_dreq.io.b_in(b).hart := 0.U
+      m_dreq.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
     }
 
-    m_dreq.io.b_in <> io.b_mmap.get.dreq
+    // ------------------------------
+    //           READ BYTE
+    // ------------------------------  
+    for (b <- 0 until p.nDataByte) {
+      m_read.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.READ.U)
+    }
+
+    // ------------------------------
+    //           INTERRUPT
+    // ------------------------------
+    io.o_irq_req.get := ~r_status.idle & m_ctrl.io.o_idle
+
+    io.o_irq_read.get := false.B
+    switch (w_config.irq) {
+      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_val(0).valid}
+      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_val(1).valid}
+      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_val(3).valid}
+      is (IRQ.B8)   {
+        if (p.nDataByte >= 8) {
+                      io.o_irq_read.get := m_read.io.o_val(7).valid
+        }      
+      }
+    }
+
+  // ******************************
+  //            EXTERNAL
+  // ******************************
   } else {
+    m_ctrl.io.i_config := io.i_config.get
+    io.o_status.get := w_status
+
     m_creq.io.b_in <> io.b_port.get.creq
     m_dreq.io.b_in <> io.b_port.get.dreq
-  }
-
-  // ------------------------------
-  //          CONTROLLER
-  // ------------------------------
-  val w_is_write = m_creq.io.b_out(0).ctrl.get.rw
-  
-  m_i2c.io.i_config := w_config
-
-  m_creq.io.b_out(0).ready := m_i2c.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
-  m_dreq.io.b_out(0).ready := m_i2c.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
-  m_i2c.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
-  m_i2c.io.b_req.hart := m_creq.io.b_out(0).hart
-  m_i2c.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
-  m_i2c.io.b_req.data.get := m_dreq.io.b_out(0).data.get
-
-  m_i2c.io.b_i2c <> io.b_i2c
-
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  m_read.io.i_flush(0) := false.B
-
-  m_read.io.b_in(0) <> m_i2c.io.b_read
-  if (p.useMMap) {
-    io.b_mmap.get.read <> m_read.io.b_out
-  } else {
     io.b_port.get.read <> m_read.io.b_out
   }
 
   // ******************************
-  //           INTERRUPT
+  //         REQUEST COMMAND
   // ******************************
-  io.o_irq_req := ~r_status.idle & w_idle
+  val w_is_write = m_creq.io.b_out(0).ctrl.get.rw
 
-  io.o_irq_read := false.B
-  switch (w_config.irq) {
-    is (IRQ.B1)   { io.o_irq_read := m_read.io.o_val(0).valid}
-    is (IRQ.B2)   { io.o_irq_read := m_read.io.o_val(1).valid}
-    is (IRQ.B4)   { io.o_irq_read := m_read.io.o_val(3).valid}
-    is (IRQ.B8)   {
-      if (p.nDataByte >= 8) {
-                    io.o_irq_read := m_read.io.o_val(7).valid
-      }      
-    }
-  }
+  m_creq.io.i_flush(0) := false.B
+  m_dreq.io.i_flush(0) := false.B
+
+  m_creq.io.b_out(0).ready := m_ctrl.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
+  m_dreq.io.b_out(0).ready := m_ctrl.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
+  m_ctrl.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
+  m_ctrl.io.b_req.hart := m_creq.io.b_out(0).hart
+  m_ctrl.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
+  m_ctrl.io.b_req.data.get := m_dreq.io.b_out(0).data.get
+
+  // ******************************
+  //           READ BYTE
+  // ******************************  
+  m_read.io.i_flush(0) := false.B
+
+  m_read.io.b_in(0) <> m_ctrl.io.b_read
+
+  // ******************************
+  //              I/O
+  // ******************************
+  m_ctrl.io.b_i2c <> io.b_i2c
 
   // ******************************
   //           SIMULATION
   // ******************************
   if (p.isSim) {
     
-  }
+  }  
 }
 
 object I2cCtrl extends App {

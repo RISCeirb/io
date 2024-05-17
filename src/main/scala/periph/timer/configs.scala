@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-17 05:10:15 pm                                       *
+ * Last Modified: 2024-05-04 06:44:50 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -20,6 +20,8 @@ import chisel3.util._
 
 
 object TimerConfigBase extends TimerConfig (
-  isSim = true
+  isSim = true,
+  
+  nDataByte = 4
 )
 

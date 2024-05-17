@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 08:23:08 pm                                       *
+ * Last Modified: 2024-05-05 10:15:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,14 +27,12 @@ import herd.io.periph.timer._
 
 trait IOCoreParams extends MilkMemParams 
                     with GenParams
-                    with ClintParams
-                    with HpmParams {
+                    with ClintParams {
   def pPort: Array[MilkParams]
 
   def isSim: Boolean  
 
   def nHart: Int
-  def nByte: String = "h00020000"
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte
@@ -55,14 +53,93 @@ trait IOCoreParams extends MilkMemParams
   def nL2Port: Int
 
   def useReqReg: Boolean
-  def nScratch: Int  
-  def nCTimer: Int 
+  def nMTimerOffset: String 
+  def nCTimerOffset: Array[String]
+  def nCTimer: Int = nCTimerOffset.size
+  def nCTimerIrqId: Array[Int]
+  def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
+  def nPltfIrq: Int
+  def nPltfIrqId: Array[Int]
   
-  def pCTimer: TimerParams = new TimerConfig (
-    isSim = true
+  def pMTimer: TimerParams = new TimerConfig (
+    isSim = isSim,
+
+    nDataByte = nDataByte
   )
+
+  def pCTimer: Array[TimerParams] = {
+    var pct: Array[TimerParams] = Array()
+    
+    for (ct <- 0 until nCTimer) {
+      pct = pct :+ new TimerConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte
+      )
+    }
+
+    return pct
+  }
+
+  def pHpm: HpmParams = new HpmConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nDataByte = nDataByte,
+
+    isHpmAct = isHpmAct,
+    hasHpmMap = hasHpmMap,
+
+    nBackPort = nBackPort,
+    nRrWait = nRrWait,
+    nMul = nMul,
+    nDiv = nDiv,
+    nLsuPort = nLsuPort,
+    nCommit = nCommit,
+
+    nL1IPort = nL1IPort,
+    nL1DPort = nL1DPort,
+    nL2Port = nL2Port
+  )
+
+  def nPeriphRange: Array[Array[BigInt]] = {
+    var pr: Array[Array[BigInt]] = Array()
+
+    pr = pr :+ Array(BigInt(nMTimerOffset.substring(1), 16), BigInt(pMTimer.nMMapByte))
+    pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
+
+    for (ct <- 0 until nCTimer) {
+      pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
+    }
+    
+    return pr
+  } 
+
+  def nPeriphName: Array[String] = {
+    var pr: Array[String] = Array()
+
+    pr = pr :+ "Machine Timer"
+    pr = pr :+ "HPM"
+
+    for (ct <- 0 until nCTimer) {
+      pr = pr :+ ("Core Timer " + ct)
+    }
+    
+    return pr
+  } 
+  def nByte: String = {
+    var max: BigInt = 0
+
+    for (pr <- nPeriphRange) {
+      if ((pr(0) + pr(1)) > max) {
+        max = pr(0) + pr(1)
+      }
+    }
+
+    return "h%08x".format(max)
+  }
 }
 
 case class IOCoreConfig (
@@ -88,8 +165,12 @@ case class IOCoreConfig (
   nL2Port: Int,
 
   useReqReg: Boolean,
-  nScratch: Int,  
-  nCTimer : Int,
+  nMTimerOffset: String,
+  nCTimerOffset: Array[String],
+  nCTimerIrqId: Array[Int],
+  nHpmOffset: String,
   isHpmAct: Array[String],
-  hasHpmMap: Array[String]
+  hasHpmMap: Array[String],
+  nPltfIrq: Int,
+  nPltfIrqId: Array[Int]
 ) extends IOCoreParams

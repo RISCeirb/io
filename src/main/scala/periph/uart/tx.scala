@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:08:05 pm
+ * Last Modified: 2024-04-28 10:03:45 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,7 +23,7 @@ import herd.common.gen._
 import herd.common.tools.{Counter}
 
 
-class Tx (p: UartParams) extends Module {
+class UartTx (p: UartParams) extends Module {
   import herd.io.periph.uart.UartFSM._
   
   val io = IO(new Bundle {
@@ -187,9 +187,9 @@ class Tx (p: UartParams) extends Module {
   }
 }
 
-object Tx extends App {
+object UartTx extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Tx(UartConfigBase),
+    new UartTx(UartConfigBase),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

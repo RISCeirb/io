@@ -1,13 +1,13 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-01 07:16:58 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-16 01:21:55 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -35,7 +35,7 @@ class SpiIO (nSlave: Int) extends Bundle {
 // ******************************
 //            CONTROL
 // ******************************
-class SpiStatusBus extends Bundle {
+class SpiStatusBus(p: SpiParams) extends Bundle {
   val idle = Bool()
   val full = Vec(4, Bool())
   val av = Vec(4, Bool())
@@ -56,22 +56,6 @@ class SpiCtrlBus extends Bundle {
   val mb = Bool()
   val mode = UInt(MODE.NBIT.W)
   val cmd = UInt(CMD.NBIT.W)
-}
-
-// ******************************
-//        MEMORY REGISTER
-// ******************************
-class SpiMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
-  val wen = Input(Vec(3, Bool()))  
-  val wdata = Input(UInt(32.W))    
-
-  val status = Output(UInt(32.W))
-  val config = Output(UInt(32.W))
-  val cycle = Output(UInt(32.W))
-  
-  val creq = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(8.W), UInt(0.W))))
-  val dreq = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  val read = Vec(nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
 }
 
 // ******************************

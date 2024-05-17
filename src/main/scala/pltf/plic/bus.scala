@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:10:50 pm                                       *
+ * Last Modified: 2024-05-12 08:16:18 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -17,7 +17,6 @@ package herd.io.pltf.plic
 
 import chisel3._
 import chisel3.util._
-
 
 
 // ******************************
@@ -45,3 +44,22 @@ class PlicMMapIO (p: PlicParams) extends Bundle {
   val en = Output(Vec(p.nPlicContext, Vec(p.nPlicCause32b, UInt(32.W))))
   val cfg = Output(Vec(p.nPlicContext, new PlicConfigBus()))
 }
+
+
+// // ******************************
+// //        CONFIGURATION BUS
+// // ******************************
+// class PlicStatusBus extends Bundle {
+//   val gate = Vec(p.nPlicCause, Bool())
+//   val ip = Vec(p.nPlicCause, UInt(32.W))
+// }
+// 
+// class PlicConfigBus extends Bundle {
+//   val sip = Vec(p.nPlicCause, UInt(32.W))
+//   val ip = Vec(p.nPlicCause, UInt(32.W))
+//   val attr = Vec(p.nPlicCause, UInt(8.W))
+//   
+//   val en = Vec(p.nPlicContext, Vec(p.nPlicCause, Bool()))
+//   val threshold = Vec(p.nPlicContext, UInt(32.W))
+//   val claim = Vec(p.nPlicContext, UInt(32.W))
+// }

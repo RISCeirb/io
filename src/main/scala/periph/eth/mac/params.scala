@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-22 10:43:58 am                                       *
+ * Last Modified: 2024-05-04 06:44:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,18 +19,19 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
+import herd.io.periph._
 
 
-trait EthMacParams extends GenParams {
+trait EthMacParams extends PeriphParams {
   def isSim: Boolean
 
   def nHart: Int = 1
   def nDataByte: Int
-  def nDataBit: Int = nDataByte * 8
 
   def useHw: Boolean = false
   
-  def useMMap: Boolean
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
   def allFormat: Array[String] = Array("MII", "RMII", "RGMII")
   def hasFormat: Array[String]
   def hasMii: Boolean = (hasFormat contains "MII")
@@ -52,7 +53,7 @@ case class EthMacConfig (
   isSim: Boolean,
   
   nDataByte: Int,
-  useMMap: Boolean,
+  
   hasFormat: Array[String],
   nTxFlowDepth: Int,
   nTxBuffer: Int,

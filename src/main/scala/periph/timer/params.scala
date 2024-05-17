@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:42:11 pm                                       *
+ * Last Modified: 2024-05-04 06:44:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,16 +19,23 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
+import herd.io.periph._
 
 
-trait TimerParams extends GenParams {
+trait TimerParams extends PeriphParams {
   def isSim: Boolean
-  
+
   def nHart: Int = 1
+  def nDataByte: Int
 
   def useHw: Boolean = false
+  
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
 }
 
 case class TimerConfig (
-  isSim: Boolean
+  isSim: Boolean,
+  
+  nDataByte: Int
 ) extends TimerParams

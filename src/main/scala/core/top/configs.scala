@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 10:26:32 pm                                       *
+ * Last Modified: 2024-05-05 10:14:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,7 +37,7 @@ object IOCoreConfigBase extends IOCoreConfig (
   
   nHart = 1,
   nAddrBit = 32,
-  nAddrBase = "h00000000",
+  nAddrBase = "h10000000",
 
   useHw = false,
   
@@ -53,8 +53,19 @@ object IOCoreConfigBase extends IOCoreConfig (
   nL2Port = 1,
 
   useReqReg = false,
-  nScratch = 4,
-  nCTimer = 2,
+  nMTimerOffset = "h00000000",
+  nCTimerOffset = Array(
+    "h00000200",
+    "h00000240"
+  ),
+  nCTimerIrqId = Array(
+    16, 17
+  ),
+  nHpmOffset = "h00010000",
   isHpmAct = Array(),
-  hasHpmMap = Array()
+  hasHpmMap = Array(),
+  nPltfIrq = 2,
+  nPltfIrqId = Array(
+    18, 19
+  )
 )

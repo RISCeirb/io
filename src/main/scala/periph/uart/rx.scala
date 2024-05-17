@@ -1,10 +1,10 @@
 /*
- * File: rx.scala                                                              *
+ * File: rx.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-15 07:33:20 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-04-28 10:03:33 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -23,11 +23,12 @@ import herd.common.gen._
 import herd.common.tools.{Sample, Counter}
 
 
-class Rx (p: UartParams) extends Module {
+class UartRx (p: UartParams) extends Module {
   import herd.io.periph.uart.UartFSM._
 
   val io = IO(new Bundle {
     val i_config = Input(new UartConfigBus())
+    val o_idle = Output(Bool())
 
     val b_out = new GenRVIO(p, Bool(), UInt(8.W))
 
@@ -55,6 +56,8 @@ class Rx (p: UartParams) extends Module {
   when (r_fsm === s0IDLE) {
     r_config := io.i_config
   }
+
+  io.o_idle := (r_fsm === s0IDLE)
 
   // ******************************
   //            SAMPLE
@@ -198,9 +201,9 @@ class Rx (p: UartParams) extends Module {
   }
 }
 
-object Rx extends App {
+object UartRx extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Rx(UartConfigBase),
+    new UartRx(UartConfigBase),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

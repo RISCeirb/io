@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 08:24:48 pm                                       *
+ * Last Modified: 2024-05-16 04:18:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,256 +21,127 @@ import chisel3.util._
 import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
-import herd.io.periph.gpio._
-import herd.io.periph.uart._
+import herd.io.periph._
+import herd.io.periph.advtimer._
 import herd.io.periph.timer._
+import herd.io.periph.gpio32._
+import herd.io.periph.uart._
 import herd.io.periph.spi._
-import herd.io.periph.ps2._
 import herd.io.periph.i2c._
-import herd.io.periph.eth._
-import herd.io.periph.eth.{WEN => ETHMACWEN}
-import herd.io.periph.pwm._
 import herd.io.periph.scan7s._
-import herd.io.periph.scan7s.{WEN => SCAN7SWEN}
+import herd.io.periph.ps2._
+import herd.io.periph.eth._
 import herd.io.periph.d32._
-import herd.io.pltf.plic._
 
 
 class MMap (p: IOPltfParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for MMap.")
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
-  require((p.nGpio <= (COMMON.GPIOA_MAX * 32)), "Only " + (COMMON.GPIOA_MAX * 32) + " GPIOs are possible.")
-  require((p.nPTimer <= COMMON.PTIMER0_MAX), "Only " + COMMON.PTIMER0_MAX + " platform timers are possible.")
-  require((p.nUart <= COMMON.UART0_MAX), "Only " + COMMON.UART0_MAX + " UART ports are possible.")
-  require((p.nSpi <= COMMON.SPI0_MAX), "Only " + COMMON.SPI0_MAX + " SPI ports are possible.")
-  require((p.nI2c <= COMMON.I2C0_MAX), "Only " + COMMON.I2C0_MAX + " I2C ports are possible.")
-  require((p.nI2c <= COMMON.ETH_MAC0_MAX), "Only " + COMMON.ETH_MAC0_MAX + " Ethernet MAC ports are possible.")
 
   val io = IO(new Bundle {        
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_plic = Flipped(new PlicMMapIO(p))
-    val b_gpio = if (p.nGpio > 0) Some(Flipped(new GpioMMapIO(p.nGpio32b))) else None
-    val b_ptimer = if (p.nPTimer > 0) Some(Vec(p.nPTimer, Flipped(new TimerMMapIO()))) else None
-    val b_ps2_kb = if (p.usePs2Keyboard) Some(Flipped(new Ps2KeyboardMMapIO(p.pPs2Keyboard, p.nDataByte))) else None
-    val b_uart = if (p.nUart > 0) Some(Vec(p.nUart, Flipped(new UartMMapIO(p.pUart, p.nDataByte)))) else None
-    val b_spi = if (p.nSpi > 0) Some(MixedVec(
-      for (ps <- p.pSpi) yield {
-        Flipped(new SpiMMapIO(ps, p.nDataByte))
-      }
-    )) else None
-    val b_i2c = if (p.nI2c > 0) Some(Vec(p.nI2c, Flipped(new I2cMMapIO(p.pI2c, p.nDataByte)))) else None
-    val b_eth_mac = if (p.nEthMac > 0) Some(Vec(p.nEthMac, Flipped(new EthMacMMapIO(p.pEthMac, p.nDataByte, p.nEthMacTxBuffer, p.nEthMacRxBuffer)))) else None
-    val b_pwm = if (p.nPwm > 0) Some(Vec(p.nPwm, Flipped(new PwmMMapIO()))) else None          
-    val b_scan7s = if (p.nScan7s > 0) Some(Vec(p.nScan7s, Flipped(new Scan7sMMapIO()))) else None          
-    val b_d32 = if (p.nD32 > 0) Some(Vec(p.nD32, Flipped(new D32MMapIO()))) else None                
-
-    val o_irq_msi = Output(Vec((p.nHart32b * 32), Bool()))
-    val o_irq_ssi = Output(Vec((p.nHart32b * 32), Bool()))
+    val b_padvtimer = MixedVec(for (pat <- p.pPAdvTimer) yield {
+        Flipped(new PeriphMMapIO(pat))
+    })
+    val b_ptimer = MixedVec(for (ppt <- p.pPTimer) yield {
+        Flipped(new PeriphMMapIO(ppt))
+    })
+    val b_gpio32 = MixedVec(for (pg32 <- p.pGpio32) yield {
+        Flipped(new PeriphMMapIO(pg32))
+    })
+    val b_uart = MixedVec(for (pu <- p.pUart) yield {
+        Flipped(new PeriphMMapIO(pu))
+    })
+    val b_spi = MixedVec(for (ps <- p.pSpi) yield {
+        Flipped(new PeriphMMapIO(ps))
+    })
+    val b_i2c = MixedVec(for (pi <- p.pI2c) yield {
+        Flipped(new PeriphMMapIO(pi))
+    })
+    val b_scan7s = MixedVec(for (ps7 <- p.pScan7s) yield {
+        Flipped(new PeriphMMapIO(ps7))
+    })
+    val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
+        Flipped(new PeriphMMapIO(ppk))
+    })
+    val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
+        Flipped(new PeriphMMapIO(pem))
+    })
+    val b_d32 = MixedVec(for (pd32 <- p.pD32) yield {
+        Flipped(new PeriphMMapIO(pd32))
+    })
   })
 
-  def isReqAddr(off: UInt): Bool = {
-    val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + off
-    return (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) === w_addr(COMMON.NBIT - 1, 0))
+  // ******************************
+  //     AUTO-CONNECT FUNCTIONS
+  // ******************************
+  def doDefaultArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+    for (s <- 0 until pp.size) {
+      mmapio(s).hart := w_req.hart
+      mmapio(s).addr := w_req.ctrl.get.addr
+      mmapio(s).ren := 0.U
+      mmapio(s).wen := 0.U
+      mmapio(s).wdata := w_wdata   
+    }
   }
-  
-  def isAckAddr(off: UInt): Bool = {
-    val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + off
-    return (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) === w_addr(COMMON.NBIT - 1, 0))
+
+  def doReqArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+    for (s <- 0 until pp.size) {
+      val w_addr = Wire(UInt(p.nAddrBit.W))
+      w_addr := p.nAddrBase.U + offset(s).U
+
+      when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
+        mmapio(s).hart := w_req.hart
+        mmapio(s).addr := w_req.ctrl.get.addr
+        mmapio(s).ren := w_req_mask
+      }      
+    }
+  }
+
+  def doAckArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+    for (s <- 0 until pp.size) {
+      val w_addr = Wire(UInt(p.nAddrBit.W))
+      w_addr := p.nAddrBase.U + offset(s).U
+
+      when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
+        w_rdata := mmapio(s).rdata
+
+        if (!p.readOnly) {
+          when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
+            mmapio(s).hart := w_ack.hart
+            mmapio(s).addr := w_ack.ctrl.get.addr
+            mmapio(s).wen := w_ack_mask
+          }
+        }
+      }      
+    }
   }
 
   val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
   val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
-  val r_msi = RegInit(VecInit(Seq.fill(p.nHart32b)(0.U(32.W))))
-  val r_ssi = RegInit(VecInit(Seq.fill(p.nHart32b)(0.U(32.W))))
-
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
   val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
-  val w_whart = Wire(UInt(log2Ceil(p.nHart).W))
+  val w_rdata = Wire(UInt(p.nDataBit.W))
   val w_wdata = Wire(UInt(p.nDataBit.W))  
 
   // ******************************
-  //         DEFAULT I/Os
+  //          DEFAULT I/Os
   // ******************************
-  // PLIC
-  for (ca <- 0 until p.nPlicCause) {
-    io.b_plic.wsip(ca) := false.B
-    io.b_plic.wattr(ca) := false.B
-  }
-  for (ca <- 0 until p.nPlicCause32b) {
-    io.b_plic.wip(ca) := false.B
-  }
-  for (co <- 0 until p.nPlicContext) {
-    for (ca <- 0 until p.nPlicCause32b) {
-      io.b_plic.wen(co)(ca) := false.B
-    }
-    for (b <- 0 until 2) {
-      io.b_plic.wcfg(co)(b) := false.B
-    }
-  }
-  io.b_plic.wdata := w_wdata
-
-  // GPIO
-  if (p.nGpio > 0) {
-    for (g32 <- 0 until (p.nGpio32b * 4)) {
-      io.b_gpio.get.wen(g32) := false.B
-    }
-    io.b_gpio.get.wdata := w_wdata
-  }
-
-  // PTimer
-  for (pt <- 0 until p.nPTimer) {
-    for (w <- 0 until 6) {
-      io.b_ptimer.get(pt).wen(w) := false.B
-    }
-    io.b_ptimer.get(pt).wdata := w_wdata
-  }
-
-  // PS/2 Keyboard
-  if (p.usePs2Keyboard) {
-    for (w <- 0 until 3) {
-      io.b_ps2_kb.get.wen(w) := false.B
-    }
-    io.b_ps2_kb.get.wdata := w_wdata
-
-    for (b <- 0 until p.nDataByte) {
-      io.b_ps2_kb.get.send(b).valid := false.B
-      io.b_ps2_kb.get.send(b).hart := 0.U
-      io.b_ps2_kb.get.send(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-      io.b_ps2_kb.get.rec(b).ready := false.B
-    }
-  }
-
-  // UART
-  if (p.nUart > 0) {
-    for (u <- 0 until p.nUart) {
-      for (w <- 0 until 3) {
-        io.b_uart.get(u).wen(w) := false.B
-      }
-      io.b_uart.get(u).wdata := w_wdata
-
-      for (b <- 0 until p.nDataByte) {
-        io.b_uart.get(u).tx(b).valid := false.B
-        io.b_uart.get(u).tx(b).hart := 0.U
-        io.b_uart.get(u).tx(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_uart.get(u).rx(b).ready := false.B
-      }
-    }
-  }
-
-  // SPI
-  if (p.nSpi > 0) {
-    for (s <- 0 until p.nSpi) {
-      for (w <- 0 until 3) {
-        io.b_spi.get(s).wen(w) := false.B
-      }
-      io.b_spi.get(s).wdata := w_wdata
-
-      for (b <- 0 until p.nDataByte) {
-        io.b_spi.get(s).creq(b).valid := false.B
-        io.b_spi.get(s).creq(b).hart := 0.U
-        io.b_spi.get(s).creq(b).ctrl.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_spi.get(s).dreq(b).valid := false.B
-        io.b_spi.get(s).dreq(b).hart := 0.U
-        io.b_spi.get(s).dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_spi.get(s).read(b).ready := false.B
-      }
-    }
-  }
-
-  // I2C
-  if (p.nI2c > 0) {
-    for (i <- 0 until p.nI2c) {
-      for (w <- 0 until 4) {
-        io.b_i2c.get(i).wen(w) := false.B
-      }
-      io.b_i2c.get(i).wdata := w_wdata
-
-      for (b <- 0 until p.nDataByte) {
-        io.b_i2c.get(i).creq(b).valid := false.B
-        io.b_i2c.get(i).creq(b).hart := 0.U
-        io.b_i2c.get(i).creq(b).ctrl.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_i2c.get(i).dreq(b).valid := false.B
-        io.b_i2c.get(i).dreq(b).hart := 0.U
-        io.b_i2c.get(i).dreq(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-        io.b_i2c.get(i).read(b).ready := false.B
-      }
-    }
-  }
-
-  // PWM
-  if (p.nPwm > 0) {
-    for (pwm <- 0 until p.nPwm) {
-      for (w <- 0 until 6) {
-        io.b_pwm.get(pwm).wen(w) := false.B
-      }
-      io.b_pwm.get(pwm).wdata := w_wdata
-    }
-  }
-
-  // Scan7s
-  if (p.nScan7s > 0) {
-    for (s7 <- 0 until p.nScan7s) {
-      for (w <- 0 until SCAN7SWEN.N) {
-        io.b_scan7s.get(s7).wen(w) := false.B
-      }
-      io.b_scan7s.get(s7).wdata := w_wdata
-    }
-  }
-
-  // Ethernet MAC
-  if (p.nEthMac > 0) {
-    for (em <- 0 until p.nEthMac) {
-      for (w <- 0 until ETHMACWEN.N) {
-        io.b_eth_mac.get(em).wen(w) := false.B
-      }
-      io.b_eth_mac.get(em).wdata := w_wdata
-
-      io.b_eth_mac.get(em).mdio_creq.valid := false.B
-      io.b_eth_mac.get(em).mdio_creq.hart := 0.U
-      io.b_eth_mac.get(em).mdio_creq.ctrl.get := w_wdata
-      io.b_eth_mac.get(em).mdio_dreq.valid := false.B
-      io.b_eth_mac.get(em).mdio_dreq.hart := 0.U
-      io.b_eth_mac.get(em).mdio_dreq.data.get := w_wdata
-      io.b_eth_mac.get(em).mdio_read.ready := false.B
-      for (b <- 0 until p.nDataByte) {
-//        io.b_eth_mac.get(em).rx_frame(b).ready := false.B
-        io.b_eth_mac.get(em).tx_flow_data(b).valid := false.B
-        io.b_eth_mac.get(em).tx_flow_data(b).hart := 0.U
-        io.b_eth_mac.get(em).tx_flow_data(b).data.get := w_wdata((b + 1) * 8 - 1, b * 8)
-      }
-      if (p.nEthMacTxBuffer > 0) {
-        io.b_eth_mac.get(em).tx_buf_data.get := DontCare
-        io.b_eth_mac.get(em).tx_buf_data.get.en := false.B  
-        io.b_eth_mac.get(em).tx_buf_data.get.wen := 0.U
-        io.b_eth_mac.get(em).tx_buf_data.get.wdata := w_wdata << (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)   
-      }
-      for (b <- 0 until p.nDataByte) {
-        io.b_eth_mac.get(em).rx_flow_data(b).ready := false.B
-      }
-      if (p.nEthMacRxBuffer > 1) {
-        io.b_eth_mac.get(em).rx_buf_data.get := DontCare
-        io.b_eth_mac.get(em).rx_buf_data.get.en := false.B  
-        io.b_eth_mac.get(em).rx_buf_data.get.wen := 0.U
-        io.b_eth_mac.get(em).rx_buf_data.get.wdata := w_wdata << (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)  
-      }
-    }
-  }
-
-  // Data 32
-  if (p.nD32 > 0) {
-    for (d32 <- 0 until p.nD32) {
-      io.b_d32.get(d32).in.ready := false.B
-      io.b_d32.get(d32).out.valid := false.B
-      io.b_d32.get(d32).out.bits := w_wdata
-    }
-  }
+  doDefaultArray  [AdvTimerParams ] (p.pPAdvTimer,    io.b_padvtimer  )
+  doDefaultArray  [TimerParams    ] (p.pPTimer,       io.b_ptimer     )
+  doDefaultArray  [Gpio32Params   ] (p.pGpio32,       io.b_gpio32     )
+  doDefaultArray  [SpiParams      ] (p.pSpi,          io.b_spi        )
+  doDefaultArray  [UartParams     ] (p.pUart,         io.b_uart       )
+  doDefaultArray  [I2cParams      ] (p.pI2c,          io.b_i2c        )
+  doDefaultArray  [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
+  doDefaultArray  [Ps2Params      ] (p.pPs2Keyboard,  io.b_ps2_kb     )
+  doDefaultArray  [EthMacParams   ] (p.pEthMac,       io.b_eth_mac    )
+  doDefaultArray  [D32Params      ] (p.pD32,          io.b_d32        )
 
   // ******************************
   //              REQ
@@ -279,6 +150,8 @@ class MMap (p: IOPltfParams) extends Module {
 
   val w_req_wwait = Wire(Bool())
   val w_req_await = Wire(Bool())
+
+  val w_req_mask = Wire(UInt(p.nDataByte.W))
 
   // ------------------------------
   //             PORT
@@ -291,6 +164,7 @@ class MMap (p: IOPltfParams) extends Module {
   w_req.hart := m_req.io.b_out.hart
   w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
+  w_req_mask := SIZE.toMask(p.nDataByte, w_req.ctrl.get.size)
 
   // ------------------------------
   //             WAIT
@@ -306,572 +180,16 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  val w_rdata = Wire(UInt(32.W))
-
-  w_rdata := DontCare
-  when (w_req.valid & w_req.ctrl.get.ra) {
-    // ''''''''''''''''''''''''''''''
-    //            8 BITS
-    // ''''''''''''''''''''''''''''''
-    // PLIC attribute
-    for (ca <- 0 until p.nPlicCause) {
-      when (isReqAddr(COMMON.PLIC_ATTR.U + ca.U)) {
-        w_rdata := io.b_plic.attr(ca)
-      }
-    }
-
-    // ''''''''''''''''''''''''''''''
-    //            32 BITS
-    // ''''''''''''''''''''''''''''''
-    // PLIC priority
-    for (ca <- 0 until p.nPlicCause) {
-      when (isReqAddr(COMMON.PLIC_SIP.U + (ca * 4).U)) {
-        w_rdata := io.b_plic.sip(ca)
-      }
-    }
-
-    // PLIC pending
-    for (ca <- 0 until p.nPlicCause32b) {
-      when (isReqAddr(COMMON.PLIC_IP.U + (ca * 4).U)) {
-        w_rdata := io.b_plic.ip(ca)
-      }
-    }
-
-    // PLIC enable & config
-    for (co <- 0 until p.nPlicContext) {
-      for (ca <- 0 until p.nPlicCause32b) {
-        when (isReqAddr(COMMON.PLIC_EN.U + (co * 128).U + (ca * 4).U)) {
-          w_rdata := io.b_plic.en(co)(ca)
-        }
-      }
-      when (isReqAddr(COMMON.PLIC_THRESHOLD.U + (co * 4096).U)) {
-        w_rdata := io.b_plic.cfg(co).threshold
-      }
-      when (isReqAddr(COMMON.PLIC_CLAIM.U + (co * 4096).U)) {
-        w_rdata := io.b_plic.cfg(co).claim
-      }
-    }
-
-    // MSI 
-    for (hw <- 0 until p.nHart32b) {
-      when (isReqAddr(PRIV.MSI.U + (hw * 4).U)) {
-        w_rdata := r_msi(hw)
-      }         
-    }      
-
-    // GPIO
-    if (p.nGpio > 0) {    
-      for (g32 <- 0 until p.nGpio32b) {
-        when (isReqAddr(COMMON.GPIOA_MODE0.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.mode(g32)(0)
-        }   
-        when (isReqAddr(COMMON.GPIOA_MODE1.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.mode(g32)(1)
-        }   
-        when (isReqAddr(COMMON.GPIOA_DIN.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.din(g32)
-        }     
-        when (isReqAddr(COMMON.GPIOA_DOUT.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-          w_rdata := io.b_gpio.get.dout(g32)
-        } 
-      }
-    }
-
-    // PTimer
-    for (pt <- 0 until p.nPTimer) {
-      when (isReqAddr(COMMON.PTIMER0_STATUS.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).status
-      }
-      when (isReqAddr(COMMON.PTIMER0_CONFIG.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).config
-      }
-      when (isReqAddr(COMMON.PTIMER0_CNT.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).cnt(31, 0)
-      }
-      when (isReqAddr(COMMON.PTIMER0_CNTH.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).cnt(63, 32)
-      }
-      when (isReqAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).cmp(31, 0)
-      }
-      when (isReqAddr(COMMON.PTIMER0_CMPH.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-        w_rdata := io.b_ptimer.get(pt).cmp(63, 32)
-      }
-    }
-
-    // PS/2 Keyboard
-    if (p.usePs2Keyboard) {
-      when (isReqAddr(COMMON.PS2_KB_STATUS.U)) {
-        w_rdata := io.b_ps2_kb.get.status        
-      } 
-      when (isReqAddr(COMMON.PS2_KB_CONFIG.U)) {
-        w_rdata := io.b_ps2_kb.get.config        
-      }
-      when (isReqAddr(COMMON.PS2_KB_CYCLE.U)) {
-        w_rdata := io.b_ps2_kb.get.cycle        
-      } 
-      when (isReqAddr(COMMON.PS2_KB_DATA.U)) {
-        switch (w_req.ctrl.get.size) {
-          is (SIZE.B1.U) {
-            io.b_ps2_kb.get.rec(0).ready := true.B
-            w_rdata := io.b_ps2_kb.get.rec(0).data.get
-          }
-          is (SIZE.B2.U) {
-            for (b <- 0 until 2) {
-              io.b_ps2_kb.get.rec(b).ready := true.B
-            }
-            w_rdata := Cat(io.b_ps2_kb.get.rec(1).data.get, io.b_ps2_kb.get.rec(0).data.get)
-          }
-          is (SIZE.B4.U) {
-            for (b <- 0 until 4) {
-              io.b_ps2_kb.get.rec(b).ready := true.B
-            }
-            w_rdata := Cat(io.b_ps2_kb.get.rec(3).data.get, io.b_ps2_kb.get.rec(2).data.get, io.b_ps2_kb.get.rec(1).data.get, io.b_ps2_kb.get.rec(0).data.get)
-          }
-        }
-      }       
-    }
-
-    // UART
-    if (p.nUart > 0) {
-      for (u <- 0 until p.nUart) {
-        when (isReqAddr(COMMON.UART0_STATUS.U + (u * COMMON.UART0_NBYTE).U)) {
-          w_rdata := io.b_uart.get(u).status        
-        } 
-        when (isReqAddr(COMMON.UART0_CONFIG.U + (u * COMMON.UART0_NBYTE).U)) {
-          w_rdata := io.b_uart.get(u).config        
-        }
-        when (isReqAddr(COMMON.UART0_CYCLE.U + (u * COMMON.UART0_NBYTE).U)) {
-          w_rdata := io.b_uart.get(u).cycle        
-        } 
-        when (isReqAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
-          switch (w_req.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_uart.get(u).rx(0).ready := true.B
-              w_rdata := io.b_uart.get(u).rx(0).data.get
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_uart.get(u).rx(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_uart.get(u).rx(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_uart.get(u).rx(3).data.get, io.b_uart.get(u).rx(2).data.get, io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
-            }
-          }
-        } 
-      }
-    }
-
-    // SPI
-    if (p.nSpi > 0) {
-      for (s <- 0 until p.nSpi) {
-        when (isReqAddr(COMMON.SPI0_STATUS.U + (s * COMMON.SPI0_NBYTE).U)) {
-          w_rdata := io.b_spi.get(s).status        
-        } 
-        when (isReqAddr(COMMON.SPI0_CONFIG.U + (s * COMMON.SPI0_NBYTE).U)) {
-          w_rdata := io.b_spi.get(s).config        
-        }
-        when (isReqAddr(COMMON.SPI0_CYCLE.U + (s * COMMON.SPI0_NBYTE).U)) {
-          w_rdata := io.b_spi.get(s).cycle        
-        } 
-        when (isReqAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)) {
-          switch (w_req.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_spi.get(s).read(0).ready := true.B
-              w_rdata := io.b_spi.get(s).read(0).data.get
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_spi.get(s).read(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_spi.get(s).read(1).data.get, io.b_spi.get(s).read(0).data.get)
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_spi.get(s).read(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_spi.get(s).read(3).data.get, io.b_spi.get(s).read(2).data.get, io.b_spi.get(s).read(1).data.get, io.b_spi.get(s).read(0).data.get)
-            }
-          }
-        } 
-      }
-    }
-
-    // I2C
-    if (p.nI2c > 0) {
-      for (i <- 0 until p.nI2c) {
-        when (isReqAddr(COMMON.I2C0_STATUS.U + (i * COMMON.I2C0_NBYTE).U)) {
-          w_rdata := io.b_i2c.get(i).status        
-        } 
-        when (isReqAddr(COMMON.I2C0_CONFIG.U + (i * COMMON.I2C0_NBYTE).U)) {
-          w_rdata := io.b_i2c.get(i).config        
-        }
-        when (isReqAddr(COMMON.I2C0_CYCLE.U + (i * COMMON.I2C0_NBYTE).U)) {
-          w_rdata := io.b_i2c.get(i).cycle        
-        } 
-        when (isReqAddr(COMMON.I2C0_ADDR.U + (i * COMMON.I2C0_NBYTE).U)) {
-          w_rdata := io.b_i2c.get(i).addr        
-        } 
-        when (isReqAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)) {
-          switch (w_req.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_i2c.get(i).read(0).ready := true.B
-              w_rdata := io.b_i2c.get(i).read(0).data.get
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_i2c.get(i).read(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_i2c.get(i).read(1).data.get, io.b_i2c.get(i).read(0).data.get)
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_i2c.get(i).read(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_i2c.get(i).read(3).data.get, io.b_i2c.get(i).read(2).data.get, io.b_i2c.get(i).read(1).data.get, io.b_i2c.get(i).read(0).data.get)
-            }
-          }
-        } 
-      }
-    }
-
-    // PWM
-    if (p.nPwm > 0) {
-      for (pwm <- 0 until p.nPwm) {
-        when (isReqAddr(COMMON.PWM_STATUS.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).status
-        }
-        when (isReqAddr(COMMON.PWM_CONFIG.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).config
-        }
-        when (isReqAddr(COMMON.PWM_PRE.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).pre
-        }
-        when (isReqAddr(COMMON.PWM_INV.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).inv
-        }
-        when (isReqAddr(COMMON.PWM_PERIOD.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).period
-        }
-        when (isReqAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)) {
-          w_rdata := io.b_pwm.get(pwm).cnt
-        }
-      }
-    }
-
-    // Scan7s
-    if (p.nScan7s > 0) {
-      for (s7 <- 0 until p.nScan7s) {
-        when (isReqAddr(COMMON.SCAN7S_STATUS.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).status
-        }
-        when (isReqAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).config
-        }
-        when (isReqAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).cycle
-        }
-        when (isReqAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).seg7(0)
-        }
-        when (isReqAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).seg7(1)
-        }
-        when (isReqAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).seg7(0)
-        }
-        when (isReqAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)) {
-          w_rdata := io.b_scan7s.get(s7).seg7(1)
-        }
-      }
-    }
-
-    // Ethernet MAC
-    if (p.nEthMac > 0) {
-      for (em <- 0 until p.nEthMac) {
-        when (isReqAddr(COMMON.ETH_MAC0_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).status        
-        } 
-        when (isReqAddr(COMMON.ETH_MAC0_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).config        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).mac(31, 0)        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).mac(63, 32)        
-        } 
-        when (isReqAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).fcs_init        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).fcs_poly        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).fcs_cmp        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_IPG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).ipg        
-        }
-
-        when (isReqAddr(COMMON.ETH_MAC0_MDIO_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).mdio_status        
-        } 
-        when (isReqAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).mdio_config        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_MDIO_READ.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          io.b_eth_mac.get(em).mdio_read.ready := true.B
-          w_rdata := io.b_eth_mac.get(em).mdio_read.data.get      
-        }
-
-        when (isReqAddr(COMMON.ETH_MAC0_TX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_status        
-        } 
-        when (isReqAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_config        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_DPAD.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_dpad        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_FLOW_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_flow_depth        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_FLOW_SIZE.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_flow_size        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_depth        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_RSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_rslct        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_RCNT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_rcnt        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_WSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_wslct        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_state(0)        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).tx_buf_state(1)        
-        }
-        for (tb <- 0 until p.nEthMacTxBuffer) {
-          when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_START.U + (4 * tb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-            w_rdata := io.b_eth_mac.get(em).tx_buf_start(tb)        
-          }
-          when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_SIZE.U + (4 * tb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-            w_rdata := io.b_eth_mac.get(em).tx_buf_size(tb)        
-          }
-        }
-        if (p.nEthMacTxBuffer > 0) {   
-          when ((w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
-            io.b_eth_mac.get(em).tx_buf_data.get.en := true.B
-            io.b_eth_mac.get(em).tx_buf_data.get.wen := 0.U
-            io.b_eth_mac.get(em).tx_buf_data.get.addr := (w_req.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
-          }
-        }
-
-        when (isReqAddr(COMMON.ETH_MAC0_RX_STATUS.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_status        
-        } 
-        when (isReqAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_config        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_flow_depth        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_SIZE.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_flow_size        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          switch (w_req.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_eth_mac.get(em).rx_flow_data(0).ready := true.B
-              w_rdata := io.b_eth_mac.get(em).rx_flow_data(0).data.get
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
-              }
-              w_rdata := Cat(io.b_eth_mac.get(em).rx_flow_data(3).data.get, io.b_eth_mac.get(em).rx_flow_data(2).data.get, io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
-            }
-          }    
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_DEPTH.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_depth        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_WSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_wslct        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_WCNT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_wcnt        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_RSLCT.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_rslct        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_state(0)        
-        }
-        when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-          w_rdata := io.b_eth_mac.get(em).rx_buf_state(1)        
-        }
-        for (rb <- 0 until p.nEthMacRxBuffer) {
-          when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_START.U + (4 * rb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-            w_rdata := io.b_eth_mac.get(em).rx_buf_start(rb)        
-          }
-          when (isReqAddr(COMMON.ETH_MAC0_RX_BUF_SIZE.U + (4 * rb).U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-            w_rdata := io.b_eth_mac.get(em).rx_buf_size(rb)        
-          }
-        }
-        if (p.nEthMacRxBuffer > 0) {   
-          when ((w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_req.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
-            io.b_eth_mac.get(em).rx_buf_data.get.en := true.B
-            io.b_eth_mac.get(em).rx_buf_data.get.wen := 0.U
-            io.b_eth_mac.get(em).rx_buf_data.get.addr := (w_req.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
-          }
-        }
-      }
-    }
-
-    // Data 32
-    if (p.nD32 > 0) {
-      for (d32 <- 0 until p.nD32) {
-        when (isReqAddr(COMMON.D32_IN_VALID.U + (d32 * COMMON.D32_NBYTE).U)) {
-          w_rdata := io.b_d32.get(d32).valid
-        }
-        when (isReqAddr(COMMON.D32_IN_DATA.U + (d32 * COMMON.D32_NBYTE).U)) {
-          io.b_d32.get(d32).in.ready := true.B
-          w_rdata := io.b_d32.get(d32).in.bits
-        }
-        when (isReqAddr(COMMON.D32_OUT_READY.U + (d32 * COMMON.D32_NBYTE).U)) {
-          w_rdata := io.b_d32.get(d32).ready
-        }
-      }
-    }
-
-    // ''''''''''''''''''''''''''''''
-    //            64 BITS
-    // ''''''''''''''''''''''''''''''
-    if (p.nDataBit >= 64) {
-      when (w_req.ctrl.get.size === SIZE.B8.U) {
-        // PLIC pending
-        for (ca <- 0 until p.nPlicCause64b) {
-          when (isReqAddr(COMMON.PLIC_IP.U + (ca * 8).U)) {
-            w_rdata := Cat(io.b_plic.ip(ca * 2 + 1), io.b_plic.ip(ca * 2))
-          }
-        }    
-
-        // PLIC enable
-        for (co <- 0 until p.nPlicContext) {
-          for (ca <- 0 until p.nPlicCause64b) {
-            when (isReqAddr(COMMON.PLIC_EN.U + (co * 128).U + (ca * 8).U)) {
-              w_rdata := Cat(io.b_plic.en(co)(ca * 2 + 1), io.b_plic.en(co)(ca * 2))
-            }
-          }
-        }
-
-        // MSI 
-        for (hd <- 0 until p.nHart64b) {
-          when (isReqAddr(PRIV.MSI.U + (hd * 8).U)) {
-            w_rdata := Cat(r_msi(hd * 2 + 1), r_msi(hd * 2))
-          }         
-        }        
-
-        // PTimer
-        for (pt <- 0 until p.nPTimer) {
-          when (isReqAddr(COMMON.PTIMER0_CNT.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-            w_rdata := io.b_ptimer.get(pt).cnt
-          }
-          when (isReqAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U)) {
-            w_rdata := io.b_ptimer.get(pt).cmp
-          }          
-        }
-
-        // PS/2 Keyboard
-        if (p.usePs2Keyboard) {
-          when (isReqAddr(COMMON.PS2_KB_DATA.U)) {
-            for (b <- 0 until 8) {
-              io.b_ps2_kb.get.rec(b).ready := true.B
-            }
-            w_rdata := Cat( io.b_ps2_kb.get.rec(7).data.get, io.b_ps2_kb.get.rec(6).data.get, io.b_ps2_kb.get.rec(5).data.get, io.b_ps2_kb.get.rec(4).data.get,
-                            io.b_ps2_kb.get.rec(3).data.get, io.b_ps2_kb.get.rec(2).data.get, io.b_ps2_kb.get.rec(1).data.get, io.b_ps2_kb.get.rec(0).data.get)
-          }          
-        }
-
-        // UART
-        if (p.nUart > 0) {
-          for (u <- 0 until p.nUart) {
-            when (isReqAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
-              for (b <- 0 until 8) {
-                io.b_uart.get(u).rx(b).ready := true.B
-              }
-              w_rdata := Cat( io.b_uart.get(u).rx(7).data.get, io.b_uart.get(u).rx(6).data.get, io.b_uart.get(u).rx(5).data.get, io.b_uart.get(u).rx(4).data.get,
-                              io.b_uart.get(u).rx(3).data.get, io.b_uart.get(u).rx(2).data.get, io.b_uart.get(u).rx(1).data.get, io.b_uart.get(u).rx(0).data.get)
-            }
-          }
-        }
-
-        // SPI
-        if (p.nSpi > 0) {
-          for (s <- 0 until p.nSpi) {
-            when (isReqAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)) {
-              for (b <- 0 until 8) {
-                io.b_spi.get(s).read(b).ready := true.B
-              }
-              w_rdata := Cat( io.b_spi.get(s).read(7).data.get, io.b_spi.get(s).read(6).data.get, io.b_spi.get(s).read(5).data.get, io.b_spi.get(s).read(4).data.get,
-                              io.b_spi.get(s).read(3).data.get, io.b_spi.get(s).read(2).data.get, io.b_spi.get(s).read(1).data.get, io.b_spi.get(s).read(0).data.get)
-            }
-          }
-        }
-
-        // I2C
-        if (p.nI2c > 0) {
-          for (i <- 0 until p.nI2c) {
-            when (isReqAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)) {
-              for (b <- 0 until 8) {
-                io.b_i2c.get(i).read(b).ready := true.B
-              }
-              w_rdata := Cat( io.b_i2c.get(i).read(7).data.get, io.b_i2c.get(i).read(6).data.get, io.b_i2c.get(i).read(5).data.get, io.b_i2c.get(i).read(4).data.get,
-                              io.b_i2c.get(i).read(3).data.get, io.b_i2c.get(i).read(2).data.get, io.b_i2c.get(i).read(1).data.get, io.b_i2c.get(i).read(0).data.get)
-            }
-          }
-        }
-
-        // Ethernet MAC
-        if (p.nEthMac > 0) {
-          for (em <- 0 until p.nEthMac) {
-            when (isReqAddr(COMMON.ETH_MAC0_MAC.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-              w_rdata := io.b_eth_mac.get(em).mac.asUInt       
-            }
-            when (isReqAddr(COMMON.ETH_MAC0_TX_BUF_STATE.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-              w_rdata := io.b_eth_mac.get(em).tx_buf_state.asUInt       
-            }
-            when (isReqAddr(COMMON.ETH_MAC0_RX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) {
-              for (b <- 0 until 8) {
-                io.b_eth_mac.get(em).rx_flow_data(b).ready := true.B
-              }
-              w_rdata := Cat( io.b_eth_mac.get(em).rx_flow_data(7).data.get, io.b_eth_mac.get(em).rx_flow_data(6).data.get, io.b_eth_mac.get(em).rx_flow_data(5).data.get, io.b_eth_mac.get(em).rx_flow_data(4).data.get,
-                              io.b_eth_mac.get(em).rx_flow_data(3).data.get, io.b_eth_mac.get(em).rx_flow_data(2).data.get, io.b_eth_mac.get(em).rx_flow_data(1).data.get, io.b_eth_mac.get(em).rx_flow_data(0).data.get)
-            }
-          }
-        }
-      }
-    }
-  }
+  doReqArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
+  doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
+  doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
+  doReqArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
+  doReqArray  [UartParams     ] (p.pUart,         p.nUartOffset,        io.b_uart       )
+  doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
+  doReqArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
+  doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
+  doReqArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
+  doReqArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
 
   // ******************************
   //             ACK
@@ -880,12 +198,13 @@ class MMap (p: IOPltfParams) extends Module {
   val w_milk_wwait = Wire(Bool())
   val w_milk_rwait = Wire(Bool())
 
+  val w_ack_mask = Wire(UInt(p.nDataByte.W))
+
   val r_ack_rdata_av = RegInit(false.B)
   val r_ack_rdata = Reg(UInt((p.nDataByte * 8).W))
 
   val w_ack_rdata_av = Wire(Bool())
   val w_ack_rdata = Wire(UInt((p.nDataByte * 8).W))
-
 
   w_ack_rdata_av := r_ack_rdata_av
   w_ack_rdata := r_ack_rdata
@@ -909,6 +228,7 @@ class MMap (p: IOPltfParams) extends Module {
   w_ack.hart := m_ack.io.b_out.hart
   w_ack.ctrl.get := m_ack.io.b_out.ctrl.get
   w_ack.data.get := m_ack.io.b_out.data.get
+  w_ack_mask := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size)
 
   // ------------------------------
   //             PORT
@@ -916,8 +236,6 @@ class MMap (p: IOPltfParams) extends Module {
   val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true))) else None
 
   // Write
-  w_whart := w_ack.hart
-
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
     m_wmilk.get.io.b_port <> io.b_port.write
@@ -932,377 +250,29 @@ class MMap (p: IOPltfParams) extends Module {
   }
 
   // Read
+  w_rdata := DontCare
+
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
   io.b_port.read.hart := w_ack.hart 
-  io.b_port.read.data := w_ack.data.get 
+  io.b_port.read.data := w_rdata 
 
   // ------------------------------
-  //        SYNCHRONOUS READ
+  //       READ DATA / WRITE
   // ------------------------------
-  r_ack_rdata_av := false.B
-  if (p.nEthMac > 0) {
-    for (em <- 0 until p.nEthMac) {
-      if (p.nEthMacTxBuffer > 0) {
-        when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + p.nEthMacTxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
-          r_ack_rdata_av := w_ack.valid & w_ack.ctrl.get.ra & w_ack_pwait
-          r_ack_rdata := (io.b_eth_mac.get(em).tx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
-          w_ack.data.get := (io.b_eth_mac.get(em).tx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
-        }
-      }
-      if (p.nEthMacRxBuffer > 0) {
-        when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + p.nEthMacRxBufferDepth.U + (em * COMMON.ETH_MAC0_NBYTE).U))) {
-          r_ack_rdata_av := w_ack.valid & w_ack.ctrl.get.ra & w_ack_pwait
-          r_ack_rdata := (io.b_eth_mac.get(em).rx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
-          w_ack.data.get := (io.b_eth_mac.get(em).rx_buf_data.get.rdata >> (w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U))
-        }
-      }
-    }
-  } 
+  doAckArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
+  doAckArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
+  doAckArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
+  doAckArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
+  doAckArray  [UartParams     ] (p.pUart,         p.nUartOffset,        io.b_uart       )
+  doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
+  doAckArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
+  doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
+  doAckArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
+  doAckArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
-    w_ack.data.get := r_ack_rdata
-  }
-
-  // ------------------------------
-  //            WRITE
-  // ------------------------------
-  // Operation
-  if (!p.readOnly) {
-    when (w_ack.valid & w_ack.ctrl.get.wo & ~w_ack_pwait) {
-      // ''''''''''''''''''''''''''''''
-      //            8 BITS
-      // ''''''''''''''''''''''''''''''
-      // PLIC attribute
-      for (ca <- 0 until p.nPlicCause) {
-        io.b_plic.wattr(ca) := isAckAddr(COMMON.PLIC_ATTR.U + ca.U)
-      }
-  
-      // ''''''''''''''''''''''''''''''
-      //            32 BITS
-      // ''''''''''''''''''''''''''''''
-      // PLIC priority
-      for (ca <- 0 until p.nPlicCause) {
-        io.b_plic.wsip(ca) := isAckAddr(COMMON.PLIC_SIP.U + (ca * 4).U)
-      }
-  
-      // PLIC pending
-      for (ca <- 0 until p.nPlicCause32b) {
-        io.b_plic.wip(ca) := isAckAddr(COMMON.PLIC_IP.U + (ca * 4).U)
-      }
-  
-      // PLIC enable & config
-      for (co <- 0 until p.nPlicContext) {
-        for (ca <- 0 until p.nPlicCause32b) {
-          io.b_plic.wen(co)(ca) := isAckAddr(COMMON.PLIC_EN.U + (co * 128).U + (ca * 4).U)
-        }
-        io.b_plic.wcfg(co)(0) := isAckAddr(COMMON.PLIC_THRESHOLD.U + (co * 4096).U)
-        io.b_plic.wcfg(co)(1) := isAckAddr(COMMON.PLIC_CLAIM.U + (co * 4096).U)
-      }
-
-      // MSI 
-      for (hw <- 0 until p.nHart32b) {
-        when (isAckAddr(PRIV.MSI.U + (hw * 4).U)) {
-          r_msi(hw) := w_wdata(31, 0)
-        }         
-      }        
-  
-      // GPIO
-      if (p.nGpio > 0) {
-        for (g32 <- 0 until p.nGpio32b) {
-          io.b_gpio.get.wen(g32 * 4 + 0) := isAckAddr(COMMON.GPIOA_MODE0.U + (g32 * COMMON.GPIOA_NBYTE).U)
-          io.b_gpio.get.wen(g32 * 4 + 1) := isAckAddr(COMMON.GPIOA_MODE1.U + (g32 * COMMON.GPIOA_NBYTE).U)
-          io.b_gpio.get.wen(g32 * 4 + 3) := isAckAddr(COMMON.GPIOA_DOUT.U + (g32 * COMMON.GPIOA_NBYTE).U)
-
-          when (isAckAddr(COMMON.GPIOA_DSET.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-            io.b_gpio.get.wen(g32 * 4 + 3) := true.B
-            io.b_gpio.get.wdata := io.b_gpio.get.dout(g32) | w_wdata
-          }
-
-          when (isAckAddr(COMMON.GPIOA_DRST.U + (g32 * COMMON.GPIOA_NBYTE).U)) {
-            io.b_gpio.get.wen(g32 * 4 + 3) := true.B
-            io.b_gpio.get.wdata := io.b_gpio.get.dout(g32) & ~w_wdata
-          }
-        }
-      }
-  
-      // PTimer
-      for (pt <- 0 until p.nPTimer) {
-        io.b_ptimer.get(pt).wen(1) := (isAckAddr(COMMON.PTIMER0_CONFIG.U + (pt * COMMON.PTIMER0_NBYTE).U))
-        io.b_ptimer.get(pt).wen(2) := (isAckAddr(COMMON.PTIMER0_CNT.U + (pt * COMMON.PTIMER0_NBYTE).U))
-        io.b_ptimer.get(pt).wen(3) := (isAckAddr(COMMON.PTIMER0_CNTH.U + (pt * COMMON.PTIMER0_NBYTE).U))
-        io.b_ptimer.get(pt).wen(4) := (isAckAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U))
-        io.b_ptimer.get(pt).wen(5) := (isAckAddr(COMMON.PTIMER0_CMPH.U + (pt * COMMON.PTIMER0_NBYTE).U))
-      }
-  
-      // PS/2 Keyboard
-      if (p.usePs2Keyboard) {
-        io.b_ps2_kb.get.wen(1) := isAckAddr(COMMON.PS2_KB_CONFIG.U)
-        io.b_ps2_kb.get.wen(2) := isAckAddr(COMMON.PS2_KB_CYCLE.U)
-        when (isAckAddr(COMMON.PS2_KB_DATA.U)) {
-          switch (w_ack.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_ps2_kb.get.send(0).valid := true.B
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_ps2_kb.get.send(b).valid := true.B
-              }
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_ps2_kb.get.send(b).valid := true.B
-              }
-            }
-          }
-        }        
-      }
-  
-      // UART
-      if (p.nUart > 0) {
-        for (u <- 0 until p.nUart) {
-          io.b_uart.get(u).wen(1) := isAckAddr(COMMON.UART0_CONFIG.U + (u * COMMON.UART0_NBYTE).U)
-          io.b_uart.get(u).wen(2) := isAckAddr(COMMON.UART0_CYCLE.U + (u * COMMON.UART0_NBYTE).U)
-          when (isAckAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
-            switch (w_ack.ctrl.get.size) {
-              is (SIZE.B1.U) {
-                io.b_uart.get(u).tx(0).valid := true.B
-              }
-              is (SIZE.B2.U) {
-                for (b <- 0 until 2) {
-                  io.b_uart.get(u).tx(b).valid := true.B
-                }
-              }
-              is (SIZE.B4.U) {
-                for (b <- 0 until 4) {
-                  io.b_uart.get(u).tx(b).valid := true.B
-                }
-              }
-            }
-          }
-        }
-      }
-  
-      // SPI
-      if (p.nSpi > 0) {
-        for (s <- 0 until p.nSpi) {
-          io.b_spi.get(s).wen(1) := isAckAddr(COMMON.SPI0_CONFIG.U + (s * COMMON.SPI0_NBYTE).U)
-          io.b_spi.get(s).wen(2) := isAckAddr(COMMON.SPI0_CYCLE.U + (s * COMMON.SPI0_NBYTE).U)
-          switch (w_ack.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_spi.get(s).creq(0).valid := isAckAddr(COMMON.SPI0_CMD.U + (s * COMMON.SPI0_NBYTE).U)
-              io.b_spi.get(s).dreq(0).valid := isAckAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_spi.get(s).creq(b).valid := isAckAddr(COMMON.SPI0_CMD.U + (s * COMMON.SPI0_NBYTE).U)
-                io.b_spi.get(s).dreq(b).valid := isAckAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)
-              }
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_spi.get(s).creq(b).valid := isAckAddr(COMMON.SPI0_CMD.U + (s * COMMON.SPI0_NBYTE).U)
-                io.b_spi.get(s).dreq(b).valid := isAckAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)
-              }
-            }
-          }          
-        }
-      }
-  
-      // I2C
-      if (p.nI2c > 0) {
-        for (i <- 0 until p.nI2c) {
-          io.b_i2c.get(i).wen(1) := isAckAddr(COMMON.I2C0_CONFIG.U + (i * COMMON.I2C0_NBYTE).U)
-          io.b_i2c.get(i).wen(2) := isAckAddr(COMMON.I2C0_CYCLE.U + (i * COMMON.I2C0_NBYTE).U)
-          io.b_i2c.get(i).wen(3) := isAckAddr(COMMON.I2C0_ADDR.U + (i * COMMON.I2C0_NBYTE).U)
-          switch (w_ack.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_i2c.get(i).creq(0).valid := isAckAddr(COMMON.I2C0_CMD.U + (i * COMMON.I2C0_NBYTE).U)
-              io.b_i2c.get(i).dreq(0).valid := isAckAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_i2c.get(i).creq(b).valid := isAckAddr(COMMON.I2C0_CMD.U + (i * COMMON.I2C0_NBYTE).U)
-                io.b_i2c.get(i).dreq(b).valid := isAckAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)
-              }
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_i2c.get(i).creq(b).valid := isAckAddr(COMMON.I2C0_CMD.U + (i * COMMON.I2C0_NBYTE).U)
-                io.b_i2c.get(i).dreq(b).valid := isAckAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)
-              }
-            }
-          }          
-        }
-      }
-
-      // PWM
-      for (pwm <- 0 until p.nPwm) {
-        io.b_pwm.get(pwm).wen(1) := isAckAddr(COMMON.PWM_CONFIG.U + (pwm * COMMON.PWM_NBYTE).U)
-        io.b_pwm.get(pwm).wen(2) := isAckAddr(COMMON.PWM_PRE.U + (pwm * COMMON.PWM_NBYTE).U)
-        io.b_pwm.get(pwm).wen(3) := isAckAddr(COMMON.PWM_INV.U + (pwm * COMMON.PWM_NBYTE).U)
-        io.b_pwm.get(pwm).wen(4) := isAckAddr(COMMON.PWM_PERIOD.U + (pwm * COMMON.PWM_NBYTE).U)
-        io.b_pwm.get(pwm).wen(5) := isAckAddr(COMMON.PWM_CNT.U + (pwm * COMMON.PWM_NBYTE).U)
-      }   
-
-      // Scan7s
-      for (s7 <- 0 until p.nScan7s) {
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONFIG) := isAckAddr(COMMON.SCAN7S_CONFIG.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.CYCLE) := isAckAddr(COMMON.SCAN7S_CYCLE.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.SEG70) := isAckAddr(COMMON.SCAN7S_SEG70.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.SEG71) := isAckAddr(COMMON.SCAN7S_SEG71.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONV0) := isAckAddr(COMMON.SCAN7S_CONV0.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-        io.b_scan7s.get(s7).wen(SCAN7SWEN.CONV1) := isAckAddr(COMMON.SCAN7S_CONV1.U + (s7 * COMMON.SCAN7S_NBYTE).U)
-      }    
-
-      // Ethernet MAC
-      if (p.nEthMac > 0) {
-        for (em <- 0 until p.nEthMac) {
-          io.b_eth_mac.get(em).wen(ETHMACWEN.CONFIG) := isAckAddr(COMMON.ETH_MAC0_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.MAC0) := isAckAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.MAC1) := isAckAddr(COMMON.ETH_MAC0_MAC1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.FCS_INIT) := isAckAddr(COMMON.ETH_MAC0_FCS_INIT.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.FCS_POLY) := isAckAddr(COMMON.ETH_MAC0_FCS_POLY.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.FCS_CMP) := isAckAddr(COMMON.ETH_MAC0_FCS_CMP.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.IPG) := isAckAddr(COMMON.ETH_MAC0_IPG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.MDIO_CONFIG) := isAckAddr(COMMON.ETH_MAC0_MDIO_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).mdio_creq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_CMD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).mdio_dreq.valid := isAckAddr(COMMON.ETH_MAC0_MDIO_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-
-          io.b_eth_mac.get(em).wen(ETHMACWEN.TX_CONFIG) := isAckAddr(COMMON.ETH_MAC0_TX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.TX_DPAD) := isAckAddr(COMMON.ETH_MAC0_TX_DPAD.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          io.b_eth_mac.get(em).wen(ETHMACWEN.TX_FLOW_SIZE) := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_SIZE.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          switch (w_ack.ctrl.get.size) {
-            is (SIZE.B1.U) {
-              io.b_eth_mac.get(em).tx_flow_data(0).valid := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            }
-            is (SIZE.B2.U) {
-              for (b <- 0 until 2) {
-                io.b_eth_mac.get(em).tx_flow_data(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-              }
-            }
-            is (SIZE.B4.U) {
-              for (b <- 0 until 4) {
-                io.b_eth_mac.get(em).tx_flow_data(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-              }
-            }
-          }  
-          if (p.nEthMacTxBuffer > 0) {
-            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE0) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            for (tb <- 0 until p.nEthMacTxBuffer) {
-              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_START + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_START.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
-              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_SIZE + tb) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_SIZE.U + (tb * 4).U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            }
-            when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_TX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U + p.nEthMacTxBufferDepth.U))) {
-              io.b_eth_mac.get(em).tx_buf_data.get.en := true.B
-              io.b_eth_mac.get(em).tx_buf_data.get.wen := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size) << w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0)
-              io.b_eth_mac.get(em).tx_buf_data.get.addr := (w_ack.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
-            }
-          }
-
-          io.b_eth_mac.get(em).wen(ETHMACWEN.RX_CONFIG) := isAckAddr(COMMON.ETH_MAC0_RX_CONFIG.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-          if (p.nEthMacRxBuffer > 0) {
-            io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE0) := isAckAddr(COMMON.ETH_MAC0_RX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_RX_BUF_STATE1.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-            when ((w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) >= (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)) & (w_ack.ctrl.get.addr(COMMON.NBIT - 1, 0) < (COMMON.ETH_MAC0_RX_BUF_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U + p.nEthMacTxBufferDepth.U))) {
-              io.b_eth_mac.get(em).rx_buf_data.get.en := true.B
-              io.b_eth_mac.get(em).rx_buf_data.get.wen := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size) << w_ack.ctrl.get.addr(log2Ceil(p.nDataByte) - 1, 0)
-              io.b_eth_mac.get(em).rx_buf_data.get.addr := (w_ack.ctrl.get.addr >> log2Ceil(p.nDataByte).U)
-            }
-          }
-        }
-      }
-
-      // Data 32
-      for (d32 <- 0 until p.nD32) {
-        io.b_d32.get(d32).out.valid := isAckAddr(COMMON.D32_OUT_DATA.U + (d32 * COMMON.D32_NBYTE).U)
-      }      
-  
-      // ''''''''''''''''''''''''''''''
-      //            64 BITS
-      // ''''''''''''''''''''''''''''''
-      if (p.nDataBit >= 64) {
-        when (w_ack.ctrl.get.size === SIZE.B8.U) {
-          // PLIC pending
-          for (ca <- 0 until p.nPlicCause64b) {
-            io.b_plic.wip(ca * 2 + 1) := isAckAddr(COMMON.PLIC_IP.U + (ca * 8).U)
-          }
-  
-          // PLIC enable
-          for (co <- 0 until p.nPlicContext) {
-            for (ca <- 0 until p.nPlicCause64b) {
-              io.b_plic.wen(co)(ca * 2 + 1) := isAckAddr(COMMON.PLIC_EN.U + (co * 128).U + (ca * 8).U)
-            }
-          }
-
-          // MSI 
-          for (hd <- 0 until p.nHart64b) {
-            when (isAckAddr(PRIV.MSI.U + (hd * 8).U)) {
-              r_msi(hd * 2 + 1) := w_wdata(63, 32)
-            }         
-          }  
-          
-          // PTimer
-          for (pt <- 0 until p.nPTimer) {
-            io.b_ptimer.get(pt).wen(2) := (isAckAddr(COMMON.PTIMER0_CNT.U + (pt * COMMON.PTIMER0_NBYTE).U))
-            io.b_ptimer.get(pt).wen(4) := (isAckAddr(COMMON.PTIMER0_CMP.U + (pt * COMMON.PTIMER0_NBYTE).U))
-          }
-  
-          // PS/2 Keyboard
-          if (p.usePs2Keyboard) {
-            when (isAckAddr(COMMON.PS2_KB_DATA.U)) {
-              for (b <- 0 until 8) {
-                io.b_ps2_kb.get.send(b).valid := true.B
-              }
-            }            
-          }
-  
-          // UART
-          if (p.nUart > 0) {
-            for (u <- 0 until p.nUart) {
-              when (isAckAddr(COMMON.UART0_DATA.U + (u * COMMON.UART0_NBYTE).U)) {
-                for (b <- 0 until 8) {
-                  io.b_uart.get(u).tx(b).valid := true.B
-                }
-              }
-            }
-          }
-  
-          // SPI
-          if (p.nSpi > 0) {
-            for (s <- 0 until p.nSpi) {
-              for (b <- 0 until 8) {
-                io.b_spi.get(s).creq(b).valid := isAckAddr(COMMON.SPI0_CMD.U + (s * COMMON.SPI0_NBYTE).U)
-                io.b_spi.get(s).dreq(b).valid := isAckAddr(COMMON.SPI0_DATA.U + (s * COMMON.SPI0_NBYTE).U)
-              }              
-            }
-          }
-  
-          // I2C
-          if (p.nI2c > 0) {
-            for (i <- 0 until p.nI2c) {
-              for (b <- 0 until 8) {
-                io.b_i2c.get(i).creq(b).valid := isAckAddr(COMMON.I2C0_CMD.U + (i * COMMON.I2C0_NBYTE).U)
-                io.b_i2c.get(i).dreq(b).valid := isAckAddr(COMMON.I2C0_DATA.U + (i * COMMON.I2C0_NBYTE).U)
-              }              
-            }
-          }
-  
-          // Ethernet MAC
-          if (p.nEthMac > 0) {
-            for (em <- 0 until p.nEthMac) {
-              io.b_eth_mac.get(em).wen(ETHMACWEN.MAC1) := isAckAddr(COMMON.ETH_MAC0_MAC0.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-              for (b <- 0 until 8) {
-                io.b_eth_mac.get(em).tx_flow_data(b).valid := isAckAddr(COMMON.ETH_MAC0_TX_FLOW_DATA.U + (em * COMMON.ETH_MAC0_NBYTE).U)
-              }
-              io.b_eth_mac.get(em).wen(ETHMACWEN.TX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)  
-              io.b_eth_mac.get(em).wen(ETHMACWEN.RX_BUF_STATE1) := isAckAddr(COMMON.ETH_MAC0_TX_BUF_STATE0.U + (em * COMMON.ETH_MAC0_NBYTE).U)          
-            }
-          }
-        }
-      }
-    }
+    w_rdata := r_ack_rdata
   }
 
   // ------------------------------
@@ -1312,13 +282,6 @@ class MMap (p: IOPltfParams) extends Module {
   w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
-
-  // ******************************
-  //              I/Os
-  // ******************************
-  // Interrupts
-  io.o_irq_msi := (r_msi.asUInt).asBools
-  io.o_irq_ssi := (r_ssi.asUInt).asBools   
 
   // ******************************
   //               HW

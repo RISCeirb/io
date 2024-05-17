@@ -1,13 +1,13 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-20 02:27:57 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-04 08:03:01 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -19,6 +19,39 @@ import chisel3._
 import chisel3.util._
 
 
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x100
+  def NBIT      = log2Ceil(RANGE)
+
+  def STATUS    = "h000"
+  def CONFIG    = "h004"
+  def HART      = "h008"
+  def HARTH     = "h00c"
+  def MADDR     = "h010"
+  def MADDRH    = "h014"
+  def SADDR     = "h018"
+  def SADDRH    = "h01c"
+  def OFFSET    = "h020"
+  def OFFSETH   = "h024"
+  def DATA      = "h040"
+  def DATA0     = "h040"
+  def DATA0H    = "h044"
+  def DATA1     = "h048"
+  def DATA1H    = "h04c"
+  def DATA2     = "h050"
+  def DATA2H    = "h054"
+  def DATA3     = "h058"
+  def DATA3H    = "h05c"
+  def CMD0      = "h080"
+  def CMD1      = "h084"
+}
+
+// ******************************
+//            INTERNAL
+// ******************************
 object DmaMilkFSM extends ChiselEnum {
   val s0IDLE, s1READ, s2WRITE, s3WAIT = Value
 }
@@ -46,34 +79,4 @@ object SMODE {
   def SPI1      = 5.U(NBIT.W)
   def SPI2      = 6.U(NBIT.W)
   def SPI3      = 7.U(NBIT.W)
-}
-
-// ******************************
-//        REGISTER ADDRESSES
-// ******************************
-object ADDR {
-  def NBIT      = 28
-
-  def NBYTE     = 0x100
-  def STATUS    = "h0000000"
-  def CONFIG    = "h0000004"
-  def HART      = "h0000008"
-  def HARTH     = "h0000008"
-  def MADDR     = "h0000010"
-  def MADDRH    = "h0000014"
-  def SADDR     = "h0000018"
-  def SADDRH    = "h000001c"
-  def OFFSET    = "h0000020"
-  def OFFSETH   = "h0000024"
-  def DATA      = "h0000040"
-  def DATA0     = "h0000040"
-  def DATA0H    = "h0000044"
-  def DATA1     = "h0000048"
-  def DATA1H    = "h000004c"
-  def DATA2     = "h0000050"
-  def DATA2H    = "h0000054"
-  def DATA3     = "h0000058"
-  def DATA3H    = "h000005c"
-  def CMD0      = "h0000080"
-  def CMD1      = "h0000084"
 }

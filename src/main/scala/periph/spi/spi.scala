@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-03-31 04:07:00 pm                                       *
+ * Last Modified: 2024-05-16 02:00:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,6 +20,7 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.tools.{Counter}
+import herd.io.periph._
 
 
 class SpiCtrl (p: SpiParams) extends Module {
@@ -316,13 +317,14 @@ class Spi (p: SpiParams) extends Module {
   require((p.nSlave <= 8), "Only 8 SPI slaves can be connected to Spi.")
   
   val io = IO(new Bundle {
-    val o_irq_req = Output(Bool())
-    val o_irq_read = Output(Bool())    
+    val o_irq_req = if (p.useMMap) Some(Output(Bool())) else None
+    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
 
-    val b_mmap = if (p.useMMap) Some(new SpiMMapIO(p, p.nDataByte)) else None    
+    val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
-    val o_status = if (!p.useMMap) Some(Output(new SpiStatusBus())) else None
+    val o_status = if (!p.useMMap) Some(Output(new SpiStatusBus(p))) else None
     val i_config = if (!p.useMMap) Some(Input(new SpiConfigBus(p))) else None
+
     val b_port = if (!p.useMMap) Some(new SpiPortIO(p, p.nDataByte)) else None
 
     val b_spi = new SpiIO(p.nSlave)
@@ -330,21 +332,25 @@ class Spi (p: SpiParams) extends Module {
 
   val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
   val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_spi = Module(new SpiCtrl(p))
+  val m_ctrl = Module(new SpiCtrl(p))
   val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
 
-  val r_status = Reg(new SpiStatusBus())
-  val r_config = Reg(new SpiConfigBus(p))
+  val init_status = Wire(new SpiStatusBus(p))
+  val init_config = Wire(new SpiConfigBus(p))
 
-  val w_status = Wire(new SpiStatusBus())
+  init_status := DontCare
+  init_config := DontCare
+  init_config.en := false.B
+
+  val r_status = RegInit(init_status)
+  val r_config = RegInit(init_config)
+  val r_rdata = Reg(UInt(p.nDataBit.W))
+
+  val w_status = Wire(new SpiStatusBus(p))
   val w_config = Wire(new SpiConfigBus(p))
-  val w_idle = Wire(Bool())  
 
-  // ******************************
-  //            STATUS
-  // ******************************
   w_status := r_status
-  
+  w_status.idle := ~m_creq.io.b_out(0).valid & ~m_dreq.io.b_out(0).valid & m_ctrl.io.o_idle
   w_status.full(0) := ~m_creq.io.b_in(0).ready | ~m_dreq.io.b_in(0).ready
   w_status.full(1) := ~m_creq.io.b_in(1).ready | ~m_dreq.io.b_in(1).ready
   w_status.full(2) := ~m_creq.io.b_in(3).ready | ~m_dreq.io.b_in(3).ready
@@ -353,7 +359,6 @@ class Spi (p: SpiParams) extends Module {
   } else {
     w_status.full(3) := true.B
   }
-
   w_status.av(0) := m_read.io.o_val(0).valid
   w_status.av(1) := m_read.io.o_val(1).valid
   w_status.av(2) := m_read.io.o_val(3).valid
@@ -362,140 +367,161 @@ class Spi (p: SpiParams) extends Module {
   } else {
     w_status.av(3) := true.B
   }
-
-  w_idle := ~m_creq.io.b_out(0).valid & ~m_dreq.io.b_out(0).valid & m_spi.io.o_idle
-
-  // ------------------------------
-  //             READ
-  // ------------------------------ 
-  if (p.useMMap) {
-    io.b_mmap.get.status := Cat(  0.U(8.W),
-                                  0.U(4.W), w_status.av.asUInt,
-                                  0.U(4.W), w_status.full.asUInt,
-                                  0.U(7.W), w_status.idle)
-  } else {
-    io.o_status.get := r_status
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  r_status.idle := w_idle
-
-  // ******************************
-  //            CONFIG
-  // ******************************
   w_config := r_config
 
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  if (p.useMMap) {
-    io.b_mmap.get.config := Cat(  0.U((8 - IRQ.NBIT).W), r_config.irq,
-                                  0.U(8.W),
-                                  0.U(5.W), (r_config.slave + 0.U(3.W)), 
-                                  0.U(2.W), r_config.big, r_config.mode, r_config.cpha, r_config.cpol, r_config.en)
-    io.b_mmap.get.cycle := r_config.cycle
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(1)) {
-      r_config.en := io.b_mmap.get.wdata(0)
-      r_config.cpol := io.b_mmap.get.wdata(1)
-      r_config.cpha := io.b_mmap.get.wdata(2)
-      r_config.mode := io.b_mmap.get.wdata(4, 3)
-      r_config.big := io.b_mmap.get.wdata(5)
-      r_config.slave := io.b_mmap.get.wdata(10, 8)
-      r_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)
-    }
-  
-    when (io.b_mmap.get.wen(2)) {
-      r_config.cycle := io.b_mmap.get.wdata
-    }
-  }
+  r_status := w_status
+  r_config := w_config
 
   // ******************************
-  //            MASTER
+  //       MEMORY MAPPED BUS
   // ******************************
-  // ------------------------------
-  //            REQUEST
-  // ------------------------------
-  m_creq.io.i_flush(0) := false.B
-  m_dreq.io.i_flush(0) := false.B
+  if (p.useMMap) {  
+    m_ctrl.io.i_config := r_config
 
-  if (p.useMMap) {
+    // ------------------------------
+    //              READ
+    // ------------------------------
+    io.b_mmap.get.rdata := r_rdata
+
+    r_rdata := 0.U
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), w_status.av.asUInt,
+                        0.U(4.W), w_status.full.asUInt,
+                        0.U(7.W), w_status.idle)
+      }
+      is (ADDR.CONFIG.U) {
+        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+                        0.U(8.W),
+                        0.U(5.W), (r_config.slave + 0.U(3.W)), 
+                        0.U(2.W), r_config.big, r_config.mode, r_config.cpha, r_config.cpol, r_config.en)
+      }
+      is (ADDR.CYCLE.U) {
+        r_rdata := r_config.cycle
+      }
+      is (ADDR.READ.U) {
+        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+
+        w_rbyte := 0.U.asTypeOf(w_rbyte)
+        for (r <- 0 until p.nDataByte) {
+          when (io.b_mmap.get.ren(r)) {
+            w_rbyte(r) := m_read.io.b_out(r).data.get              
+          }
+        }
+        r_rdata := w_rbyte.asTypeOf(r_rdata)
+      }
+    }
+
+    // ------------------------------
+    //             WRITE
+    // ------------------------------
+    switch (io.b_mmap.get.addr) {
+      is (ADDR.CONFIG.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.en := io.b_mmap.get.wdata(0)
+          w_config.cpol := io.b_mmap.get.wdata(1)
+          w_config.cpha := io.b_mmap.get.wdata(2)
+          w_config.mode := io.b_mmap.get.wdata(4, 3)
+          w_config.big := io.b_mmap.get.wdata(5)
+          w_config.slave := io.b_mmap.get.wdata(10, 8)
+          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)           
+        }        
+      }
+      is (ADDR.CYCLE.U) {
+        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
+          w_config.cycle := io.b_mmap.get.wdata
+        }        
+      }
+    }
+
+    // ------------------------------
+    //         REQUEST COMMAND
+    // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      io.b_mmap.get.creq(b).ready := m_creq.io.b_in(b).ready
-      m_creq.io.b_in(b).valid := io.b_mmap.get.creq(b).valid
-      m_creq.io.b_in(b).hart := io.b_mmap.get.creq(b).hart
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.creq(b).ctrl.get(0)
-      m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.creq(b).ctrl.get(2, 1)
-      m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.creq(b).ctrl.get(5, 3)
+      m_creq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.CREQ.U)
+      m_creq.io.b_in(b).hart := 0.U
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.wdata(8 * b)
+      m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.wdata(8 * b + 2, 8 * b + 1)
+      m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.wdata(8 * b + 5, 8 * b + 3)
+
+      m_dreq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.DREQ.U)
+      m_dreq.io.b_in(b).hart := 0.U
+      m_dreq.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
     }
 
-    m_dreq.io.b_in <> io.b_mmap.get.dreq
+    // ------------------------------
+    //           READ BYTE
+    // ------------------------------  
+    for (b <- 0 until p.nDataByte) {
+      m_read.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.READ.U)
+    }
+
+    // ------------------------------
+    //           INTERRUPT
+    // ------------------------------
+    io.o_irq_req.get := ~r_status.idle & m_ctrl.io.o_idle
+
+    io.o_irq_read.get := false.B
+    switch (w_config.irq) {
+      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_val(0).valid}
+      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_val(1).valid}
+      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_val(3).valid}
+      is (IRQ.B8)   {
+        if (p.nDataByte >= 8) {
+                      io.o_irq_read.get := m_read.io.o_val(7).valid
+        }      
+      }
+    }
+
+  // ******************************
+  //            EXTERNAL
+  // ******************************
   } else {
+    m_ctrl.io.i_config := io.i_config.get
+    io.o_status.get := w_status
+
     m_creq.io.b_in <> io.b_port.get.creq
     m_dreq.io.b_in <> io.b_port.get.dreq
-  }
-
-  // ------------------------------
-  //          CONTROLLER
-  // ------------------------------
-  val w_is_write = ((m_creq.io.b_out(0).ctrl.get.cmd === CMD.W) | (m_creq.io.b_out(0).ctrl.get.cmd === CMD.RW))
-  
-  m_spi.io.i_config := w_config
-
-  m_creq.io.b_out(0).ready := m_spi.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
-  m_dreq.io.b_out(0).ready := m_spi.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
-  m_spi.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
-  m_spi.io.b_req.hart := m_creq.io.b_out(0).hart
-  m_spi.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
-  when (m_creq.io.b_out(0).ctrl.get.mode === MODE.AUTO) {
-    m_spi.io.b_req.ctrl.get.mode := r_config.mode
-  }
-  m_spi.io.b_req.data.get := m_dreq.io.b_out(0).data.get
-
-  m_spi.io.b_spi <> io.b_spi
-
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  m_read.io.i_flush(0) := false.B
-
-  m_read.io.b_in(0) <> m_spi.io.b_read
-  if (p.useMMap) {
-    io.b_mmap.get.read <> m_read.io.b_out
-  } else {
     io.b_port.get.read <> m_read.io.b_out
   }
 
   // ******************************
-  //           INTERRUPT
+  //         REQUEST COMMAND
   // ******************************
-  io.o_irq_req := ~r_status.idle & w_idle
+  val w_is_write = ((m_creq.io.b_out(0).ctrl.get.cmd === CMD.W) | (m_creq.io.b_out(0).ctrl.get.cmd === CMD.RW))
 
-  io.o_irq_read := false.B
-  switch (w_config.irq) {
-    is (IRQ.B1)   { io.o_irq_read := m_read.io.o_val(0).valid}
-    is (IRQ.B2)   { io.o_irq_read := m_read.io.o_val(1).valid}
-    is (IRQ.B4)   { io.o_irq_read := m_read.io.o_val(3).valid}
-    is (IRQ.B8)   {
-      if (p.nDataByte >= 8) {
-                    io.o_irq_read := m_read.io.o_val(7).valid
-      }      
-    }
+  m_creq.io.i_flush(0) := false.B
+  m_dreq.io.i_flush(0) := false.B
+
+  m_creq.io.b_out(0).ready := m_ctrl.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
+  m_dreq.io.b_out(0).ready := m_ctrl.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
+  m_ctrl.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
+  m_ctrl.io.b_req.hart := m_creq.io.b_out(0).hart
+  m_ctrl.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
+  when (m_creq.io.b_out(0).ctrl.get.mode === MODE.AUTO) {
+    m_ctrl.io.b_req.ctrl.get.mode := r_config.mode
   }
+  m_ctrl.io.b_req.data.get := m_dreq.io.b_out(0).data.get
+
+  // ******************************
+  //           READ BYTE
+  // ******************************  
+  m_read.io.i_flush(0) := false.B
+
+  m_read.io.b_in(0) <> m_ctrl.io.b_read
+
+  // ******************************
+  //              I/O
+  // ******************************
+  m_ctrl.io.b_spi <> io.b_spi
 
   // ******************************
   //           SIMULATION
   // ******************************
   if (p.isSim) {
     
-  }
+  }  
 }
 
 object SpiCtrl extends App {

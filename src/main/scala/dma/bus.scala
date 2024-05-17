@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-01-19 03:38:42 pm                                       *
+ * Last Modified: 2024-05-04 08:06:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,8 +28,9 @@ import herd.common.mem.milk._
 class DmaStatusBus (p: DmaParams) extends Bundle {
   val idle = Bool()
   val error = Bool()
+  val end = Bool()
   val size = UInt(SIZE.NBIT.W)
-  val hart = UInt(32.W)
+  val hart = UInt(64.W)
 }
 
 class DmaConfigBus (p: DmaParams) extends Bundle {
@@ -43,24 +44,6 @@ class DmaConfigBus (p: DmaParams) extends Bundle {
   val offset = UInt(64.W)
   val data = UInt(256.W)
   val cmd = Vec(2, UInt(32.W))
-}
-
-// ******************************
-//        MEMORY REGISTER
-// ******************************
-class DmaMMapIO(p: GenParams) extends Bundle {
-  val wen = Input(Vec(20, Bool()))
-  val wdata = Input(UInt(64.W))
-  val whart = Input(UInt(32.W))
-
-  val status = Output(UInt(32.W))
-  val config = Output(UInt(32.W))
-  val hart = Output(UInt(64.W))
-  val maddr = Output(UInt(64.W))
-  val saddr = Output(UInt(64.W))
-  val offset = Output(UInt(64.W))
-  val data = Output(UInt(256.W))
-  val cmd = Output(Vec(2, UInt(32.W)))
 }
 
 // ******************************

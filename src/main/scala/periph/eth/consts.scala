@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-18 08:55:16 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 09:37:50 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -21,7 +21,9 @@ import chisel3.experimental.ChiselEnum
 import scala.math._
 
 
-
+// ******************************
+//            INTERNAL
+// ******************************
 object FORMAT {
   def NBIT  = 2
 

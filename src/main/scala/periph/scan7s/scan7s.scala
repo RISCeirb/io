@@ -1,10 +1,10 @@
 /*
- * File: scan7s.scala                                                          *
+ * File: scan7s.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-05 11:33:35 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 03:21:20 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -19,11 +19,12 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.tools.{Counter}
+import herd.io.periph._
 
 
 class Scan7s (p: Scan7sParams) extends Module {
   val io = IO(new Bundle {
-    val b_mmap = if (p.useMMap) Some(new Scan7sMMapIO()) else None    
+    val b_mmap = new PeriphMMapIO(p)
 
     val o_seg7 = Output(Vec(8, Output(UInt(9.W))))
   })
@@ -35,9 +36,39 @@ class Scan7s (p: Scan7sParams) extends Module {
   init_config.bseg := false.B
   init_config.ball := false.B
   init_config.chain := true.B
-
+  
   val r_config = RegInit(init_config)
-  val r_seg7 = Reg(Vec(8, UInt(8.W)))
+  val r_rdata = Reg(UInt(p.nDataBit.W))
+
+  val w_config = Wire(new Scan7sConfigBus())
+
+  w_config := r_config
+
+  r_config := w_config
+
+  // ******************************
+  //              READ
+  // ******************************
+  io.b_mmap.rdata := r_rdata
+
+  r_rdata := 0.U
+  switch (io.b_mmap.addr) {
+    is (ADDR.CONFIG.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W),
+                      0.U(5.W), r_config.chain, r_config.ball, r_config.bseg, 
+                      r_config.en.asUInt)
+    }
+    is (ADDR.CYCLE.U) {
+      r_rdata := r_config.cycle
+    }
+    is (ADDR.SEG70.U) {
+      r_rdata := r_config.seg7.asUInt
+    }
+    is (ADDR.SEG71.U) {
+      r_rdata := r_config.seg7.asUInt >> 32.U
+    }
+  }
 
   // ******************************
   //            CONVERT
@@ -127,6 +158,54 @@ class Scan7s (p: Scan7sParams) extends Module {
   w_convert(191)  := "b11100011".U // °.
   w_convert(192)  := "b11000000".U // -.
 
+
+  // ******************************
+  //             WRITE
+  // ******************************
+  switch (io.b_mmap.addr) {
+    is (ADDR.CONFIG.U) {
+      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {
+        w_config.en := io.b_mmap.wdata(7, 0).asBools
+        w_config.bseg := io.b_mmap.wdata(8)
+        w_config.ball := io.b_mmap.wdata(9)
+        w_config.chain := io.b_mmap.wdata(10)
+      }
+    }
+    is (ADDR.CYCLE.U) {
+      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {
+        w_config.cycle := io.b_mmap.wdata
+      }
+    }
+    is (ADDR.SEG70.U) {
+      for (w <- 0 until p.nDataByte) {
+        when (io.b_mmap.wen(w)) {
+          w_config.seg7(w) := io.b_mmap.wdata((w + 1) * 8 - 1, w * 8)
+        }
+      }
+    }
+    is (ADDR.SEG71.U) {
+      for (w <- 0 until 4) {
+        when (io.b_mmap.wen(w)) {
+          w_config.seg7(4 + w) := io.b_mmap.wdata((w + 1) * 8 - 1, w * 8)
+        }
+      }
+    }
+    is (ADDR.CONV0.U) {
+      for (w <- 0 until p.nDataByte) {
+        when (io.b_mmap.wen(w)) {
+          w_config.seg7(w) := w_convert(io.b_mmap.wdata((w + 1) * 8 - 1, w * 8))
+        }
+      }
+    }
+    is (ADDR.CONV1.U) {
+      for (w <- 0 until 4) {
+        when (io.b_mmap.wen(w)) {
+          w_config.seg7(4 + w) := w_convert(io.b_mmap.wdata((w + 1) * 8 - 1, w * 8))
+        }
+      }
+    }
+  }
+  
   // ******************************
   //            COUNTERS
   // ******************************
@@ -142,86 +221,6 @@ class Scan7s (p: Scan7sParams) extends Module {
   m_dcnt.io.i_en := m_ccnt.io.o_flag
 
   // ******************************
-  //            CONFIG
-  // ******************************
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  if (p.useMMap) {
-    io.b_mmap.get.status := 0.U
-    io.b_mmap.get.config := Cat(  0.U(8.W),
-                                  0.U(8.W),
-                                  0.U(5.W), r_config.chain, r_config.ball, r_config.bseg, 
-                                  r_config.en.asUInt)
-    io.b_mmap.get.cycle := r_config.cycle
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(WEN.CONFIG)) {
-      r_config.en := io.b_mmap.get.wdata(7, 0).asBools
-      r_config.bseg := io.b_mmap.get.wdata(8)
-      r_config.ball := io.b_mmap.get.wdata(9)
-      r_config.chain := io.b_mmap.get.wdata(10)
-    }
-    
-    when (io.b_mmap.get.wen(WEN.CYCLE)) {
-      r_config.cycle := io.b_mmap.get.wdata
-    }
-  }
-
-  // ******************************
-  //            VALUES
-  // ******************************
-  // ------------------------------
-  //             READ
-  // ------------------------------  
-  if (p.useMMap) {
-    io.b_mmap.get.seg7(0) := Cat( r_seg7(3),
-                                  r_seg7(2),
-                                  r_seg7(1), 
-                                  r_seg7(0))
-    io.b_mmap.get.seg7(1) := Cat( r_seg7(7),
-                                  r_seg7(6),
-                                  r_seg7(5), 
-                                  r_seg7(4))
-    io.b_mmap.get.conv(0) := 0.U
-    io.b_mmap.get.conv(1) := 0.U
-  }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------ 
-  if (p.useMMap) {
-    when (io.b_mmap.get.wen(WEN.SEG70)) {
-      r_seg7(0) := io.b_mmap.get.wdata(7,   0)
-      r_seg7(1) := io.b_mmap.get.wdata(15,  8)
-      r_seg7(2) := io.b_mmap.get.wdata(23,  16)
-      r_seg7(3) := io.b_mmap.get.wdata(31,  24)
-    }
-    when (io.b_mmap.get.wen(WEN.SEG71)) {
-      r_seg7(4) := io.b_mmap.get.wdata(7,   0)
-      r_seg7(5) := io.b_mmap.get.wdata(15,  8)
-      r_seg7(6) := io.b_mmap.get.wdata(23,  16)
-      r_seg7(7) := io.b_mmap.get.wdata(31,  24)
-    }
-    when (io.b_mmap.get.wen(WEN.CONV0)) {
-      r_seg7(0) := w_convert(io.b_mmap.get.wdata(7,   0))
-      r_seg7(1) := w_convert(io.b_mmap.get.wdata(15,  8))
-      r_seg7(2) := w_convert(io.b_mmap.get.wdata(23,  16))
-      r_seg7(3) := w_convert(io.b_mmap.get.wdata(31,  24))
-    }
-    when (io.b_mmap.get.wen(WEN.CONV1)) {
-      r_seg7(4) := w_convert(io.b_mmap.get.wdata(7,   0))
-      r_seg7(5) := w_convert(io.b_mmap.get.wdata(15,  8))
-      r_seg7(6) := w_convert(io.b_mmap.get.wdata(23,  16))
-      r_seg7(7) := w_convert(io.b_mmap.get.wdata(31,  24))
-    }
-  }
-
-  // ******************************
   //            DISPLAY
   // ******************************
   val w_slct = Wire(Vec(8, Bool()))
@@ -229,21 +228,21 @@ class Scan7s (p: Scan7sParams) extends Module {
   when (r_config.chain) {
     for (d <- 0 until 8) {
       w_slct(d) := r_config.en(d) & (d.U === m_dcnt.io.o_val)
-      io.o_seg7(d) := Cat(~(w_slct(d) ^ r_config.ball), ~(r_seg7(m_dcnt.io.o_val) ^ Fill(8, r_config.bseg)))
+      io.o_seg7(d) := Cat(~(w_slct(d) ^ r_config.ball), ~(r_config.seg7(m_dcnt.io.o_val) ^ Fill(8, r_config.bseg)))
     }
   }.otherwise {
     for (d <- 0 until 8) {
       w_slct(d) := true.B
-      io.o_seg7(d) := Cat(~(w_slct(d) ^ r_config.ball), ~(r_seg7(d) ^ Fill(8, r_config.bseg)))
+      io.o_seg7(d) := Cat(~(w_slct(d) ^ r_config.ball), ~(r_config.seg7(d) ^ Fill(8, r_config.bseg)))
     }
   }
 
   // ******************************
   //           SIMULATION
   // ******************************
-//  if (p.isSim) {
-//    
-//  }
+  if (p.isSim) {
+    
+  }
 }
 
 object Scan7s extends App {

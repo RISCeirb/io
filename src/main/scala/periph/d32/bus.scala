@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-10-21 11:02:13 pm
+ * Last Modified: 2024-04-28 06:41:12 pm
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,16 +27,12 @@ import herd.common.gen._
 //            DATA 32
 // ******************************
 class D32IO extends Bundle {
-  val out = Decoupled(UInt(32.W))
-  val in = Flipped(Decoupled(UInt(32.W)))
-}
+  def p: GenParams = new GenConfig (
+    isSim = false,
+    nHart = 1,
+    useHw = false
+  )
 
-// ******************************
-//        MEMORY REGISTER
-// ******************************
-class D32MMapIO extends Bundle {
-  val in = Decoupled(UInt(32.W))
-  val valid = Output(UInt(32.W))
-  val out = Flipped(Decoupled(UInt(32.W)))
-  val ready = Output(UInt(32.W))
+  val out = new GenRVIO(p, UInt(0.W), UInt(32.W))
+  val in = Flipped(new GenRVIO(p, UInt(0.W), UInt(32.W)))
 }

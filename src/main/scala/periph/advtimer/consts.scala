@@ -1,10 +1,10 @@
 /*
- * File: bus.scala                                                             *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-02-25 10:09:57 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 09:37:28 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2023 HerdWare                                                 *
@@ -13,42 +13,39 @@
  */
 
 
-package herd.io.periph.pwm
+package herd.io.periph.advtimer
 
 import chisel3._
 import chisel3.util._
-
+import scala.math._
 
 
 // ******************************
-//            CONTROL
+//            ADDRESS
 // ******************************
-class PwmStatusBus extends Bundle {
-  val inv = Bool()
+object ADDR {
+  def RANGE     = 0x80
+  def NBIT      = log2Ceil(RANGE)
+
+  def STATUS    = "h000"
+  def CONFIG    = "h004"
+  def CNT       = "h010"
+  def CNTH      = "h014"
+  def MAX       = "h018"
+  def MAXH      = "h01c"
+  def MODE      = "h020"
+  def CCD       = "h040"
+  def CCDH      = "h044"
 }
 
-class PwmConfigBus extends Bundle {
-  val en = Bool()
-  val pre = UInt(32.W)
-  val inv = UInt(32.W)
-  val period = UInt(32.W)
-}
-
 // ******************************
-//       MEMORY REGISTER BUS
+//            INTERNAL
 // ******************************
-class PwmMMapIO extends Bundle {
-  val wen = Input(Vec(6, Bool()))  
-  val wdata = Input(UInt(32.W))    
-  
-  val status = Output(UInt(32.W))
-  val config = Output(UInt(32.W))
-  val pre = Output(UInt(32.W))
-  val inv = Output(UInt(32.W))
-  val period = Output(UInt(32.W))
-  val cnt = Output(UInt(32.W))
+object MODE {
+  def NBIT    = 2
+
+  def LOW     = "b00".U
+  def HIGH    = "b01".U
+  def PWMH    = "b10".U
+  def PWML    = "b11".U
 }
-
-
-
-

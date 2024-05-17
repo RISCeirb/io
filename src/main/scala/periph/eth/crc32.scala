@@ -1,10 +1,10 @@
 /*
- * File: crc32.scala                                                           *
+ * File: crc32.scala
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-12 08:49:03 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 09:16:05 am
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2024 HerdWare                                                 *

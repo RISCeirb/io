@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 08:23:24 pm                                       *
+ * Last Modified: 2024-05-04 06:43:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,9 +21,10 @@ import scala.math._
 
 import herd.common.gen._
 import herd.common.mem.milk._
+import herd.io.periph._
 
 
-trait DmaParams extends GenParams
+trait DmaParams extends PeriphParams
                   with MilkMemParams {
   
   def pMilk: MilkParams
@@ -34,12 +35,14 @@ trait DmaParams extends GenParams
   def nHart: Int = 1
   def nAddrBit: Int = pMilk.nAddrBit
   def nAddrBase: String
-  def nDataByte: Int = pMilk.nDataByte
-  def nDataBit: Int = nDataByte * 8
   def nByte: String = "h00000100"
+  def nDataByte: Int = pMilk.nDataByte
+  def readOnly: Boolean = pMilk.readOnly
 
   def useHw: Boolean
 
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
   def useReqReg: Boolean
   def nSpi: Int
   def nMilkDepth: Int
@@ -53,7 +56,7 @@ case class DmaConfig (
   nAddrBase: String,
 
   useHw: Boolean,
-
+  
   useReqReg: Boolean,
   nSpi: Int,
   nMilkDepth: Int,

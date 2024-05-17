@@ -1,0 +1,99 @@
+/*
+ * File: ctrl.scala
+ * Created Date: 2023-02-25 09:48:16 pm                                        *
+ * Author: Mathieu Escouteloup                                                 *
+ * -----                                                                       *
+ * Last Modified: 2024-04-29 08:50:49 am
+ * Modified By: Mathieu Escouteloup
+ * -----                                                                       *
+ * License: See LICENSE.md                                                     *
+ * Copyright (c) 2024 HerdWare                                                 *
+ * -----                                                                       *
+ * Description:                                                                *
+ */
+
+
+package herd.io.periph.uart
+
+import chisel3._
+import chisel3.util._
+import scala.math._
+
+import herd.common.gen._
+
+
+class UartCtrl(p: UartParams) extends Module {
+  require ((p.nDataByte <= 8), "Uart allows to simultaneously read or write only 8 or less bytes.")
+  
+  val io = IO(new Bundle {
+    val o_status = Output(new UartStatusBus())
+    val i_config = Input(new UartConfigBus())
+
+    val b_port = new UartPortIO(p, p.nDataByte)
+
+    val b_uart = new UartIO()
+  })
+
+  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_tx = Module(new UartTx(p))
+  val m_rx = Module(new UartRx(p))
+  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+
+  // ******************************
+  //            STATUS
+  // ******************************
+  io.o_status.rx_idle := m_rx.io.o_idle
+  io.o_status.tx_idle := m_tx.io.o_idle & ~m_tx_fifo.io.b_out(0).valid
+  for (db <- 0 until 4) {
+    if ((pow(2, db).toInt) <= p.nDataByte) {
+      io.o_status.full(db) := ~m_tx_fifo.io.b_in(pow(2, db).toInt - 1).ready
+      io.o_status.av(db) := m_rx_fifo.io.o_val(pow(2, db).toInt - 1).valid
+    } else {
+      io.o_status.full(db) := true.B
+      io.o_status.av(db) := false.B
+    }
+  }
+
+  // ******************************
+  //              RX
+  // ******************************  
+  m_rx_fifo.io.i_flush(0) := false.B
+  m_rx.io.i_config := io.i_config
+
+  m_rx.io.i_rx := io.b_uart.rx
+
+  m_rx_fifo.io.b_in(0) <> m_rx.io.b_out
+  m_rx_fifo.io.b_out <> io.b_port.rx
+
+  // ******************************
+  //              TX
+  // ******************************
+  m_tx_fifo.io.i_flush(0) := false.B
+  m_tx.io.i_config := io.i_config
+
+  io.b_port.tx <> m_tx_fifo.io.b_in    
+  m_tx_fifo.io.b_out(0) <> m_tx.io.b_in
+
+  io.b_uart.tx := m_tx.io.o_tx
+
+  // ******************************
+  //           SIMULATION
+  // ******************************
+  if (p.isSim) {
+    
+  }
+}
+
+object UartCtrl extends App {
+  _root_.circt.stage.ChiselStage.emitSystemVerilog(
+    new UartCtrl(UartConfigBase),
+    firtoolOpts = Array.concat(
+      Array(
+        "--disable-all-randomization",
+        "--strip-debug-info",
+        "--split-verilog"
+      ),
+      args
+    )      
+  )
+}

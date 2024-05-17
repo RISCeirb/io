@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2023-06-17 10:27:49 am
+ * Last Modified: 2024-04-29 08:35:20 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -23,18 +23,19 @@ import herd.common.gen._
 
 
 // ******************************
-//            UART
+//              I/O
 // ******************************
 class UartIO extends Bundle {
-  val tx = Output(Bool())
   val rx = Input(Bool())
+  val tx = Output(Bool())
 }
 
 // ******************************
 //            CONTROL
 // ******************************
 class UartStatusBus extends Bundle {
-  val idle = Bool()
+  val rx_idle = Bool()
+  val tx_idle = Bool()
   val full = Vec(4, Bool())
   val av = Vec(4, Bool())
 }
@@ -52,21 +53,6 @@ class UartConfigBus extends Bundle {
 //              PORT
 // ******************************
 class UartPortIO(p: GenParams, nDataByte: Int) extends Bundle {  
-  val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
   val rx = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
-}
-
-// ******************************
-//        MEMORY REGISTER
-// ******************************
-class UartMMapIO(p: GenParams, nDataByte: Int) extends Bundle {
-  val wen = Input(Vec(3, Bool()))  
-  val wdata = Input(UInt(32.W))    
-
-  val status = Output(UInt(32.W))
-  val config = Output(UInt(32.W))
-  val cycle = Output(UInt(32.W))
-
   val tx = Vec(nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
-  val rx = Vec(nDataByte, new GenRVIO(p, Bool(), UInt(8.W)))
 }

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 10:26:25 pm                                       *
+ * Last Modified: 2024-05-16 04:13:35 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,26 +36,52 @@ object IOPltfConfigBase extends IOPltfConfig (
   isSim = true,
   
   nAddrBit = 32,
-  nAddrBase = "h00000000",
+  nAddrBase = "h18000000",
 
   useHw = false,
 
   useReqReg = false,
-  nPlicPrio = 8,
-  nGpio = 128,
-  useDma = false,
-  nUart = 1,
-  nUartFifoDepth = 8,
-  nPTimer = 4,  
-  usePs2Keyboard = true,
-  nSpi = 1,
-  nSpiSlave = Array(1),
+  nPAdvTimerOffset = Array(
+    "h04000000",
+    "h04000080"
+  ),
+  nPTimerOffset = Array(
+    "h04000100",
+    "h04000140"
+  ),
+  nGpio32Offset = Array(
+    "h04000400",
+    "h04000480",
+    "h04000500",
+    "h04000580"
+  ),
+  nSpiOffset = Array(
+    "h04011000",
+    "h04011080"
+  ),
+  nSpiSlave = Array(
+    1,
+    4
+  ),
   nSpiFifoDepth = 8,
-  nI2c = 1,
+  nUartOffset = Array(
+    "h04011200"
+  ),
+  nUartFifoDepth = 8,
+  nI2cOffset = Array(
+    "h04011400"
+  ),
   nI2cFifoDepth = 8,
-  nPwm = 6,
-  nScan7s = 1,
-  nEthMac = 1,
+  nScan7sOffset = Array(
+    "h04012000"
+  ),
+  nPs2KeyboardOffset = Array(
+    "h04010800"
+  ),
+  nPs2KeyboardFifoDepth = 8,
+  nEthMacOffset = Array(
+    "h04080000"
+  ),
   hasEthMacFormat = Array("MII"),
   nEthMacTxFlowDepth = 32,
   nEthMacTxBuffer = 2,
@@ -63,6 +89,11 @@ object IOPltfConfigBase extends IOPltfConfig (
   nEthMacRxFlowDepth = 32,
   nEthMacRxBuffer = 2,
   nEthMacRxBufferDepth = 256,
-  nD32 = 0,
-  nD32Depth = 4
+  nD32Offset = Array(
+    "h04800000",
+    "h04800010",
+    "h04800020",
+    "h04800030"
+  ),
+  nD32FifoDepth = 8
 )

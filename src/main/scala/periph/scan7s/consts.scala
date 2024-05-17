@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-12 09:13:59 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 12:36:07 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -21,16 +21,20 @@ import chisel3.util._
 import scala.math._
 
 
-object WEN {
-  def N       = 7
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x40
+  def NBIT      = log2Ceil(RANGE)
 
-  def STATUS  = 0
-  def CONFIG  = 1
-  def CYCLE   = 2
-  def SEG7    = 3
-  def SEG70   = 3
-  def SEG71   = 4
-  def CONV    = 5
-  def CONV0   = 5
-  def CONV1   = 6
+  def STATUS    = "h000"
+  def CONFIG    = "h004"
+  def CYCLE     = "h008"
+  def SEG7      = "h010"
+  def SEG70     = "h010"
+  def SEG71     = "h014"
+  def CONV      = "h018"
+  def CONV0     = "h018"
+  def CONV1     = "h01c"
 }

@@ -1,10 +1,10 @@
 /*
- * File: tx.scala                                                              *
+ * File: tx.scala
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-04-25 03:50:15 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-01 04:25:58 pm
+ * Modified By: Mathieu Escouteloup
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2024 HerdWare                                                 *
@@ -395,18 +395,12 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
 
     val b_frame = Flipped(new GenRVIO(p, new EthMaxTxFrameBus(), UInt(8.W)))
     
-//    val clk_tx = Input(Clock())
-//    val rst_tx = Input(Bool())
     val b_tx = new EthMiiTxIO()
   })  
 
-//  val m_fifo = Module(new GenAFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 8, 2))
   val m_fifo = Module(new GenFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
   val m_dcnt = Module(new Counter(8))
 
-//  val r_config = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(new EthMacTxConfigBus(p))}
-//  val r_tx_valid = withClockAndReset(io.clk_tx, io.rst_tx) {RegInit(false.B)}
-//  val r_tx_data = withClockAndReset(io.clk_tx, io.rst_tx) {Reg(UInt(8.W))}
   val r_config = Reg(new EthMacTxConfigBus(p))
   val r_tx_valid = RegInit(false.B)
   val r_tx_data = Reg(UInt(8.W))
@@ -419,8 +413,7 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   //             INPUT
   // ******************************
   m_fifo.io.i_flush(0) := false.B
-//  m_fifo.io.clk_in := clock
-//  m_fifo.io.rst_in := reset.asBool
+
   m_fifo.io.b_in(0) <> io.b_frame
 
   // ******************************
@@ -429,8 +422,6 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ------------------------------
   //             FIFO
   // ------------------------------
-//  m_fifo.io.clk_out := io.clk_tx
-//  m_fifo.io.rst_out := io.rst_tx
   m_fifo.io.b_out(0).ready := (~r_tx_valid & ~m_fifo.io.b_out(0).ctrl.get.ipg) | m_dcnt.io.o_flag
 
   // ------------------------------
@@ -526,12 +517,9 @@ class EthMacTx (p: EthMacParams) extends Module {
   val m_flow_in = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), p.nDataByte, 1, false))
   val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
   val m_flow_out = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, 1, 1, false))}
-//  val m_buf = if (p.nTxBuffer > 0) Some(Module(new DataRam("", p.nTxBufferData, p.nDataByte))) else None
   val m_buf = if (p.nTxBuffer > 0) Some(Module(new Data2ClkRam("", p.nTxBufferData, p.nDataByte))) else None
   val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxCtrl(p))}
   val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxIntf(p))}
-//  val m_ctrl = Module(new EthMacTxCtrl(p))
-//  val m_intf = Module(new EthMacTxIntf(p))
 
   // ******************************
   //             STATUS
@@ -554,21 +542,6 @@ class EthMacTx (p: EthMacParams) extends Module {
     }
   }
   io.o_status.buf_depth := p.nTxBufferDepth.U
-
-//  io.o_status.idle := m_ctrl.io.o_idle
-//  io.o_status.cut := m_ctrl.io.o_cut
-//  io.o_status.end := m_ctrl.io.o_end
-//  io.o_status.flow_depth := p.nTxFlowDepth.U
-//  for (db <- 0 until 4) {
-//    if ((pow(2, db).toInt) <= p.nDataByte) {
-//      io.o_status.flow_full(db) := ~m_flow.io.b_in(pow(2, db).toInt - 1).ready
-//    } else {
-//      io.o_status.flow_full(db) := true.B
-//    }
-//  }
-//  io.o_status.buf_depth := p.nTxBufferDepth.U
-//  io.o_status.buf_rslct :=  m_ctrl.io.o_rslct
-//  io.o_status.buf_rcnt :=  m_ctrl.io.o_rcnt
   
   // ******************************
   //             CONFIG
@@ -628,8 +601,6 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_intf.io.i_config := m_config.io.b_out.ctrl.get
   m_intf.io.b_frame <> m_ctrl.io.b_frame
 
-//  m_intf.io.clk_tx := io.clk_tx
-//  m_intf.io.rst_tx := io.rst_tx
   io.b_tx <> m_intf.io.b_tx
 }
 
