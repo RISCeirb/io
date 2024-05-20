@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-05 10:15:23 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-19 02:44:55 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -60,8 +60,8 @@ trait IOCoreParams extends MilkMemParams
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nPltfIrq: Int
   def nPltfIrqId: Array[Int]
+  def nPltfIrq: Int = nPltfIrqId.size
   
   def pMTimer: TimerParams = new TimerConfig (
     isSim = isSim,
@@ -171,6 +171,5 @@ case class IOCoreConfig (
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nPltfIrq: Int,
   nPltfIrqId: Array[Int]
 ) extends IOCoreParams

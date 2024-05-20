@@ -1,10 +1,10 @@
 /*
- * File: io.scala                                                              *
+ * File: io.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 06:24:32 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-19 02:44:40 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -99,9 +99,7 @@ class IOCore (p: IOCoreParams) extends Module {
 
   // External IRQ
   for (pe <- 0 until p.nPltfIrq) {
-    if (pe < p.nPltfIrqId.size) {
-      m_clint.io.i_irq(p.nPltfIrqId(pe)) := io.i_irq_pltf(pe)
-    }   
+    m_clint.io.i_irq(p.nPltfIrqId(pe)) := io.i_irq_pltf(pe)   
   }
 
   // ******************************
