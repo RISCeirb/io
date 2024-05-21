@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 06:24:23 pm                                       *
+ * Last Modified: 2024-05-21 10:15:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -224,9 +224,9 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //             REPORT
   // ******************************
-  def report(): Unit = {
+  def report(niop: Int): Unit = {
     println("------------------------------")
-    println("Memory: PLATFORM I/Os")
+    println("Memory: PLATFORM I/Os " + niop)
     println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)
