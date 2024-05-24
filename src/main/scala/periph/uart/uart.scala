@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-12 08:18:29 pm                                       *
+ * Last Modified: 2024-05-23 01:45:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -146,12 +146,12 @@ class Uart(p: UartParams) extends Module {
 
     io.o_irq_rx.get := false.B
     switch (w_config.irq) {
-      is (IRQ.B1)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(0)}
-      is (IRQ.B2)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(1)}
-      is (IRQ.B4)   { io.o_irq_rx.get := m_ctrl.io.o_status.av(3)}
+      is (IRQ.B1)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(0).valid}
+      is (IRQ.B2)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(1).valid}
+      is (IRQ.B4)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(3).valid}
       is (IRQ.B8)   {
         if (p.nDataByte >= 8) {
-                      io.o_irq_rx.get := m_ctrl.io.o_status.av(7)
+                      io.o_irq_rx.get := m_ctrl.io.b_port.rx(7).valid
         }      
       }
     }

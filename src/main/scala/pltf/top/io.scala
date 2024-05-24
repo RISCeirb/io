@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-21 10:15:58 pm                                       *
+ * Last Modified: 2024-05-24 09:26:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,6 +53,7 @@ class IOPltf (p: IOPltfParams) extends Module {
 
     val o_pwm = Vec(p.nPAdvTimer, Output(Bool()))
     val b_gpio32 = Vec(p.nGpio32, new BiDirectIO(UInt(32.W)))
+//    val b_gpio = new BiDirectIO(UInt(p.nGpio.W))
     val b_spi = MixedVec(
       for (ps <- p.pSpi) yield {
         new SpiIO(ps.nSlave)
@@ -73,7 +74,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     
     val b_d32 = Vec(p.nD32, new D32IO())
 
-    val o_dbg = Output(new EthMacDebug())
+    val o_dbg = if (p.nEthMac > 0) Some(Output(new EthMacDebug())) else None
   })
 
   // ******************************
@@ -143,6 +144,30 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //              GPIO
   // ******************************
+//  val w_gpio_eno = Wire(Vec(p.nGpio, Bool()))
+//  val w_gpio_out = Wire(Vec(p.nGpio, Bool()))
+//
+//  var g: Int = 0
+//  for (g32 <- 0 until p.nGpio32) {
+//    m_gpio32(g32).io.b_mmap <> m_mmap.io.b_gpio32(g32)
+//
+//    for (g32_g <- 0 until 32) {
+//      w_gpio_eno(g + g32_g) := (m_gpio32(g32).io.b_gpio.mode(g32_g) === GPIO32MODE.OUT)
+//      w_gpio_out(g + g32_g) := m_gpio32(g32).io.b_gpio.dout(g32_g)
+//    }
+//
+//    m_gpio32(g32).io.b_gpio.din := io.b_gpio.in((g32 + 1) * 32 - 1, g32 * 32)
+//
+//    g = g +32    
+//  }
+//
+//  io.b_gpio.eno := w_gpio_eno.asUInt
+//  io.b_gpio.out := w_gpio_out.asUInt
+  
+
+  // ******************************
+  //            GPIO 32
+  // ******************************
   for (g32 <- 0 until p.nGpio32) {
     val w_eno = Wire(Vec(32, Bool()))
 
@@ -176,7 +201,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //              I2C
   // ******************************
-  for (i <- 0 until p.nUart) {
+  for (i <- 0 until p.nI2c) {
     m_i2c(i).io.b_mmap.get <> m_mmap.io.b_i2c(i)
     m_i2c(i).io.b_i2c <> io.b_i2c(i)
   }
@@ -255,7 +280,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //           SIMULATION
   // ******************************  
-  io.o_dbg := m_eth_mac(0).io.o_dbg
+  if (p.nEthMac > 0) io.o_dbg.get := m_eth_mac(0).io.o_dbg
   if (p.isSim) {
     
   } 

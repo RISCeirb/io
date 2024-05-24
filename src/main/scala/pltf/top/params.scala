@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 04:14:40 pm                                       *
+ * Last Modified: 2024-05-22 08:53:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -55,6 +55,7 @@ trait IOPltfParams extends MilkMemParams
   def nPTimer: Int = nPTimerOffset.size
   def nGpio32Offset: Array[String]
   def nGpio32: Int = nGpio32Offset.size
+  def nGpio: Int = nGpio32 * 32
   def nSpiOffset: Array[String]
   def nSpi: Int = nSpiOffset.size
   def nSpiSlave: Array[Int]

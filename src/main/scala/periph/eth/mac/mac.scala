@@ -1,10 +1,10 @@
 /*
- * File: mac.scala
+ * File: mac.scala                                                             *
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-05-01 12:07:38 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-05-23 01:47:58 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2024 HerdWare                                                 *
@@ -285,7 +285,7 @@ class EthMac (p: EthMacParams) extends Module {
       }        
     }
     is (ADDR.MAC0.U) {
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until min(p.nDataByte, 6)) {
         when (io.b_mmap.wen(w)) {
           w_config.mac(w) := io.b_mmap.wdata(((w + 1) * 8) - 1, w * 8)
         }          
