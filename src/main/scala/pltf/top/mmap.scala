@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 04:18:36 pm                                       *
+ * Last Modified: 2024-05-28 10:11:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -157,12 +157,12 @@ class MMap (p: IOPltfParams) extends Module {
   //             PORT
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
-  m_req.io.b_port <> io.b_port.req
+  m_req.io.b_in <> io.b_port.req
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
   w_req.valid := m_req.io.b_out.valid
   w_req.hart := m_req.io.b_out.hart
-  w_req.ctrl.get := m_req.io.b_out.ctrl.get
+  w_req.ctrl.get := m_req.io.b_out.ctrl
   if (p.readOnly) w_req.ctrl.get.op := OP.R
   w_req_mask := SIZE.toMask(p.nDataByte, w_req.ctrl.get.size)
 
@@ -233,16 +233,16 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true, false))) else None
 
   // Write
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
-    m_wmilk.get.io.b_port <> io.b_port.write
+    m_wmilk.get.io.b_in <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-    w_wdata := m_wmilk.get.io.b_out.data.get
+    w_wdata := m_wmilk.get.io.b_out.data
 
   } else {
     io.b_port.write.ready := false.B    
