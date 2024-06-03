@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-03 05:22:12 pm                                       *
+ * Last Modified: 2024-06-03 05:56:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -90,7 +90,7 @@ class Uart(p: UartParams) extends Module {
       is (ADDR.CYCLE.U) {
         r_rdata := r_config.cycle
       }
-      is (ADDR.DIN.U) {
+      is (ADDR.RX_DATA.U) {
         val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
@@ -127,14 +127,14 @@ class Uart(p: UartParams) extends Module {
     //               RX
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.DIN.U)
+      m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.RX_DATA.U)
     }
 
     // ------------------------------
     //               TX
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.DOUT.U)
+      m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.TX_DATA.U)
       m_ctrl.io.b_port.tx(b).hart := 0.U
       m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
     }
