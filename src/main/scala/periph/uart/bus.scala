@@ -1,13 +1,13 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 08:35:20 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-03 05:21:02 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -33,13 +33,6 @@ class UartIO extends Bundle {
 // ******************************
 //            CONTROL
 // ******************************
-class UartStatusBus extends Bundle {
-  val rx_idle = Bool()
-  val tx_idle = Bool()
-  val full = Vec(4, Bool())
-  val av = Vec(4, Bool())
-}
-
 class UartConfigBus extends Bundle {
   val en = Bool()
   val is8bit = Bool()
@@ -47,6 +40,13 @@ class UartConfigBus extends Bundle {
   val stop = UInt(2.W)
   val irq = UInt(IRQ.NBIT.W)
   val cycle = UInt(32.W)
+}
+
+class UartStatusBus extends Bundle {
+  val rx_idle = Bool()
+  val tx_idle = Bool()
+  val full = Vec(4, Bool())
+  val av = Vec(4, Bool())
 }
 
 // ******************************

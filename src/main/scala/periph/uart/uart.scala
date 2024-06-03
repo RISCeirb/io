@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-23 01:45:34 pm                                       *
+ * Last Modified: 2024-06-03 05:22:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,25 +42,25 @@ class Uart(p: UartParams) extends Module {
 
   val m_ctrl = Module(new UartCtrl(p))
 
-  val init_status = Wire(new UartStatusBus())
   val init_config = Wire(new UartConfigBus())
+  val init_status = Wire(new UartStatusBus())
 
-  init_status := DontCare
   init_config := DontCare
   init_config.en := false.B
+  init_status := DontCare
 
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new UartStatusBus())
   val w_config = Wire(new UartConfigBus())
+  val w_status = Wire(new UartStatusBus())
 
-  w_status := m_ctrl.io.o_status
   w_config := r_config
+  w_status := m_ctrl.io.o_status
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
 
   // ******************************
   //       MEMORY MAPPED BUS
@@ -75,17 +75,17 @@ class Uart(p: UartParams) extends Module {
 
     r_rdata := 0.U
     switch (io.b_mmap.get.addr) {
-      is (ADDR.STATUS.U) {
-        r_rdata := Cat( 0.U(8.W),
-                        0.U(4.W), m_ctrl.io.o_status.av.asUInt,
-                        0.U(4.W), m_ctrl.io.o_status.full.asUInt,
-                        0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
-      }
       is (ADDR.CONFIG.U) {
         r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
                         0.U(8.W),
                         0.U(8.W),
                         0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
+      }
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), m_ctrl.io.o_status.av.asUInt,
+                        0.U(4.W), m_ctrl.io.o_status.full.asUInt,
+                        0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
       }
       is (ADDR.CYCLE.U) {
         r_rdata := r_config.cycle
@@ -160,8 +160,8 @@ class Uart(p: UartParams) extends Module {
   //            EXTERNAL
   // ******************************
   } else {
-    m_ctrl.io.i_config := io.i_config.get
     io.o_status.get := m_ctrl.io.o_status
+    m_ctrl.io.i_config := io.i_config.get
 
     m_ctrl.io.b_port <> io.b_port.get
   }

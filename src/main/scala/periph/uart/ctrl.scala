@@ -1,10 +1,10 @@
 /*
- * File: ctrl.scala
+ * File: ctrl.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 08:50:49 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-03 05:21:18 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -26,8 +26,8 @@ class UartCtrl(p: UartParams) extends Module {
   require ((p.nDataByte <= 8), "Uart allows to simultaneously read or write only 8 or less bytes.")
   
   val io = IO(new Bundle {
-    val o_status = Output(new UartStatusBus())
     val i_config = Input(new UartConfigBus())
+    val o_status = Output(new UartStatusBus())
 
     val b_port = new UartPortIO(p, p.nDataByte)
 
