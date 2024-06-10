@@ -1,10 +1,10 @@
 /*
- * File: consts.scala
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 12:36:07 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-10 08:59:43 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -28,9 +28,9 @@ object ADDR {
   def RANGE     = 0x40
   def NBIT      = log2Ceil(RANGE)
 
-  def STATUS    = "h000"
-  def CONFIG    = "h004"
-  def CYCLE     = "h008"
+  def CONFIG    = "h000"
+  def CYCLE     = "h004"
+  def STATUS    = "h008"
   def SEG7      = "h010"
   def SEG70     = "h010"
   def SEG71     = "h014"

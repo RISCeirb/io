@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-03 05:56:59 pm                                       *
+ * Last Modified: 2024-06-10 09:00:27 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -81,14 +81,14 @@ class Uart(p: UartParams) extends Module {
                         0.U(8.W),
                         0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
       }
+      is (ADDR.CYCLE.U) {
+        r_rdata := r_config.cycle
+      }
       is (ADDR.STATUS.U) {
         r_rdata := Cat( 0.U(8.W),
                         0.U(4.W), m_ctrl.io.o_status.av.asUInt,
                         0.U(4.W), m_ctrl.io.o_status.full.asUInt,
                         0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
-      }
-      is (ADDR.CYCLE.U) {
-        r_rdata := r_config.cycle
       }
       is (ADDR.RX_DATA.U) {
         val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))

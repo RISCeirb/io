@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-03 05:56:19 pm                                       *
+ * Last Modified: 2024-06-10 09:00:15 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,8 +28,8 @@ object ADDR {
   def NBIT      = log2Ceil(RANGE)
 
   def CONFIG    = "h000"
-  def STATUS    = "h004"
-  def CYCLE     = "h008"
+  def CYCLE     = "h004"
+  def STATUS    = "h008"
   def RX_DATA   = "h010"
   def TX_DATA   = "h018"
 }
