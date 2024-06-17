@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-05-23 01:47:58 pm                                       *
+ * Last Modified: 2024-06-16 11:01:31 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -57,24 +57,24 @@ class EthMac (p: EthMacParams) extends Module {
     init_config.tx_buf_start(tb) := ((p.nTxBufferByte / p.nTxBuffer).toInt * tb).U
   }
 
-  val r_status = Reg(new EthMacStatusBus(p))
   val r_config = RegInit(init_config)
+  val r_status = Reg(new EthMacStatusBus(p))
   val r_rsrc = Reg(UInt(2.W))
   val r_raddr = Reg(UInt(log2Ceil(p.nDataByte).W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new EthMacStatusBus(p))
   val w_config = Wire(new EthMacConfigBus(p))
+  val w_status = Wire(new EthMacStatusBus(p))
   val w_rx_buf_state = Wire(UInt(64.W))
   val w_tx_buf_state = Wire(UInt(64.W))
 
-  w_status := r_status
   w_config := r_config
   w_rx_buf_state := r_config.rx_buf_state.asUInt
   w_tx_buf_state := r_config.tx_buf_state.asUInt
+  w_status := r_status
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
 
   // ******************************
   //       MEMORY MAPPED BUS
@@ -89,12 +89,12 @@ class EthMac (p: EthMacParams) extends Module {
     }
     is (RSRC.RX_BUF) {
       if (p.nRxBuffer > 0) {
-        io.b_mmap.rdata := m_rx.io.b_buf.get.rdata >> (r_raddr << 3.U)
+        io.b_mmap.rdata := m_rx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
       }        
     }
     is (RSRC.TX_BUF) {
       if (p.nTxBuffer > 0) {
-        io.b_mmap.rdata := m_tx.io.b_buf.get.rdata >> (r_raddr << 3.U)
+        io.b_mmap.rdata := m_tx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
       }        
     }
   }
@@ -103,14 +103,14 @@ class EthMac (p: EthMacParams) extends Module {
   r_raddr := io.b_mmap.addr
   r_rdata := 0.U
   switch (io.b_mmap.addr) {
-    is (ADDR.STATUS.U) {
-      r_rdata := 0.U
-    }
     is (ADDR.CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U((8 - SPEED.NBIT).W), r_config.speed,
                       0.U((8 - FORMAT.NBIT).W), r_config.format,
                       0.U(7.W), r_config.loop, r_config.en)
+    }
+    is (ADDR.STATUS.U) {
+      r_rdata := 0.U
     }
     is (ADDR.MAC0.U) {
       r_rdata := r_config.mac.asUInt
@@ -133,17 +133,17 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   switch (io.b_mmap.addr) {
-    is (ADDR.MDIO_STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(7.W), m_mdio.io.o_status.av,
-                      0.U(7.W), m_mdio.io.o_status.full,
-                      0.U(7.W), m_mdio.io.o_status.idle)
-    }
     is (ADDR.MDIO_CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W),
                       0.U(8.W), 
                       0.U(7.W), r_config.mdio_en)
+    }
+    is (ADDR.MDIO_STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(7.W), m_mdio.io.o_status.av,
+                      0.U(7.W), m_mdio.io.o_status.full,
+                      0.U(7.W), m_mdio.io.o_status.idle)
     }
     is (ADDR.MDIO_READ.U) {
       r_rdata := m_mdio.io.b_port.read.data.get
@@ -151,17 +151,17 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   switch (io.b_mmap.addr) {
-    is (ADDR.RX_STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(8.W),
-                      0.U(4.W), m_rx.io.o_status.flow_av.asUInt,
-                      r_status.rx_buf_av, 0.U(2.W), m_rx.io.o_status.err, m_rx.io.o_status.filter, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
-    }
     is (ADDR.RX_CONFIG.U) {
       r_rdata := Cat( 0.U(4.W), r_config.rx_filter_fcs, r_config.rx_filter_broad, r_config.rx_filter_mac, r_config.rx_filter_cut,  
                       0.U(8.W),
                       0.U(8.W),
                       0.U(5.W), r_config.rx_raw, r_config.rx_buf, r_config.rx_en)
+    }
+    is (ADDR.RX_STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W),
+                      0.U(4.W), m_rx.io.o_status.flow_av.asUInt,
+                      r_status.rx_buf_av, 0.U(2.W), m_rx.io.o_status.err, m_rx.io.o_status.filter, m_rx.io.o_status.cut, m_rx.io.o_status.end, m_rx.io.o_status.idle)
     }
     is (ADDR.RX_FLOW_DEPTH.U) {
       r_rdata := p.nRxFlowDepth.U
@@ -216,17 +216,17 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   switch (io.b_mmap.addr) {
-    is (ADDR.TX_STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(8.W),
-                      0.U(4.W), m_tx.io.o_status.flow_full.asUInt,
-                      r_status.tx_buf_full, 0.U(4.W), m_tx.io.o_status.cut, m_tx.io.o_status.end, m_tx.io.o_status.idle)
-    }
     is (ADDR.TX_CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W),
                       0.U(8.W),
                       0.U(5.W), r_config.tx_raw, r_config.tx_buf, r_config.tx_en)
+    }
+    is (ADDR.TX_STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W),
+                      0.U(4.W), m_tx.io.o_status.flow_full.asUInt,
+                      r_status.tx_buf_full, 0.U(4.W), m_tx.io.o_status.cut, m_tx.io.o_status.end, m_tx.io.o_status.idle)
     }
     is (ADDR.TX_DPAD.U) {
       r_rdata := r_config.tx_dpad
@@ -445,21 +445,6 @@ class EthMac (p: EthMacParams) extends Module {
   //               RX
   // ******************************
   // ------------------------------
-  //             STATUS
-  // ------------------------------
-  w_status.rx_idle := m_rx.io.o_status.idle
-  w_status.rx_buf_wslct := m_rx.io.o_status.buf_wslct
-
-  w_status.rx_buf_av := false.B
-  w_status.rx_buf_rslct := 0.U
-  for (rb <- (p.nRxBuffer - 1) to 0 by -1) {
-    when (w_config.rx_buf_state(rb) === RXSTATE.WAIT) {
-      w_status.rx_buf_av := true.B
-      w_status.rx_buf_rslct := rb.U
-    }
-  }
-
-  // ------------------------------
   //             CONFIG
   // ------------------------------
   for (rb <- 0 until p.nRxBuffer) {
@@ -498,6 +483,21 @@ class EthMac (p: EthMacParams) extends Module {
   m_rx.io.i_config.buf_size := r_config.rx_buf_size  
 
   // ------------------------------
+  //             STATUS
+  // ------------------------------
+  w_status.rx_idle := m_rx.io.o_status.idle
+  w_status.rx_buf_wslct := m_rx.io.o_status.buf_wslct
+
+  w_status.rx_buf_av := false.B
+  w_status.rx_buf_rslct := 0.U
+  for (rb <- (p.nRxBuffer - 1) to 0 by -1) {
+    when (w_config.rx_buf_state(rb) === RXSTATE.WAIT) {
+      w_status.rx_buf_av := true.B
+      w_status.rx_buf_rslct := rb.U
+    }
+  }
+
+  // ------------------------------
   //            CONNECT
   // ------------------------------
   for (r <- 0 until p.nDataByte) {
@@ -505,9 +505,9 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   if (p.nRxBuffer > 0) {
-    m_rx.io.b_buf.get.en := ((io.b_mmap.addr >= ADDR.RX_BUF_DATA.U) & (io.b_mmap.addr < (ADDR.RX_BUF_DATA.U + p.nTxBufferByte.U)))
+    m_rx.io.b_buf.get.en := ((io.b_mmap.addr >= ADDR.RX_BUF_DATA.U(p.nMMapAddrBit.W)) & (io.b_mmap.addr < (ADDR.RX_BUF_DATA.U(p.nMMapAddrBit.W) + p.nTxBufferByte.U(p.nMMapAddrBit.W))))
     m_rx.io.b_buf.get.wen := 0.U
-    m_rx.io.b_buf.get.addr := io.b_mmap.addr
+    m_rx.io.b_buf.get.addr := io.b_mmap.addr >> log2Ceil(p.nDataByte).U
     m_rx.io.b_buf.get.wdata := DontCare
   } 
 
@@ -520,21 +520,6 @@ class EthMac (p: EthMacParams) extends Module {
   // ******************************
   //               TX
   // ******************************
-  // ------------------------------
-  //             STATUS
-  // ------------------------------
-  w_status.tx_idle := m_tx.io.o_status.idle
-  w_status.tx_buf_rslct := m_tx.io.o_status.buf_rslct
-
-  w_status.tx_buf_full := true.B
-  w_status.tx_buf_wslct := 0.U
-  for (tb <- (p.nTxBuffer - 1) to 0 by -1) {
-    when (w_config.tx_buf_state(tb) === TXSTATE.FREE) {
-      w_status.tx_buf_full := false.B
-      w_status.tx_buf_wslct := tb.U
-    }
-  }
-
   // ------------------------------
   //             CONFIG
   // ------------------------------
@@ -565,6 +550,21 @@ class EthMac (p: EthMacParams) extends Module {
   m_tx.io.i_config.buf_size := r_config.tx_buf_size 
 
   // ------------------------------
+  //             STATUS
+  // ------------------------------
+  w_status.tx_idle := m_tx.io.o_status.idle
+  w_status.tx_buf_rslct := m_tx.io.o_status.buf_rslct
+
+  w_status.tx_buf_full := true.B
+  w_status.tx_buf_wslct := 0.U
+  for (tb <- (p.nTxBuffer - 1) to 0 by -1) {
+    when (w_config.tx_buf_state(tb) === TXSTATE.FREE) {
+      w_status.tx_buf_full := false.B
+      w_status.tx_buf_wslct := tb.U
+    }
+  }
+
+  // ------------------------------
   //            CONNECT
   // ------------------------------
   for (w <- 0 until p.nDataByte) {
@@ -574,9 +574,9 @@ class EthMac (p: EthMacParams) extends Module {
   }
 
   if (p.nTxBuffer > 0) {
-    m_tx.io.b_buf.get.en := ((io.b_mmap.addr >= ADDR.TX_BUF_DATA.U) & (io.b_mmap.addr < (ADDR.TX_BUF_DATA.U + p.nTxBufferByte.U)))
-    m_tx.io.b_buf.get.wen := io.b_mmap.wen
-    m_tx.io.b_buf.get.addr := io.b_mmap.addr
+    m_tx.io.b_buf.get.en := ((io.b_mmap.addr >= ADDR.TX_BUF_DATA.U(p.nMMapAddrBit.W)) & (io.b_mmap.addr < (ADDR.TX_BUF_DATA.U(p.nMMapAddrBit.W) + p.nTxBufferByte.U(p.nMMapAddrBit.W))))
+    m_tx.io.b_buf.get.wen := io.b_mmap.wen << (io.b_mmap.addr(log2Ceil(p.nDataByte) - 1, 0))
+    m_tx.io.b_buf.get.addr := io.b_mmap.addr >> log2Ceil(p.nDataByte).U
     m_tx.io.b_buf.get.wdata := io.b_mmap.wdata << (io.b_mmap.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
   } 
 
