@@ -1,10 +1,10 @@
 /*
- * File: configs.scala                                                         *
+ * File: configs.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:31:26 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-05-19 02:46:56 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -29,7 +29,8 @@ object IOCoreConfigBase extends IOCoreConfig (
     nHart = 2,
     nAddrBit = 32,
     useAmo = false,
-    nDataByte = 4
+    nDataByte = 4,
+    useHw = false
   )),
 
   isSim = true,
@@ -37,6 +38,8 @@ object IOCoreConfigBase extends IOCoreConfig (
   nHart = 1,
   nAddrBit = 32,
   nAddrBase = "h10000000",
+
+  useHw = false,
   
   nBackPort = 1,
   nRrWait = 1,

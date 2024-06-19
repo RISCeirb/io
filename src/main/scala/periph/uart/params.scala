@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:36:35 am                                       *
+ * Last Modified: 2024-05-04 06:45:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,6 +27,8 @@ trait UartParams extends PeriphParams {
 
   def nHart: Int = 1
   def nDataByte: Int
+
+  def useHw: Boolean = false
 
   def useMMap: Boolean
   def nMMapByte: Int = ADDR.RANGE

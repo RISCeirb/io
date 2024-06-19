@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:32:41 am                                       *
+ * Last Modified: 2024-05-03 10:29:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -206,6 +206,8 @@ class DmaSlaveMilkAck (p: DmaParams) extends Module {
 
 class DmaSlaveMilk (p: DmaParams) extends Module {
   val io = IO( new Bundle {
+    val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+
     val o_idle = Output(Bool())
     val i_idle = Input(Bool())
     val i_wait = Input(Bool())
@@ -235,6 +237,7 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   // ******************************
   //             BUFFER
   // ******************************
+  if (p.useHw) m_buf.io.b_hw.get(0) <> io.b_hw.get
   m_buf.io.i_flush(0) := false.B 
   
   m_buf.io.b_in(0) <> m_req.io.b_ack
