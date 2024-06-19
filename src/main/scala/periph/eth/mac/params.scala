@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:44:26 pm                                       *
+ * Last Modified: 2024-06-19 09:35:53 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,8 +27,6 @@ trait EthMacParams extends PeriphParams {
 
   def nHart: Int = 1
   def nDataByte: Int
-
-  def useHw: Boolean = false
   
   def useMMap: Boolean = true
   def nMMapByte: Int = ADDR.RANGE

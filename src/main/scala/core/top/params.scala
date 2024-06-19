@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-19 02:44:55 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-19 09:32:02 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -38,8 +38,6 @@ trait IOCoreParams extends MilkMemParams
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly
-
-  def useHw: Boolean
 
   def nBackPort: Int
   def nRrWait: Int
@@ -150,8 +148,6 @@ case class IOCoreConfig (
   nHart: Int,
   nAddrBit: Int,
   nAddrBase: String,
-
-  useHw: Boolean,
   
   nBackPort: Int,
   nRrWait: Int,

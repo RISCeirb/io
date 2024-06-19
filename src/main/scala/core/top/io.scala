@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-19 02:44:40 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-19 10:01:49 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -22,7 +22,6 @@ import herd.common.gen._
 import herd.common.core.{HpcPipelineBus,HpcMemoryBus}
 import herd.common.mem.milk._
 import herd.common.isa.riscv.{IRQ => RISCVIRQ}
-import herd.common.isa.custom.{IRQ => CUSTOMIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.periph.timer._
@@ -41,8 +40,6 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   val io = IO(new Bundle {    
-    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
-
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val b_clint = new ClintIO(p.nDataBit)
@@ -72,8 +69,6 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //             MMAP 
   // ******************************
-  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
-
   m_mmap.io.b_port <> io.b_port
 
   // ******************************
