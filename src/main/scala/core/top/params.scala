@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-19 02:44:55 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-21 09:25:10 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -40,6 +40,7 @@ trait IOCoreParams extends MilkMemParams
   def readOnly: Boolean = pPort(0).readOnly
 
   def useHw: Boolean
+  def hasPlow: String
 
   def nBackPort: Int
   def nRrWait: Int
@@ -152,6 +153,7 @@ case class IOCoreConfig (
   nAddrBase: String,
 
   useHw: Boolean,
+  hasPlow: String,
   
   nBackPort: Int,
   nRrWait: Int,

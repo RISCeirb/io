@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:43:37 pm                                       *
+ * Last Modified: 2024-06-21 09:25:22 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -40,6 +40,7 @@ trait DmaParams extends PeriphParams
   def readOnly: Boolean = pMilk.readOnly
 
   def useHw: Boolean
+  def hasPlow: String
 
   def useMMap: Boolean = true
   def nMMapByte: Int = ADDR.RANGE
@@ -56,6 +57,7 @@ case class DmaConfig (
   nAddrBase: String,
 
   useHw: Boolean,
+  hasPlow: String,
   
   useReqReg: Boolean,
   nSpi: Int,
