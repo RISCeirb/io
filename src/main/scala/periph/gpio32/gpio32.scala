@@ -1,10 +1,10 @@
 /*
- * File: gpio32.scala
+ * File: gpio32.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 08:34:09 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-26 05:06:50 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -70,7 +70,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
       r_rdata := r_status.din.asUInt
     }
     is (ADDR.DOUT.U) {
-      r_rdata := r_status.din.asUInt
+      r_rdata := r_config.dout.asUInt
     }
   }
 

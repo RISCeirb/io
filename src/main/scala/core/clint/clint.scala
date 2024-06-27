@@ -1,10 +1,10 @@
 /*
- * File: clint.scala
+ * File: clint.scala                                                           *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 07:24:52 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-06-27 06:06:29 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -18,7 +18,7 @@ package herd.io.core.clint
 import chisel3._
 import chisel3.util._
 
-import herd.common.isa.riscv._
+import herd.common.isa.priv._
 
 
 class Clint (p: ClintParams) extends Module {
