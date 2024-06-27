@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 10:01:49 am                                       *
+ * Last Modified: 2024-06-27 06:06:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,7 +21,7 @@ import chisel3.util._
 import herd.common.gen._
 import herd.common.core.{HpcPipelineBus,HpcMemoryBus}
 import herd.common.mem.milk._
-import herd.common.isa.riscv.{IRQ => RISCVIRQ}
+import herd.common.isa.priv.{IRQ => PRIVIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.periph.timer._
@@ -81,9 +81,9 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   // Machine level
-  m_clint.io.i_irq(RISCVIRQ.MEI) := io.i_irq_mei
-  m_clint.io.i_irq(RISCVIRQ.MSI) := io.i_irq_msi
-  m_clint.io.i_irq(RISCVIRQ.MTI) := m_mtimer.io.o_irq
+  m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mei
+  m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msi
+  m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
   for (ct <- 0 until p.nCTimer) {
