@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:31:55 am                                       *
+ * Last Modified: 2024-07-11 08:57:40 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -244,7 +244,8 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   doAck                       (p.pMTimer,     p.nMTimerOffset,  io.b_mtimer )
   doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,  io.b_ctimer )
-  doAck                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
+  // Hpm: readOnly 
+//  doAck                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
