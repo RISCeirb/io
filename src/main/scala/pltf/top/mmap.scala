@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:37:28 am                                       *
+ * Last Modified: 2024-07-11 01:39:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -78,11 +78,14 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   def doDefaultArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
-      mmapio(s).hart := w_req.hart
-      mmapio(s).addr := w_req.ctrl.get.addr
-      mmapio(s).ren := 0.U
-      mmapio(s).wen := 0.U
-      mmapio(s).wdata := w_wdata   
+      mmapio(s).read.en := 0.U 
+      mmapio(s).read.hart := w_req.hart
+      mmapio(s).read.addr := w_req.ctrl.get.addr
+
+      mmapio(s).write.en := 0.U
+      mmapio(s).write.hart := w_ack.hart
+      mmapio(s).write.addr := w_ack.ctrl.get.addr
+      mmapio(s).write.data := w_wdata   
     }
   }
 
@@ -92,9 +95,7 @@ class MMap (p: IOPltfParams) extends Module {
       w_addr := p.nAddrBase.U + offset(s).U
 
       when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
-        mmapio(s).hart := w_req.hart
-        mmapio(s).addr := w_req.ctrl.get.addr
-        mmapio(s).ren := w_req_mask
+        mmapio(s).read.en := w_req_mask
       }      
     }
   }
@@ -105,13 +106,11 @@ class MMap (p: IOPltfParams) extends Module {
       w_addr := p.nAddrBase.U + offset(s).U
 
       when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
-        w_rdata := mmapio(s).rdata
+        w_rdata := mmapio(s).read.data
 
         if (!p.readOnly) {
           when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
-            mmapio(s).hart := w_ack.hart
-            mmapio(s).addr := w_ack.ctrl.get.addr
-            mmapio(s).wen := w_ack_mask
+            mmapio(s).write.en := w_ack_mask
           }
         }
       }      

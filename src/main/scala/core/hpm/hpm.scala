@@ -1,13 +1,13 @@
 /*
- * File: hpm.scala
+ * File: hpm.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-30 08:54:55 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-11 01:37:36 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -47,11 +47,11 @@ class Hpm(p: HpmParams) extends Module {
   // ******************************
   //              READ
   // ******************************
-  io.b_mmap.rdata := r_rdata
+  io.b_mmap.read.data := r_rdata
 
   r_rdata := 0.U
   w_rdcycle := 0.U.asTypeOf(w_rdcycle)
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.read.addr) {
     is (ADDR.HPC_CYCLE.U) {
       r_rdata := r_hpc(0).cycle
     }
@@ -150,11 +150,11 @@ class Hpm(p: HpmParams) extends Module {
     }
     is (ADDR.HPC_RDCYCLE.U) {
       r_rdata := r_hpc(0).rdcycle
-      w_rdcycle(io.b_mmap.hart) := io.b_mmap.ren.orR
+      w_rdcycle(io.b_mmap.read.hart) := io.b_mmap.read.en.orR
     }
     is (ADDR.HPC_RDCYCLEH.U) {
       r_rdata := r_hpc(0).rdcycle(63, 32)
-      w_rdcycle(io.b_mmap.hart) := io.b_mmap.ren.orR
+      w_rdcycle(io.b_mmap.read.hart) := io.b_mmap.read.en.orR
     }
     is (ADDR.HPC_CFLUSH.U) {
       r_rdata := r_hpc(0).cflush

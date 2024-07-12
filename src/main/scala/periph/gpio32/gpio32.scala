@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-26 05:06:50 pm                                       *
+ * Last Modified: 2024-07-11 01:27:22 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -56,10 +56,10 @@ class Gpio32 (p: Gpio32Params) extends Module {
   // ******************************
   //              READ
   // ******************************
-  io.b_mmap.rdata := r_rdata
+  io.b_mmap.read.data := r_rdata
 
   r_rdata := 0.U
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.read.addr) {
     is (ADDR.MODE0.U) {
       r_rdata := w_mode.asUInt
     }
@@ -77,21 +77,21 @@ class Gpio32 (p: Gpio32Params) extends Module {
   // ******************************
   //             WRITE
   // ******************************
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.write.addr) {
     is (ADDR.MODE0.U) {
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
+        when (io.b_mmap.write.en(w)) {
           for (b2 <- 0 until (8 / MODE.NBIT).toInt) {
-            w_config.mode(w * (8 / MODE.NBIT).toInt + b2) := io.b_mmap.wdata((w * 8) + ((b2 + 1) * MODE.NBIT - 1), (w * 8) + (b2 * MODE.NBIT))
+            w_config.mode(w * (8 / MODE.NBIT).toInt + b2) := io.b_mmap.write.data((w * 8) + ((b2 + 1) * MODE.NBIT - 1), (w * 8) + (b2 * MODE.NBIT))
           }                 
         }
       }
     }
     is (ADDR.MODE1.U) {
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
+        when (io.b_mmap.write.en(w)) {
           for (b2 <- 0 until (8 / MODE.NBIT).toInt) {
-            w_config.mode((w + 4) * (8 / MODE.NBIT).toInt + b2) := io.b_mmap.wdata((w * 8) + ((b2 + 1) * MODE.NBIT - 1), (w * 8) + (b2 * MODE.NBIT))
+            w_config.mode((w + 4) * (8 / MODE.NBIT).toInt + b2) := io.b_mmap.write.data((w * 8) + ((b2 + 1) * MODE.NBIT - 1), (w * 8) + (b2 * MODE.NBIT))
           }                 
         }
       }
@@ -101,8 +101,8 @@ class Gpio32 (p: Gpio32Params) extends Module {
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.dout := w_wbyte.asTypeOf(w_config.dout)
@@ -112,8 +112,8 @@ class Gpio32 (p: Gpio32Params) extends Module {
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := r_config.dout(8 * (w + 1) - 1, 8 * w) | io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := r_config.dout(8 * (w + 1) - 1, 8 * w) | io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.dout := w_wbyte.asTypeOf(w_config.dout)
@@ -123,8 +123,8 @@ class Gpio32 (p: Gpio32Params) extends Module {
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := r_config.dout(8 * (w + 1) - 1, 8 * w) & ~io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := r_config.dout(8 * (w + 1) - 1, 8 * w) & ~io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.dout := w_wbyte.asTypeOf(w_config.dout)

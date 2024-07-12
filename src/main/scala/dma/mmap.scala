@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:33:49 am                                       *
+ * Last Modified: 2024-07-11 01:32:33 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -46,11 +46,14 @@ class MMap (p: DmaParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  io.b_dma.hart := w_req.hart
-  io.b_dma.addr := w_req.ctrl.get.addr
-  io.b_dma.ren := 0.U
-  io.b_dma.wen := 0.U
-  io.b_dma.wdata := w_wdata   
+  io.b_dma.read.en := 0.U
+  io.b_dma.read.hart := w_req.hart
+  io.b_dma.read.addr := w_req.ctrl.get.addr
+
+  io.b_dma.write.en := 0.U
+  io.b_dma.write.hart := w_ack.hart
+  io.b_dma.write.addr := w_ack.ctrl.get.addr
+  io.b_dma.write.data := w_wdata  
 
   // ******************************
   //              REQ
@@ -89,9 +92,7 @@ class MMap (p: DmaParams) extends Module {
   //             READ
   // ------------------------------
   when (w_req.valid & w_req.ctrl.get.ra) {
-    io.b_dma.hart := w_req.hart
-    io.b_dma.addr := w_req.ctrl.get.addr
-    io.b_dma.ren := w_req_mask
+    io.b_dma.read.en := w_req_mask
   }   
 
   // ******************************
@@ -160,13 +161,11 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  w_rdata := io.b_dma.rdata
+  w_rdata := io.b_dma.read.data
 
   if (!p.readOnly) {
     when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
-      io.b_dma.hart := w_ack.hart
-      io.b_dma.addr := w_ack.ctrl.get.addr
-      io.b_dma.wen := w_ack_mask
+      io.b_dma.write.en := w_ack_mask
     }
   }
 
