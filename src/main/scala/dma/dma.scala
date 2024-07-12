@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:32:32 pm                                       *
+ * Last Modified: 2024-07-12 10:07:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -452,10 +452,10 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   def report(): Unit = {
     println("------------------------------")
-    println("Memory: DMA")
-    println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
-    println("Memory size:  0x" + p.nByte.substring(1))
+    println("Controller: DMA")
     println("Data size: " + p.nDataBit)
+    println("Address base: 0x" + p.nAddrBase.substring(1))
+    println("Memory size: 0x" + p.nByte.substring(1))
     println("------------------------------")
   }
 
