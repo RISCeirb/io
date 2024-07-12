@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 04:00:46 pm                                       *
+ * Last Modified: 2024-07-10 07:47:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -299,8 +299,8 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     switch (io.b_mmap.get.addr) {
       is (ADDR.STATUS.U) {
         r_rdata := Cat( 0.U(8.W),
-                        0.U(4.W), w_status.av.asUInt,
                         0.U(4.W), w_status.full.asUInt,
+                        0.U(4.W), w_status.av.asUInt,
                         0.U(7.W), w_status.idle)
       }
       is (ADDR.CONFIG.U) {

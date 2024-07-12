@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-02 08:00:14 am                                       *
+ * Last Modified: 2024-07-10 08:14:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -487,8 +487,8 @@ class I2c (p: I2cParams) extends Module {
       }
       is (ADDR.STATUS.U) {
         r_rdata := Cat( 0.U(8.W),
-                        0.U(4.W), w_status.av.asUInt,
                         0.U(4.W), w_status.full.asUInt,
+                        0.U(4.W), w_status.av.asUInt,
                         w_status.err_da, w_status.err_aa, 0.U(5.W), w_status.idle)
       }
       is (ADDR.ADDR.U) {
@@ -523,8 +523,8 @@ class I2c (p: I2cParams) extends Module {
         }        
       }
       is (ADDR.ADDR.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.cycle := io.b_mmap.get.wdata
+        when (io.b_mmap.get.wen(0)) {
+          w_config.addr := io.b_mmap.get.wdata
         }        
       }
     }
@@ -610,7 +610,8 @@ class I2c (p: I2cParams) extends Module {
   //           SIMULATION
   // ******************************
   if (p.isSim) {
-    
+    dontTouch(w_config)
+    dontTouch(w_status)
   }  
 }
 
