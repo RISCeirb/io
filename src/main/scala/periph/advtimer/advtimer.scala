@@ -1,13 +1,13 @@
 /*
- * File: advtimer.scala
+ * File: advtimer.scala                                                        *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 09:02:25 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-11 01:18:55 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -58,10 +58,10 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   // ******************************
   //              READ
   // ******************************
-  io.b_mmap.rdata := r_rdata
+  io.b_mmap.read.data := r_rdata
 
   r_rdata := 0.U
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.read.addr) {
     is (ADDR.STATUS.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W), 
@@ -100,10 +100,10 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   // ******************************
   //             WRITE
   // ******************************
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.write.addr) {
     is (ADDR.CONFIG.U) {
-      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {   
-        w_config.en := io.b_mmap.wdata(0)            
+      when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {   
+        w_config.en := io.b_mmap.write.data(0)            
       }
     }
     is (ADDR.CNT.U) {
@@ -111,8 +111,8 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_cnt.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_cnt := w_wbyte.asTypeOf(w_cnt)
@@ -122,8 +122,8 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_cnt.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(4 + w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(4 + w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_cnt := w_wbyte.asTypeOf(w_cnt)
@@ -133,8 +133,8 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_config.max.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.max := w_wbyte.asTypeOf(w_config.max)
@@ -144,15 +144,15 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_config.max.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(4 + w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(4 + w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.max := w_wbyte.asTypeOf(w_config.max)
     }
     is (ADDR.MODE.U) {
-      when (io.b_mmap.wen(0)) {
-        w_config.mode := io.b_mmap.wdata(MODE.NBIT - 1, 0)               
+      when (io.b_mmap.write.en(0)) {
+        w_config.mode := io.b_mmap.write.data(MODE.NBIT - 1, 0)               
       }
     }
     is (ADDR.CCD.U) {
@@ -160,8 +160,8 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_config.ccd.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.ccd := w_wbyte.asTypeOf(w_config.ccd)
@@ -171,8 +171,8 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
       w_wbyte := r_config.ccd.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(4 + w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(4 + w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.ccd := w_wbyte.asTypeOf(w_config.ccd)
@@ -185,7 +185,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   w_status.over := r_config.en & (r_cnt >= r_config.max)
   w_status.cco := r_config.en & (r_cnt === r_config.ccd)
 
-  when (~io.b_mmap.wen.asUInt.orR | (io.b_mmap.addr =/= ADDR.CNT.U) | (io.b_mmap.addr =/= ADDR.CNTH.U)) {
+  when (~io.b_mmap.write.en.asUInt.orR | (io.b_mmap.write.addr =/= ADDR.CNT.U) | (io.b_mmap.write.addr =/= ADDR.CNTH.U)) {
     when (r_config.en) {
       when (w_status.over) {
         w_cnt := 0.U

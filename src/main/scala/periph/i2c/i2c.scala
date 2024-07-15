@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-10 08:14:55 am                                       *
+ * Last Modified: 2024-07-15 04:53:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -472,10 +472,10 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //              READ
     // ------------------------------
-    io.b_mmap.get.rdata := r_rdata
+    io.b_mmap.get.read.data := r_rdata
 
     r_rdata := 0.U
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
         r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
                         0.U(8.W),
@@ -499,7 +499,7 @@ class I2c (p: I2cParams) extends Module {
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
         for (r <- 0 until p.nDataByte) {
-          when (io.b_mmap.get.ren(r)) {
+          when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_rx.io.b_out(r).data.get              
           }
         }
@@ -510,21 +510,21 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //             WRITE
     // ------------------------------
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.write.addr) {
       is (ADDR.CONFIG.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.en := io.b_mmap.get.wdata(0)
-          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)        
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.en := io.b_mmap.get.write.data(0)
+          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)        
         }        
       }
       is (ADDR.CYCLE.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.cycle := io.b_mmap.get.wdata
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.cycle := io.b_mmap.get.write.data
         }        
       }
       is (ADDR.ADDR.U) {
-        when (io.b_mmap.get.wen(0)) {
-          w_config.addr := io.b_mmap.get.wdata
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.addr := io.b_mmap.get.write.data
         }        
       }
     }
@@ -533,21 +533,21 @@ class I2c (p: I2cParams) extends Module {
     //         REQUEST COMMAND
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_cmd.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.CMD.U)
+      m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
       m_cmd.io.b_in(b).hart := 0.U
-      m_cmd.io.b_in(b).ctrl.get.rw := io.b_mmap.get.wdata(8 * b)
-      m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.wdata(8 * b + 7)
+      m_cmd.io.b_in(b).ctrl.get.rw := io.b_mmap.get.write.data(8 * b)
+      m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b + 7)
 
-      m_tx.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.TX_DATA.U)
+      m_tx.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
       m_tx.io.b_in(b).hart := 0.U
-      m_tx.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+      m_tx.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
     // ------------------------------
     //           READ BYTE
     // ------------------------------  
     for (b <- 0 until p.nDataByte) {
-      m_rx.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.RX_DATA.U)
+      m_rx.io.b_out(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.RX_DATA.U)
     }
 
     // ------------------------------

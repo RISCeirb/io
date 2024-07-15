@@ -1,10 +1,10 @@
 /*
- * File: scan7s.scala
+ * File: scan7s.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 03:21:20 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-11 01:30:26 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -49,10 +49,10 @@ class Scan7s (p: Scan7sParams) extends Module {
   // ******************************
   //              READ
   // ******************************
-  io.b_mmap.rdata := r_rdata
+  io.b_mmap.read.data := r_rdata
 
   r_rdata := 0.U
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.read.addr) {
     is (ADDR.CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W),
@@ -162,45 +162,45 @@ class Scan7s (p: Scan7sParams) extends Module {
   // ******************************
   //             WRITE
   // ******************************
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.write.addr) {
     is (ADDR.CONFIG.U) {
-      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {
-        w_config.en := io.b_mmap.wdata(7, 0).asBools
-        w_config.bseg := io.b_mmap.wdata(8)
-        w_config.ball := io.b_mmap.wdata(9)
-        w_config.chain := io.b_mmap.wdata(10)
+      when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {
+        w_config.en := io.b_mmap.write.data(7, 0).asBools
+        w_config.bseg := io.b_mmap.write.data(8)
+        w_config.ball := io.b_mmap.write.data(9)
+        w_config.chain := io.b_mmap.write.data(10)
       }
     }
     is (ADDR.CYCLE.U) {
-      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {
-        w_config.cycle := io.b_mmap.wdata
+      when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {
+        w_config.cycle := io.b_mmap.write.data
       }
     }
     is (ADDR.SEG70.U) {
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_config.seg7(w) := io.b_mmap.wdata((w + 1) * 8 - 1, w * 8)
+        when (io.b_mmap.write.en(w)) {
+          w_config.seg7(w) := io.b_mmap.write.data((w + 1) * 8 - 1, w * 8)
         }
       }
     }
     is (ADDR.SEG71.U) {
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_config.seg7(4 + w) := io.b_mmap.wdata((w + 1) * 8 - 1, w * 8)
+        when (io.b_mmap.write.en(w)) {
+          w_config.seg7(4 + w) := io.b_mmap.write.data((w + 1) * 8 - 1, w * 8)
         }
       }
     }
     is (ADDR.CONV0.U) {
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_config.seg7(w) := w_convert(io.b_mmap.wdata((w + 1) * 8 - 1, w * 8))
+        when (io.b_mmap.write.en(w)) {
+          w_config.seg7(w) := w_convert(io.b_mmap.write.data((w + 1) * 8 - 1, w * 8))
         }
       }
     }
     is (ADDR.CONV1.U) {
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_config.seg7(4 + w) := w_convert(io.b_mmap.wdata((w + 1) * 8 - 1, w * 8))
+        when (io.b_mmap.write.en(w)) {
+          w_config.seg7(4 + w) := w_convert(io.b_mmap.write.data((w + 1) * 8 - 1, w * 8))
         }
       }
     }

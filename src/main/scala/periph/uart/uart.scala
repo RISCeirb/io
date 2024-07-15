@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-10 07:45:33 am                                       *
+ * Last Modified: 2024-07-15 04:53:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -71,10 +71,10 @@ class Uart(p: UartParams) extends Module {
     // ------------------------------
     //              READ
     // ------------------------------
-    io.b_mmap.get.rdata := r_rdata
+    io.b_mmap.get.read.data := r_rdata
 
     r_rdata := 0.U
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
         r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
                         0.U(8.W),
@@ -95,7 +95,7 @@ class Uart(p: UartParams) extends Module {
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
         for (r <- 0 until p.nDataByte) {
-          when (io.b_mmap.get.ren(r)) {
+          when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_ctrl.io.b_port.rx(r).data.get              
           }
         }
@@ -106,19 +106,19 @@ class Uart(p: UartParams) extends Module {
     // ------------------------------
     //             WRITE
     // ------------------------------
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.write.addr) {
       is (ADDR.CONFIG.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.en := io.b_mmap.get.wdata(0)
-          w_config.is8bit := io.b_mmap.get.wdata(1)
-          w_config.parity := io.b_mmap.get.wdata(2)
-          w_config.stop := io.b_mmap.get.wdata(4, 3)
-          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)             
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.en := io.b_mmap.get.write.data(0)
+          w_config.is8bit := io.b_mmap.get.write.data(1)
+          w_config.parity := io.b_mmap.get.write.data(2)
+          w_config.stop := io.b_mmap.get.write.data(4, 3)
+          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)             
         }        
       }
       is (ADDR.CYCLE.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.cycle := io.b_mmap.get.wdata           
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.cycle := io.b_mmap.get.write.data           
         }        
       }
     }
@@ -127,16 +127,16 @@ class Uart(p: UartParams) extends Module {
     //               RX
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.RX_DATA.U)
+      m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.RX_DATA.U)
     }
 
     // ------------------------------
     //               TX
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.TX_DATA.U)
+      m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
       m_ctrl.io.b_port.tx(b).hart := 0.U
-      m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+      m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
     // ------------------------------

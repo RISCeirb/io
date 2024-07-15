@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 02:00:30 pm                                       *
+ * Last Modified: 2024-07-11 01:30:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -381,10 +381,10 @@ class Spi (p: SpiParams) extends Module {
     // ------------------------------
     //              READ
     // ------------------------------
-    io.b_mmap.get.rdata := r_rdata
+    io.b_mmap.get.read.data := r_rdata
 
     r_rdata := 0.U
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.read.addr) {
       is (ADDR.STATUS.U) {
         r_rdata := Cat( 0.U(8.W),
                         0.U(4.W), w_status.av.asUInt,
@@ -405,7 +405,7 @@ class Spi (p: SpiParams) extends Module {
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
         for (r <- 0 until p.nDataByte) {
-          when (io.b_mmap.get.ren(r)) {
+          when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_read.io.b_out(r).data.get              
           }
         }
@@ -416,21 +416,21 @@ class Spi (p: SpiParams) extends Module {
     // ------------------------------
     //             WRITE
     // ------------------------------
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.write.addr) {
       is (ADDR.CONFIG.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.en := io.b_mmap.get.wdata(0)
-          w_config.cpol := io.b_mmap.get.wdata(1)
-          w_config.cpha := io.b_mmap.get.wdata(2)
-          w_config.mode := io.b_mmap.get.wdata(4, 3)
-          w_config.big := io.b_mmap.get.wdata(5)
-          w_config.slave := io.b_mmap.get.wdata(10, 8)
-          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)           
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.en := io.b_mmap.get.write.data(0)
+          w_config.cpol := io.b_mmap.get.write.data(1)
+          w_config.cpha := io.b_mmap.get.write.data(2)
+          w_config.mode := io.b_mmap.get.write.data(4, 3)
+          w_config.big := io.b_mmap.get.write.data(5)
+          w_config.slave := io.b_mmap.get.write.data(10, 8)
+          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)           
         }        
       }
       is (ADDR.CYCLE.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.cycle := io.b_mmap.get.wdata
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.cycle := io.b_mmap.get.write.data
         }        
       }
     }
@@ -439,22 +439,22 @@ class Spi (p: SpiParams) extends Module {
     //         REQUEST COMMAND
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_creq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.CREQ.U)
+      m_creq.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CREQ.U)
       m_creq.io.b_in(b).hart := 0.U
-      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.wdata(8 * b)
-      m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.wdata(8 * b + 2, 8 * b + 1)
-      m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.wdata(8 * b + 5, 8 * b + 3)
+      m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b)
+      m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.write.data(8 * b + 2, 8 * b + 1)
+      m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.write.data(8 * b + 5, 8 * b + 3)
 
-      m_dreq.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.DREQ.U)
+      m_dreq.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.DREQ.U)
       m_dreq.io.b_in(b).hart := 0.U
-      m_dreq.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+      m_dreq.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
     // ------------------------------
     //           READ BYTE
     // ------------------------------  
     for (b <- 0 until p.nDataByte) {
-      m_read.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.READ.U)
+      m_read.io.b_out(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.READ.U)
     }
 
     // ------------------------------
