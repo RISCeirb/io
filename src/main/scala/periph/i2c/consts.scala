@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-03 09:25:15 am                                       *
+ * Last Modified: 2024-07-16 05:10:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,7 +41,7 @@ object ADDR {
 //            INTERNAL
 // ******************************
 object I2cFSM extends ChiselEnum {
-  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8STOP, s9DELAY = Value
+  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8RESTART, s9STOP, s10DELAY = Value
 }
 
 object BIT {

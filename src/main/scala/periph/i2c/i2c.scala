@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-15 04:53:25 pm                                       *
+ * Last Modified: 2024-07-16 05:10:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -51,9 +51,10 @@ class I2cCtrl (p: I2cParams) extends Module {
 
   val r_addr = Reg(UInt(7.W))
   val r_data = Reg(UInt(8.W))
-  val r_in = Reg(Bool())
+  val r_sample = Reg(Bool())
 
   val w_same = Wire(Bool())
+  val w_restart = Wire(Bool())
 
   // ******************************
   //            COUNTERS
@@ -77,7 +78,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   val w_fall = (m_ccnt.io.o_val === ((r_config.cycle >> 1.U) + (r_config.cycle >> 2.U) - 1.U))
   val w_full = (m_ccnt.io.o_val === (r_config.cycle - 1.U))
 
-  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s8STOP) & (r_fsm =/= s9DELAY)) {
+  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s9STOP) & (r_fsm =/= s10DELAY) & (r_fsm =/= s8RESTART)) {
     when (w_rise) {
       r_scl_out := 1.B
     }
@@ -88,7 +89,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     when (w_half) {
       r_scl_out := 0.B
     }    
-  }.elsewhen (r_fsm === s8STOP) {
+  }.elsewhen ((r_fsm === s9STOP) | (r_fsm === s8RESTART)) {
     when (w_half) {
       r_scl_out := 1.B
     }   
@@ -99,18 +100,45 @@ class I2cCtrl (p: I2cParams) extends Module {
   // ******************************
   //              FSM
   // ******************************
+  io.o_idle := (r_fsm === s0IDLE)
+  io.o_err_aa := r_err_aa
+  io.o_err_da := r_err_da
+
+  io.b_in.ready := false.B
+  io.b_out.valid := false.B
+  io.b_out.hart := 0.U
+  io.b_out.data.get := r_data
+
+  io.b_i2c.scl.eno := r_scl_eno
+  io.b_i2c.scl.out := r_scl_out
+  io.b_i2c.sda.eno := r_sda_eno
+  io.b_i2c.sda.out := r_sda_out
+
   w_same := io.b_in.valid & io.b_in.ctrl.get.mb & (r_ctrl.rw === io.b_in.ctrl.get.rw) & (r_config.addr === io.i_config.addr)
+  w_restart := io.b_in.valid & io.b_in.ctrl.get.re & (r_config.addr === io.i_config.addr)
+
+  when (w_half) {
+    r_sample := io.b_i2c.sda.in
+  }
 
   switch (r_fsm) {
     // ------------------------------
     //             IDLE
     // ------------------------------
     is (s0IDLE) {
+      io.b_in.ready := true.B
+
       when (io.b_in.valid) {
         r_fsm := s1START
+
         r_config := io.i_config
         r_addr := io.i_config.addr
-        r_ctrl := io.b_in.ctrl.get    
+        r_ctrl := io.b_in.ctrl.get  
+        r_data := io.b_in.data.get  
+
+        r_scl_eno := true.B    
+        r_sda_eno := true.B    
+        r_sda_out := BIT.START.B   
 
         r_err_aa := 0.B
         r_err_da := 0.B
@@ -123,6 +151,10 @@ class I2cCtrl (p: I2cParams) extends Module {
     is (s1START) {
       when (w_full) {
         r_fsm := s2ADDR
+
+        r_addr := (r_addr << 1.U)
+
+        r_sda_out := r_addr(6) 
       }
     }
 
@@ -132,12 +164,19 @@ class I2cCtrl (p: I2cParams) extends Module {
     is (s2ADDR) {
       m_bcnt.io.i_init := false.B
       m_bcnt.io.i_en := false.B
+
       when (w_full) {
         when (m_bcnt.io.o_flag) {
           r_fsm := s3RW
           m_bcnt.io.i_init := true.B
+
+          r_sda_out := ~r_ctrl.rw
         }.otherwise {
           m_bcnt.io.i_en := true.B
+
+          r_addr := (r_addr << 1.U)
+
+          r_sda_out := r_addr(6) 
         }
       }
     }
@@ -148,6 +187,9 @@ class I2cCtrl (p: I2cParams) extends Module {
     is (s3RW) {
       when (w_full) {
         r_fsm := s4AACK
+
+        r_sda_eno := false.B    
+        r_sda_out := 1.B
       }
     }
 
@@ -156,10 +198,20 @@ class I2cCtrl (p: I2cParams) extends Module {
     // ------------------------------
     is (s4AACK) {
       when (w_full) {
-        when (~r_in) {
+        when (~r_sample) {
           r_fsm := s5DATA
+
+          r_data := (r_data << 1.U)  
+
+          r_sda_eno := r_ctrl.rw    
+          r_sda_out := r_data(7) 
         }.otherwise {
-          r_fsm := s8STOP
+          r_fsm := s9STOP
+
+          r_scl_eno := true.B    
+          r_sda_eno := true.B    
+          r_sda_out := BIT.STOP.B
+
           r_err_aa := 1.B
         }        
       }
@@ -171,144 +223,16 @@ class I2cCtrl (p: I2cParams) extends Module {
     is (s5DATA) {
       m_bcnt.io.i_init := false.B
       m_bcnt.io.i_en := false.B
+
       when (w_full) {
+        r_data := Cat(r_data(6, 0), r_sample)  
+          
+        r_sda_out := r_data(7)       
+
         when (m_bcnt.io.o_flag) {
           r_fsm := s6DACK
           m_bcnt.io.i_init := true.B
-        }.otherwise {
-          m_bcnt.io.i_en := true.B
-        }
-      }
-    }
 
-    // ------------------------------
-    //           DATA ACK
-    // ------------------------------
-    is (s6DACK) {
-      when (m_ccnt.io.o_val === (r_config.cycle - 2.U)) {
-        when (~r_ctrl.rw | ~r_in) {
-          r_fsm := s7END
-        }     
-      }
-
-      when (w_full) {
-        r_fsm := s8STOP
-        r_err_da := 1.B
-      }
-    }
-
-    // ------------------------------
-    //             END
-    // ------------------------------
-    is (s7END) {
-      when (w_same & (r_ctrl.rw | (r_sda_out === BIT.ACK.B))) {
-        r_fsm := s5DATA    
-        r_addr := io.i_config.addr
-      }.otherwise {
-        r_fsm := s8STOP
-      }
-    }
-
-    // ------------------------------
-    //             STOP
-    // ------------------------------
-    is (s8STOP) {
-      when (w_full) {
-        r_fsm := s9DELAY
-      }
-    }
-
-    // ------------------------------
-    //             DELAY
-    // ------------------------------
-    is (s9DELAY) {
-      when (w_full) {
-        r_fsm := s0IDLE
-      }
-    }
-  }
-
-  // ******************************
-  //              DATA
-  // ******************************
-  when (w_half) {
-    r_in := io.b_i2c.sda.in
-  }
-
-  switch (r_fsm) {
-    // ------------------------------
-    //             IDLE
-    // ------------------------------
-    is (s0IDLE) {
-      when (io.b_in.valid) {
-        r_data := io.b_in.data.get
-        r_scl_eno := true.B    
-        r_sda_eno := true.B    
-        r_sda_out := BIT.START.B    
-      }
-    }
-
-    // ------------------------------
-    //            START
-    // ------------------------------
-    is (s1START) {
-      when (w_full) {
-        r_addr := (r_addr << 1.U)
-        r_sda_out := r_addr(6) 
-      }
-    }
-
-    // ------------------------------
-    //            ADDRESS
-    // ------------------------------
-    is (s2ADDR) {
-      when (w_full) {
-        when (m_bcnt.io.o_flag) {
-          r_sda_out := ~r_ctrl.rw
-        }.otherwise {
-          r_addr := (r_addr << 1.U)
-          r_sda_out := r_addr(6) 
-        }
-      }
-    }
-
-    // ------------------------------
-    //              RW
-    // ------------------------------
-    is (s3RW) {
-      when (w_full) {
-        r_sda_eno := false.B    
-        r_sda_out := 1.B
-      }
-    }
-
-    // ------------------------------
-    //          ADDRESS ACK
-    // ------------------------------
-    is (s4AACK) {
-      when (w_full) {
-        when (~r_in) {
-          r_data := (r_data << 1.U)  
-          r_sda_eno := r_ctrl.rw    
-          r_sda_out := r_data(7) 
-        }.otherwise {
-          r_scl_eno := true.B    
-          r_sda_eno := true.B    
-          r_sda_out := BIT.STOP.B
-        }        
-      }
-    }
-
-    // ------------------------------
-    //             DATA
-    // ------------------------------
-    is (s5DATA) {
-      when (w_half & ~r_ctrl.rw) {
-        r_data := Cat(r_data(6, 0), io.b_i2c.sda.in)
-      }
-
-      when (w_full) {
-        when (m_bcnt.io.o_flag) {
           when (r_ctrl.rw) {
             r_sda_eno := false.B
             r_sda_out := true.B
@@ -320,9 +244,8 @@ class I2cCtrl (p: I2cParams) extends Module {
               r_sda_out := BIT.NACK.B
             }            
           }
-        }.elsewhen(r_ctrl.rw) {
-          r_data := (r_data << 1.U)
-          r_sda_out := r_data(7) 
+        }.otherwise {
+          m_bcnt.io.i_en := true.B
         }
       }
     }
@@ -331,10 +254,20 @@ class I2cCtrl (p: I2cParams) extends Module {
     //           DATA ACK
     // ------------------------------
     is (s6DACK) {
+      when (m_ccnt.io.o_val === (r_config.cycle - 2.U)) {
+        when (~r_ctrl.rw | ~r_sample) {
+          r_fsm := s7END
+        }     
+      }
+
       when (w_full) {
+        r_fsm := s9STOP
+
         r_scl_eno := true.B    
         r_sda_eno := true.B    
         r_sda_out := BIT.STOP.B
+
+        r_err_da := 1.B
       }
     }
 
@@ -342,59 +275,66 @@ class I2cCtrl (p: I2cParams) extends Module {
     //             END
     // ------------------------------
     is (s7END) {
-      when (w_same & (r_ctrl.rw | (r_sda_out === BIT.ACK.B))) {
+      io.b_in.ready := w_same | w_restart
+      io.b_out.valid := ~r_ctrl.rw
+      when (w_same) {
+        r_fsm := s5DATA    
+
         r_data := (io.b_in.data.get << 1.U)
+
         r_sda_eno := r_ctrl.rw    
         r_sda_out := io.b_in.data.get(7) 
+      }.elsewhen (w_restart) {
+        r_fsm := s8RESTART    
+
+        r_ctrl := io.b_in.ctrl.get   
+        r_data := io.b_in.data.get   
+
+        r_scl_eno := true.B    
+        r_sda_eno := true.B    
+        r_sda_out := BIT.IDLE.B
       }.otherwise {
+        r_fsm := s9STOP
+
         r_scl_eno := true.B    
         r_sda_eno := true.B    
         r_sda_out := BIT.STOP.B
+      }
+    }
+
+    // ------------------------------
+    //            RESTART
+    // ------------------------------
+    is (s8RESTART) {
+      when (w_full) {
+        r_fsm := s1START
+
+        r_scl_eno := true.B  
+        r_sda_eno := true.B      
+        r_sda_out := BIT.START.B    
       }
     }
 
     // ------------------------------
     //             STOP
     // ------------------------------
-    is (s8STOP) {
+    is (s9STOP) {
       when (w_full) {
+        r_fsm := s10DELAY
+
         r_scl_eno := false.B    
         r_sda_eno := false.B  
         r_sda_out := BIT.IDLE.B
       }
     }
-  }
-
-  // ******************************
-  //             I/Os
-  // ******************************
-  io.o_idle := (r_fsm === s0IDLE)
-  io.o_err_aa := r_err_aa
-  io.o_err_da := r_err_da
-  io.b_in.ready := false.B
-  io.b_out.valid := false.B
-  io.b_out.hart := 0.U
-  io.b_out.data.get := r_data
-
-  io.b_i2c.scl.eno := r_scl_eno
-  io.b_i2c.scl.out := r_scl_out
-  io.b_i2c.sda.eno := r_sda_eno
-  io.b_i2c.sda.out := r_sda_out
-
-  switch (r_fsm){
-    // ------------------------------
-    //             IDLE
-    // ------------------------------
-    is (s0IDLE) {
-      io.b_in.ready := true.B
-    }
 
     // ------------------------------
-    //             END
+    //             DELAY
     // ------------------------------
-    is (s7END) {
-      io.b_in.ready := io.b_in.ctrl.get.mb & (r_ctrl.rw === io.b_in.ctrl.get.rw) & (r_config.addr === io.i_config.addr)
-      io.b_out.valid := ~r_ctrl.rw
+    is (s10DELAY) {
+      when (w_full) {
+        r_fsm := s0IDLE
+      }
     }
   }
 
@@ -536,6 +476,7 @@ class I2c (p: I2cParams) extends Module {
       m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
       m_cmd.io.b_in(b).hart := 0.U
       m_cmd.io.b_in(b).ctrl.get.rw := io.b_mmap.get.write.data(8 * b)
+      m_cmd.io.b_in(b).ctrl.get.re := io.b_mmap.get.write.data(8 * b + 6)
       m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b + 7)
 
       m_tx.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
