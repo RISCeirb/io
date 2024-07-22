@@ -1,10 +1,10 @@
 /*
- * File: io.scala                                                              *
+ * File: io.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:37:11 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-19 10:28:38 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -21,6 +21,7 @@ import chisel3.util._
 import herd.common.gen._
 import herd.common.bus._
 import herd.common.mem.milk._
+import herd.io.pltf.plic._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
 import herd.io.periph.gpio32._
@@ -79,6 +80,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   //            MODULE
   // ******************************
   val m_mmap = Module(new MMap(p))
+  val m_plic = Module(new Plic(p.pPlic))
   val m_padvtimer = for (pat <- p.pPAdvTimer) yield {
     val m_padvtimer = Module(new AdvTimer(pat))
     m_padvtimer
@@ -124,6 +126,16 @@ class IOPltf (p: IOPltfParams) extends Module {
   //             MMAP 
   // ******************************
   m_mmap.io.b_port <> io.b_port 
+
+  // ******************************
+  //             PLIC
+  // ******************************
+  m_plic.io.b_mmap <> m_mmap.io.b_plic
+
+  m_plic.io.i_src(0) := false.B
+  m_plic.io.i_src(1) := m_padvtimer(0).io.o_irq
+  m_plic.io.i_src(2) := m_padvtimer(1).io.o_irq
+  dontTouch(m_plic.io.o_eip)
 
   // ******************************
   //             TIMER

@@ -1,10 +1,10 @@
 /*
- * File: clint.scala                                                           *
+ * File: clint.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-27 06:06:29 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-19 05:47:33 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -26,7 +26,7 @@ class Clint (p: ClintParams) extends Module {
   
   val io = IO( new Bundle {
     val b_core = new ClintIO(p.nDataBit)
-    val i_irq = Input(Vec(p.nDataBit , Bool()))
+    val i_irq = Input(Vec(p.nDataBit, Bool()))
   })
 
   val r_ip = RegInit(VecInit(Seq.fill(p.nDataBit)(0.B)))

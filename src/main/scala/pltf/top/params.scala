@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:36:55 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-20 09:04:23 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -20,6 +20,7 @@ import chisel3.util._
 
 import herd.common.gen._
 import herd.common.mem.milk._
+import herd.io.pltf.plic._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
 import herd.io.periph.gpio32._
@@ -47,6 +48,10 @@ trait IOPltfParams extends MilkMemParams
 
   def useReqReg: Boolean  
   
+  def nPlicOffset: String = "h00000000"
+  def nPlicContext: Int = 2
+  def nPlicSource: Int = 3
+  def nPlicPrio: Int = 4
   def nPAdvTimerOffset: Array[String]
   def nPAdvTimer: Int = nPAdvTimerOffset.size
   def nPTimerOffset: Array[String]
@@ -81,6 +86,17 @@ trait IOPltfParams extends MilkMemParams
   def nD32Offset: Array[String]
   def nD32: Int = nD32Offset.size
   def nD32FifoDepth: Int
+
+  def pPlic: PlicParams = new PlicConfig (
+    isSim = isSim,
+
+    nHart = nHart,
+    nDataByte = nDataByte,
+
+    nContext = nPlicContext,
+    nSource = nPlicSource,
+    nPrio = nPlicPrio
+  )
 
   def pPAdvTimer: Array[AdvTimerParams] = {
     var pat: Array[AdvTimerParams] = Array()
@@ -248,6 +264,7 @@ trait IOPltfParams extends MilkMemParams
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
+    pr = pr :+ Array(BigInt(nPlicOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
     for (at <- 0 until nPAdvTimer) {
       pr = pr :+ Array(BigInt(nPAdvTimerOffset(at).substring(1), 16), BigInt(pPAdvTimer(at).nMMapByte))
     }
@@ -285,6 +302,7 @@ trait IOPltfParams extends MilkMemParams
   def nPeriphName: Array[String] = {
     var pr: Array[String] = Array()
 
+    pr = pr :+ ("PLIC ")
     for (pat <- 0 until nPAdvTimer) {
       pr = pr :+ ("Advanced Timer " + pat)
     }

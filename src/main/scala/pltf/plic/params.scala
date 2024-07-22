@@ -1,10 +1,10 @@
 /*
- * File: params.scala                                                          *
+ * File: params.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:36:59 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-19 10:08:28 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -18,36 +18,31 @@ package herd.io.pltf.plic
 import chisel3._
 import chisel3.util._
 
+import herd.io.periph._
 
-trait PlicParams {  
-  def nDataBit: Int
 
-  def nPlicContext: Int
-  def nPlicContext32b: Int = {
-    if (nDataBit >= 64) {
-      return (nPlicContext + 64 - 1) / 32
-    } else {
-      return (nPlicContext + 32 - 1) / 32
-    }
-  }
-  def nPlicContext64b: Int = (nPlicContext + 64 - 1) / 64
-  def nPlicCause: Int = CST.NCAUSE
-  def nPlicCause32b: Int = {
-    if (nDataBit >= 64) {
-      return (nPlicCause + 64 - 1) / 32
-    } else {
-      return (nPlicCause + 32 - 1) / 32
-    }
-  }
-  def nPlicCause64b: Int = (nPlicCause + 64 - 1) / 64
-  def nPlicCauseUse: Array[Boolean] 
-  def nPlicPrio: Int
+trait PlicParams extends PeriphParams {  
+  def isSim: Boolean
+
+  def nHart: Int
+  def nDataByte: Int
+
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
+  def nContext: Int
+  def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
+  def nSource: Int
+  def nSource32b: Int = ((nSource + 32 - 1) / 32).toInt
+  def nPrio: Int
 }
 
 case class PlicConfig (
-  nDataBit: Int,
+  isSim: Boolean,
 
-  nPlicContext: Int,
-  nPlicCauseUse: Array[Boolean],
-  nPlicPrio: Int
+  nHart: Int,
+  nDataByte: Int,
+
+  nContext: Int,
+  nSource: Int,
+  nPrio: Int
 ) extends PlicParams
