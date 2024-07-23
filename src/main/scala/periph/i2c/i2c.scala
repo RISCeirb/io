@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 05:10:34 pm                                       *
+ * Last Modified: 2024-07-22 03:26:11 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -287,6 +287,7 @@ class I2cCtrl (p: I2cParams) extends Module {
       }.elsewhen (w_restart) {
         r_fsm := s8RESTART    
 
+        r_addr := io.i_config.addr
         r_ctrl := io.b_in.ctrl.get   
         r_data := io.b_in.data.get   
 
