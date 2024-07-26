@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:31:26 am                                       *
+ * Last Modified: 2024-07-25 05:11:46 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -55,11 +55,12 @@ object IOCoreConfigBase extends IOCoreConfig (
     "h00000200",
     "h00000240"
   ),
-  nCTimerIrqId = Array(
+  nCTimerIrqMap = Array(
     16, 17
   ),
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),
-  nPltfIrqId = Array()
+  nIrqBusBit = 32,
+  nIrqBusMap = Array()
 )

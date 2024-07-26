@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:32:02 am                                       *
+ * Last Modified: 2024-07-25 05:12:28 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -54,12 +54,12 @@ trait IOCoreParams extends MilkMemParams
   def nMTimerOffset: String 
   def nCTimerOffset: Array[String]
   def nCTimer: Int = nCTimerOffset.size
-  def nCTimerIrqId: Array[Int]
+  def nCTimerIrqMap: Array[Int]
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nPltfIrqId: Array[Int]
-  def nPltfIrq: Int = nPltfIrqId.size
+  def nIrqBusBit: Int
+  def nIrqBusMap: Array[Int]
   
   def pMTimer: TimerParams = new TimerConfig (
     isSim = isSim,
@@ -163,9 +163,10 @@ case class IOCoreConfig (
   useReqReg: Boolean,
   nMTimerOffset: String,
   nCTimerOffset: Array[String],
-  nCTimerIrqId: Array[Int],
+  nCTimerIrqMap: Array[Int],
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nPltfIrqId: Array[Int]
+  nIrqBusBit: Int,
+  nIrqBusMap: Array[Int]
 ) extends IOCoreParams

@@ -1,10 +1,10 @@
 /*
- * File: plic.scala
+ * File: plic.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-22 08:15:30 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-26 07:22:45 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -64,15 +64,15 @@ class Plic (p: PlicParams) extends Module {
   val io = IO( new Bundle {
     val b_mmap = new PeriphMMapIO(p)
 
-    val i_src = Input(Vec(p.nSource, Bool()))
-    val o_eip = Output(UInt(p.nContext.W))
+    val i_irq = Input(Vec(p.nSource, Bool()))
+    val o_irq = Output(UInt(p.nContext.W))
   })
 
   val init_ie = Wire(Vec(p.nContext, UInt(p.nSource.W)))
 
   init_ie := 0.U.asTypeOf(init_ie)
 
-  val r_src = RegInit(0.U(p.nSource.W))
+  val r_irq = RegInit(0.U(p.nSource.W))
   val r_gate = RegInit(VecInit(Seq.fill(p.nSource)(0.B)))
 
   val r_prio = Reg(Vec(p.nSource, UInt(log2Ceil(p.nPrio).W)))
@@ -92,7 +92,7 @@ class Plic (p: PlicParams) extends Module {
   val w_rthres = Wire(Vec(p.nContext, UInt(32.W)))
   val w_rclaim = Wire(Vec(p.nContext, UInt(32.W)))
   val w_wip = Wire(Vec(p.nSource, Bool()))
-  val w_wtrig = Wire(Vec(ceil(p.nSource / 4).toInt, UInt(32.W)))
+  val w_wtrig = Wire(Vec(p.nSource, UInt(TRIG.NBIT.W)))
   val w_wie = Wire(Vec(p.nContext, Vec(p.nSource32b, UInt(32.W))))
   val w_wthres = Wire(Vec(p.nContext, UInt(32.W)))
   val w_wclaim = Wire(Vec(p.nContext, UInt(32.W)))
@@ -111,7 +111,7 @@ class Plic (p: PlicParams) extends Module {
   }
 
   w_wip := r_ip.asTypeOf(w_wip)
-  w_wtrig := w_rtrig.asTypeOf(w_wtrig)
+  w_wtrig := r_trig
   w_wie := w_rie.asTypeOf(w_wie)
   w_wthres := w_rthres
   w_wcomp := 0.U
@@ -133,7 +133,7 @@ class Plic (p: PlicParams) extends Module {
     }
   }
 
-  for (s4 <- 0 until ceil(p.nSource / 4).toInt) {
+  for (s4 <- 0 until ceil(p.nSource / 4.0).toInt) {
     when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.TRIGGER.U(p.nMMapAddrBit.W) + (s4 * 4).U(p.nMMapAddrBit.W)))) {
       r_rdata := (w_rtrig.asUInt)((s4 + 1) * 32 - 1, s4 * 32)
     }
@@ -160,9 +160,7 @@ class Plic (p: PlicParams) extends Module {
   //             WRITE
   // ******************************
   r_ip := w_wip.asUInt
-  for (s <- 0 until p.nSource) {
-    r_trig(s) := (w_wtrig.asUInt)((s + 1) * 8 - 1, s * 8)
-  }
+  r_trig := w_wtrig
   for (x <- 0 until p.nContext) {
     r_ie(x) := w_wie(x).asUInt & Cat(Fill((p.nSource - 1), 1.B), 0.U(1.W))
   }
@@ -177,14 +175,13 @@ class Plic (p: PlicParams) extends Module {
     }
   }
 
-  for (s4 <- 0 until ceil(p.nSource / 4).toInt) {
-    when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3) & (io.b_mmap.write.addr === (ADDR.TRIGGER.U(p.nMMapAddrBit.W) + (s4 * 4).U(p.nMMapAddrBit.W)))) {
-      w_wtrig(s4) := Cat(
-        0.U((8 - TRIG.NBIT).W), io.b_mmap.write.data(24 + TRIG.NBIT - 1,  24),
-        0.U((8 - TRIG.NBIT).W), io.b_mmap.write.data(16 + TRIG.NBIT - 1,  16),
-        0.U((8 - TRIG.NBIT).W), io.b_mmap.write.data(8 + TRIG.NBIT - 1,   8),
-        0.U((8 - TRIG.NBIT).W), io.b_mmap.write.data(0 + TRIG.NBIT - 1,   0)
-      )
+  for (s <- 0 until p.nSource) {
+    when ((io.b_mmap.write.addr === (ADDR.TRIGGER.U(p.nMMapAddrBit.W) + s.U(p.nMMapAddrBit.W)))) {
+      for (b <- 0 until 4) {
+        if ((s + b) < p.nSource) {
+          w_wtrig(s + b) := io.b_mmap.write.data(b * 8 + TRIG.NBIT - 1, b * 8)
+        }        
+      }
     }
   }
 
@@ -210,22 +207,22 @@ class Plic (p: PlicParams) extends Module {
   // ******************************
   val w_irq = Wire(Vec(p.nSource, Bool()))
 
-  r_src := io.i_src.asTypeOf(r_src)
+  r_irq := io.i_irq.asTypeOf(r_irq)
 
   for (s <- 0 until p.nSource) {
     w_irq(s) := 0.B
     switch(r_trig(s)) {
       is (TRIG.RISE) {
-        w_irq(s) := r_ip(s) | (~r_gate(s) & ~r_src(s) & io.i_src(s))
+        w_irq(s) := r_ip(s) | (~r_gate(s) & ~r_irq(s) & io.i_irq(s))
       }
       is (TRIG.FALL) {
-        w_irq(s) := r_ip(s) | (~r_gate(s) & r_src(s) & ~io.i_src(s))
+        w_irq(s) := r_ip(s) | (~r_gate(s) & r_irq(s) & ~io.i_irq(s))
       }
       is (TRIG.HIGH) {
-        w_irq(s) := r_ip(s) | (~r_gate(s) & io.i_src(s))
+        w_irq(s) := r_ip(s) | (~r_gate(s) & io.i_irq(s))
       }
       is (TRIG.LOW) {
-        w_irq(s) := r_ip(s) | (~r_gate(s) & ~io.i_src(s))
+        w_irq(s) := r_ip(s) | (~r_gate(s) & ~io.i_irq(s))
       }
     }
 
@@ -270,7 +267,7 @@ class Plic (p: PlicParams) extends Module {
     r_eip(x) := m_prio(x).io.o_av
   }
 
-  io.o_eip := r_eip.asUInt
+  io.o_irq := r_eip.asUInt
 
   // ******************************
   //           SIMULATION
@@ -279,7 +276,8 @@ class Plic (p: PlicParams) extends Module {
     dontTouch(r_ie)
     dontTouch(r_eip)
     dontTouch(r_claim)
-    dontTouch(w_irq)
+    dontTouch(r_trig)
+//    dontTouch(w_irq)
     dontTouch(w_wcomp)
   }
 }

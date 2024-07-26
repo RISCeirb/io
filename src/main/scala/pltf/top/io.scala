@@ -1,10 +1,10 @@
 /*
- * File: io.scala
+ * File: io.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-19 10:28:38 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-26 07:40:28 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.bus._
 import herd.common.mem.milk._
 import herd.io.pltf.plic._
+import herd.io.pltf.swirq._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
 import herd.io.periph.gpio32._
@@ -49,6 +50,11 @@ class IOPltf (p: IOPltfParams) extends Module {
 
   val io = IO(new Bundle {      
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
+
+    val o_irq_sw = if (p.useSwIrq) Some(Output(UInt(p.nContext.W))) else None
+    val o_irq_bus = Output(Vec(p.nIrqBusBit, Bool()))
+    val i_irq_bus = if (p.usePlic) Some(Input(Vec(p.nIrqBusBit, Bool()))) else None
+    val o_irq_ext = if (p.usePlic) Some(Output(UInt(p.nContext.W))) else None
 
     val o_pwm = Vec(p.nPAdvTimer, Output(Bool()))
     val b_gpio32 = Vec(p.nGpio32, new BiDirectIO(UInt(32.W)))
@@ -80,7 +86,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   //            MODULE
   // ******************************
   val m_mmap = Module(new MMap(p))
-  val m_plic = Module(new Plic(p.pPlic))
+  val m_plic = if (p.usePlic) Some(Module(new Plic(p.pPlic))) else None
+  val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None
   val m_padvtimer = for (pat <- p.pPAdvTimer) yield {
     val m_padvtimer = Module(new AdvTimer(pat))
     m_padvtimer
@@ -122,20 +129,29 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_d32
   } 
 
+  io.o_irq_bus := 0.U.asTypeOf(io.o_irq_bus)
+
   // ******************************
   //             MMAP 
   // ******************************
   m_mmap.io.b_port <> io.b_port 
 
   // ******************************
-  //             PLIC
+  //           PLIC / IRQ
   // ******************************
-  m_plic.io.b_mmap <> m_mmap.io.b_plic
+  if (p.useSwIrq) {
+    m_swirq.get.io.b_mmap <> m_mmap.io.b_swirq.get
 
-  m_plic.io.i_src(0) := false.B
-  m_plic.io.i_src(1) := m_padvtimer(0).io.o_irq
-  m_plic.io.i_src(2) := m_padvtimer(1).io.o_irq
-  dontTouch(m_plic.io.o_eip)
+    io.o_irq_sw.get := m_swirq.get.io.o_irq
+  }
+
+  if (p.usePlic) {
+    m_plic.get.io.b_mmap <> m_mmap.io.b_plic.get
+
+    m_plic.get.io.i_irq := io.i_irq_bus.get
+
+    io.o_irq_ext.get := m_plic.get.io.o_irq
+  }
 
   // ******************************
   //             TIMER
@@ -143,6 +159,10 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (pat <- 0 until p.nPAdvTimer) {
     m_padvtimer(pat).io.b_mmap <> m_mmap.io.b_padvtimer(pat)
     io.o_pwm(pat) := m_padvtimer(pat).io.o_out
+
+    if (pat < p.nPAdvTimerIrqBus.size) {
+      io.o_irq_bus(p.nPAdvTimerIrqBus(pat)) := m_padvtimer(pat).io.o_irq
+    }
   }
 
   for (pt <- 0 until p.nPTimer) {
@@ -287,7 +307,7 @@ class IOPltf (p: IOPltfParams) extends Module {
 
   // ******************************
   //           SIMULATION
-  // ******************************  
+  // ******************************    
   if (p.nEthMac > 0) io.o_dbg.get := m_eth_mac(0).io.o_dbg
   if (p.isSim) {
     

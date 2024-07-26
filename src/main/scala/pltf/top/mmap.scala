@@ -1,10 +1,10 @@
 /*
- * File: mmap.scala
+ * File: mmap.scala                                                            *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-19 10:15:10 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-07-26 07:52:34 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -22,6 +22,7 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.pltf.plic._
+import herd.io.pltf.swirq._
 import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
@@ -42,36 +43,37 @@ class MMap (p: IOPltfParams) extends Module {
   val io = IO(new Bundle {        
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_plic = Flipped(new PeriphMMapIO(p.pPlic))
+    val b_plic = if (p.usePlic) Some(Flipped(new PeriphMMapIO(p.pPlic))) else None
+    val b_swirq = if (p.useSwIrq) Some(Flipped(new PeriphMMapIO(p.pSwIrq))) else None
     val b_padvtimer = MixedVec(for (pat <- p.pPAdvTimer) yield {
-        Flipped(new PeriphMMapIO(pat))
+      Flipped(new PeriphMMapIO(pat))
     })
     val b_ptimer = MixedVec(for (ppt <- p.pPTimer) yield {
-        Flipped(new PeriphMMapIO(ppt))
+      Flipped(new PeriphMMapIO(ppt))
     })
     val b_gpio32 = MixedVec(for (pg32 <- p.pGpio32) yield {
-        Flipped(new PeriphMMapIO(pg32))
+      Flipped(new PeriphMMapIO(pg32))
     })
     val b_uart = MixedVec(for (pu <- p.pUart) yield {
-        Flipped(new PeriphMMapIO(pu))
+      Flipped(new PeriphMMapIO(pu))
     })
     val b_spi = MixedVec(for (ps <- p.pSpi) yield {
-        Flipped(new PeriphMMapIO(ps))
+      Flipped(new PeriphMMapIO(ps))
     })
     val b_i2c = MixedVec(for (pi <- p.pI2c) yield {
-        Flipped(new PeriphMMapIO(pi))
+      Flipped(new PeriphMMapIO(pi))
     })
     val b_scan7s = MixedVec(for (ps7 <- p.pScan7s) yield {
-        Flipped(new PeriphMMapIO(ps7))
+      Flipped(new PeriphMMapIO(ps7))
     })
     val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
-        Flipped(new PeriphMMapIO(ppk))
+      Flipped(new PeriphMMapIO(ppk))
     })
     val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
-        Flipped(new PeriphMMapIO(pem))
+      Flipped(new PeriphMMapIO(pem))
     })
     val b_d32 = MixedVec(for (pd32 <- p.pD32) yield {
-        Flipped(new PeriphMMapIO(pd32))
+      Flipped(new PeriphMMapIO(pd32))
     })
   })
 
@@ -166,7 +168,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  doDefault                         (                 io.b_plic       )
+  if (p.usePlic) {
+    doDefault                       (                 io.b_plic.get   )
+  }  
+  if (p.useSwIrq) {
+    doDefault                       (                 io.b_swirq.get   )
+  }  
   doDefaultArray  [AdvTimerParams ] (p.pPAdvTimer,    io.b_padvtimer  )
   doDefaultArray  [TimerParams    ] (p.pPTimer,       io.b_ptimer     )
   doDefaultArray  [Gpio32Params   ] (p.pGpio32,       io.b_gpio32     )
@@ -214,7 +221,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                         (p.pPlic,         p.nPlicOffset,        io.b_plic       )
+  if (p.usePlic) {
+    doReq                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
+  }
+  if (p.useSwIrq) {
+    doReq                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
+  }
   doReqArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
@@ -292,7 +304,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                         (p.pPlic,         p.nPlicOffset,        io.b_plic       )
+  if (p.usePlic) {
+    doAck                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
+  }
+  if (p.useSwIrq) {
+    doAck                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
+  }
   doAckArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doAckArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doAckArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
@@ -319,7 +336,7 @@ class MMap (p: IOPltfParams) extends Module {
 
   // ******************************
   //           SIMULATION
-  // ******************************
+  // ******************************  
   if (p.isSim) {
     dontTouch(io.b_port)
   } 
