@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-26 07:22:45 am                                       *
+ * Last Modified: 2024-07-26 04:06:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,7 +24,7 @@ import herd.io.periph._
 
 class PlicPriority (p: PlicParams) extends Module {  
   val io = IO( new Bundle {
-    val i_irq = Input(UInt(p.nSource.W))
+    val i_irq = Input(Vec(p.nSource, Bool()))
 
     val i_ie = Input(UInt(p.nSource.W))
     val i_prio = Input(Vec(p.nSource, UInt(log2Ceil(p.nPrio).W)))
@@ -48,13 +48,14 @@ class PlicPriority (p: PlicParams) extends Module {
   }
 
   io.o_av := w_pav.asUInt.orR
-  io.o_src := (p.nPrio - 1).U(log2Ceil(p.nPrio).W) - w_psrc(PriorityEncoder(Reverse(w_pav.asUInt)))
+  io.o_src := w_psrc((p.nPrio - 1).U(log2Ceil(p.nPrio).W) - PriorityEncoder(Reverse(w_pav.asUInt)))
   
   // ******************************
   //           SIMULATION
   // ******************************
   if (p.isSim) {
-
+//    dontTouch(w_pav)
+//    dontTouch(w_psrc)
   }
 }
 
@@ -72,7 +73,7 @@ class Plic (p: PlicParams) extends Module {
 
   init_ie := 0.U.asTypeOf(init_ie)
 
-  val r_irq = RegInit(0.U(p.nSource.W))
+  val r_irq = RegInit(VecInit(Seq.fill(p.nSource)(0.B)))
   val r_gate = RegInit(VecInit(Seq.fill(p.nSource)(0.B)))
 
   val r_prio = Reg(Vec(p.nSource, UInt(log2Ceil(p.nPrio).W)))
@@ -248,7 +249,7 @@ class Plic (p: PlicParams) extends Module {
   val m_prio = Seq.fill(p.nContext){Module(new PlicPriority(p))}
 
   for (x <- 0 until p.nContext) {
-    m_prio(x).io.i_irq := w_irq.asUInt
+    m_prio(x).io.i_irq := w_irq
 
     m_prio(x).io.i_ie := r_ie(x)
     m_prio(x).io.i_prio := r_prio
@@ -273,12 +274,12 @@ class Plic (p: PlicParams) extends Module {
   //           SIMULATION
   // ******************************
   if (p.isSim) {
-    dontTouch(r_ie)
-    dontTouch(r_eip)
-    dontTouch(r_claim)
-    dontTouch(r_trig)
+//    dontTouch(r_ie)
+//    dontTouch(r_eip)
+//    dontTouch(r_claim)
+//    dontTouch(r_trig)
 //    dontTouch(w_irq)
-    dontTouch(w_wcomp)
+//    dontTouch(w_wcomp)
   }
 }
 
