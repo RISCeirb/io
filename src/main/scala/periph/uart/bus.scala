@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-03 05:21:02 pm                                       *
+ * Last Modified: 2024-08-21 08:23:39 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,7 +35,7 @@ class UartIO extends Bundle {
 // ******************************
 class UartConfigBus extends Bundle {
   val en = Bool()
-  val is8bit = Bool()
+  val d8 = Bool()
   val parity = Bool()
   val stop = UInt(2.W)
   val irq = UInt(IRQ.NBIT.W)

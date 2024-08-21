@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-15 04:53:32 pm                                       *
+ * Last Modified: 2024-08-21 08:24:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -79,7 +79,7 @@ class Uart(p: UartParams) extends Module {
         r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
                         0.U(8.W),
                         0.U(8.W),
-                        0.U(3.W), r_config.stop, r_config.parity, r_config.is8bit, r_config.en)
+                        0.U(3.W), r_config.stop, r_config.parity, r_config.d8, r_config.en)
       }
       is (ADDR.CYCLE.U) {
         r_rdata := r_config.cycle
@@ -110,7 +110,7 @@ class Uart(p: UartParams) extends Module {
       is (ADDR.CONFIG.U) {
         when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
           w_config.en := io.b_mmap.get.write.data(0)
-          w_config.is8bit := io.b_mmap.get.write.data(1)
+          w_config.d8 := io.b_mmap.get.write.data(1)
           w_config.parity := io.b_mmap.get.write.data(2)
           w_config.stop := io.b_mmap.get.write.data(4, 3)
           w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)             

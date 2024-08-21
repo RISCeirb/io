@@ -1,13 +1,13 @@
 /*
- * File: tx.scala
+ * File: tx.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-28 10:03:45 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-21 08:23:55 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -109,7 +109,7 @@ class UartTx (p: UartParams) extends Module {
       when (m_ccnt.io.o_flag) {
         m_ccnt.io.i_init := true.B
         m_ccnt.io.i_en := false.B
-        when ((r_config.is8bit & (m_bcnt.io.o_val === 7.U)) | (~r_config.is8bit & (m_bcnt.io.o_val === 6.U))) {
+        when ((r_config.d8 & (m_bcnt.io.o_val === 7.U)) | (~r_config.d8 & (m_bcnt.io.o_val === 6.U))) {
           m_bcnt.io.i_init := true.B
           m_bcnt.io.i_en := false.B
           when (r_config.parity) {
