@@ -1,10 +1,10 @@
 /*
- * File: configs.scala
+ * File: configs.scala                                                         *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-19 02:46:56 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-21 09:31:22 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -58,11 +58,12 @@ object IOCoreConfigBase extends IOCoreConfig (
     "h00000200",
     "h00000240"
   ),
-  nCTimerIrqId = Array(
+  nCTimerIrqMap = Array(
     16, 17
   ),
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),
-  nPltfIrqId = Array()
+  nIrqBusBit = 32,
+  nIrqBusMap = Array()
 )

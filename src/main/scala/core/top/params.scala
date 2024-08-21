@@ -1,10 +1,10 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-19 02:44:55 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-21 09:31:33 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -56,12 +56,12 @@ trait IOCoreParams extends MilkMemParams
   def nMTimerOffset: String 
   def nCTimerOffset: Array[String]
   def nCTimer: Int = nCTimerOffset.size
-  def nCTimerIrqId: Array[Int]
+  def nCTimerIrqMap: Array[Int]
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nPltfIrqId: Array[Int]
-  def nPltfIrq: Int = nPltfIrqId.size
+  def nIrqBusBit: Int
+  def nIrqBusMap: Array[Int]
   
   def pMTimer: TimerParams = new TimerConfig (
     isSim = isSim,
@@ -167,9 +167,10 @@ case class IOCoreConfig (
   useReqReg: Boolean,
   nMTimerOffset: String,
   nCTimerOffset: Array[String],
-  nCTimerIrqId: Array[Int],
+  nCTimerIrqMap: Array[Int],
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nPltfIrqId: Array[Int]
+  nIrqBusBit: Int,
+  nIrqBusMap: Array[Int]
 ) extends IOCoreParams

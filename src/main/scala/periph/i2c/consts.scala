@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 01:40:50 pm                                       *
+ * Last Modified: 2024-07-16 05:10:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,20 +28,20 @@ object ADDR {
   def RANGE     = 0x80
   def NBIT      = log2Ceil(RANGE)
 
-  def STATUS    = "h000"
-  def CONFIG    = "h004"
-  def CYCLE     = "h008"
-  def ADDR      = "h00c"
-  def CREQ      = "h010"
-  def DREQ      = "h018"
-  def READ      = "h020"
+  def CONFIG    = "h000"
+  def CYCLE     = "h004"
+  def STATUS    = "h008"
+  def ADDR      = "h010"
+  def CMD       = "h020"
+  def RX_DATA   = "h030"
+  def TX_DATA   = "h038"
 }
 
 // ******************************
 //            INTERNAL
 // ******************************
 object I2cFSM extends ChiselEnum {
-  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8STOP, s9DELAY = Value
+  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8RESTART, s9STOP, s10DELAY = Value
 }
 
 object BIT {

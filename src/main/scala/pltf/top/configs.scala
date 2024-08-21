@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 04:13:35 pm                                       *
+ * Last Modified: 2024-08-21 09:32:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,16 +35,22 @@ object IOPltfConfigBase extends IOPltfConfig (
 
   isSim = true,
   
+  nContext = 1,
   nAddrBit = 32,
   nAddrBase = "h18000000",
 
   useHw = false,
 
   useReqReg = false,
+  nIrqBusBit = 32,
+  nPlicOffset = "h00000000",
+  nPlicPrio = 8,
+  nSwIrqOffset = "h04013000",
   nPAdvTimerOffset = Array(
     "h04000000",
     "h04000080"
   ),
+  nPAdvTimerIrqBus = Array(1, 2),
   nPTimerOffset = Array(
     "h04000100",
     "h04000140"

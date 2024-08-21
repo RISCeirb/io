@@ -1,10 +1,10 @@
 /*
- * File: dma.scala
+ * File: dma.scala                                                             *
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-20 09:07:36 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-21 09:32:06 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -89,10 +89,10 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------
   //              READ
   // ------------------------------
-  m_mmap.io.b_dma.rdata := r_rdata
+  m_mmap.io.b_dma.read.data := r_rdata
 
   r_rdata := 0.U
-  switch (m_mmap.io.b_dma.addr) {
+  switch (m_mmap.io.b_dma.read.addr) {
     is (ADDR.STATUS.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W),
@@ -166,8 +166,8 @@ class Dma (p: DmaParams) extends Module {
   // ------------------------------
   w_config.start := false.B
 
-  when (m_mmap.io.b_dma.wen.orR & r_status.idle) {
-    w_status.hart := m_mmap.io.b_dma.hart
+  when (m_mmap.io.b_dma.write.en.orR & r_status.idle) {
+    w_status.hart := m_mmap.io.b_dma.write.hart
     w_status.size := SIZE.B1.U
     for (b <- 1 to log2Ceil(p.nDataByte)) {
       when ((w_config.maddr(b - 1, 0) === 0.U) & (w_config.saddr(b - 1, 0) === 0.U)) {
@@ -181,17 +181,17 @@ class Dma (p: DmaParams) extends Module {
     }
   }    
 
-  switch (m_mmap.io.b_dma.addr) {
+  switch (m_mmap.io.b_dma.write.addr) {
     is (ADDR.CONFIG.U) {
-      when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(0) & m_mmap.io.b_dma.wen(3)) {  
-        w_config.start := m_mmap.io.b_dma.wdata(0)
-        w_config.rw := m_mmap.io.b_dma.wdata(1)
-        w_config.size := m_mmap.io.b_dma.wdata(2 + SIZE.NBIT - 1, 2)
-        w_config.mmode := m_mmap.io.b_dma.wdata(8 + MMODE.NBIT - 1, 8)
-        w_config.smode := m_mmap.io.b_dma.wdata(16 + SMODE.NBIT - 1, 16)  
+      when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(0) & m_mmap.io.b_dma.write.en(3)) {  
+        w_config.start := m_mmap.io.b_dma.write.data(0)
+        w_config.rw := m_mmap.io.b_dma.write.data(1)
+        w_config.size := m_mmap.io.b_dma.write.data(2 + SIZE.NBIT - 1, 2)
+        w_config.mmode := m_mmap.io.b_dma.write.data(8 + MMODE.NBIT - 1, 8)
+        w_config.smode := m_mmap.io.b_dma.write.data(16 + SMODE.NBIT - 1, 16)  
 
-        when (m_mmap.io.b_dma.wen(0) & m_mmap.io.b_dma.wen(3) & r_status.idle) {
-          r_status.hart := m_mmap.io.b_dma.hart
+        when (m_mmap.io.b_dma.write.en(0) & m_mmap.io.b_dma.write.en(3) & r_status.idle) {
+          r_status.hart := m_mmap.io.b_dma.write.hart
           r_status.size := SIZE.B1.U
           for (b <- 1 to log2Ceil(p.nDataByte)) {
             when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
@@ -211,8 +211,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
@@ -222,8 +222,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
@@ -233,8 +233,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
@@ -244,8 +244,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
@@ -255,8 +255,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.offset.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.offset := w_wbyte.asTypeOf(w_config.offset)
@@ -266,8 +266,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.offset.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.offset := w_wbyte.asTypeOf(w_config.offset)
@@ -277,8 +277,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -288,8 +288,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -299,8 +299,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(8 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(8 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -310,8 +310,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(12 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(12 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -321,8 +321,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(16 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(16 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -332,8 +332,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(20 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(20 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -343,8 +343,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(24 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(24 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -354,8 +354,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(28 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(28 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
@@ -365,8 +365,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
@@ -376,8 +376,8 @@ class Dma (p: DmaParams) extends Module {
 
       w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.wen(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
+          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
@@ -476,10 +476,10 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   def report(): Unit = {
     println("------------------------------")
-    println("Memory: DMA")
-    println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
-    println("Memory size:  0x" + p.nByte.substring(1))
+    println("Controller: DMA")
     println("Data size: " + p.nDataBit)
+    println("Address base: 0x" + p.nAddrBase.substring(1))
+    println("Memory size: 0x" + p.nByte.substring(1))
     println("------------------------------")
   }
 

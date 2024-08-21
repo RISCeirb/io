@@ -1,10 +1,10 @@
 /*
- * File: configs.scala                                                         *
+ * File: configs.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:36:54 am                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-19 10:08:32 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -20,13 +20,12 @@ import chisel3.util._
 
 
 object PlicConfigBase extends PlicConfig (
-  nDataBit = 32,
+  isSim = true,
 
-  nPlicContext = 1,
-  nPlicCauseUse = CAUSE.USE(
-    useDma = false,
-    nUart = 1,
-    nPTimer = 2
-  ),
-  nPlicPrio = 32
+  nHart = 1,
+  nDataByte = 4,
+
+  nContext = 2,
+  nSource = 32,
+  nPrio = 16
 )

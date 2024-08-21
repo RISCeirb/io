@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 01:21:42 pm                                       *
+ * Last Modified: 2024-07-16 03:18:05 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -51,6 +51,7 @@ class I2cConfigBus extends Bundle {
 
 class I2cCtrlBus extends Bundle {
   val rw = Bool()
+  val re = Bool()
   val mb = Bool()
 }
 
