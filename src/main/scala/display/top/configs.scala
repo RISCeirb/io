@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 09:06:31 am                                       *
+ * Last Modified: 2024-08-21 10:04:48 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,7 +29,9 @@ object DisplayConfigBase extends DisplayConfig (
     nHart = 1,
     nAddrBit = 32,
     useAmo = false,
-    nDataByte = 16
+    nDataByte = 16,
+
+    useHw = false
   ),
   pPort = Array(new MilkConfig(
     isSim = true,
@@ -38,10 +40,14 @@ object DisplayConfigBase extends DisplayConfig (
     nHart = 1,
     nAddrBit = 32,
     useAmo = false,
-    nDataByte = 4
+    nDataByte = 4,
+
+    useHw = false
   )),
 
   nAddrBase = "h1e000000",
+
+  useHw = false,
   
   useReqReg = true,
 

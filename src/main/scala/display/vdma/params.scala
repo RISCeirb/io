@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 10:56:19 am                                       *
+ * Last Modified: 2024-08-21 09:43:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -32,6 +32,8 @@ trait VdmaParams extends GenParams {
   def nAddrBit: Int = pMilk.nAddrBit
   def nDataByte: Int = pMilk.nDataByte
   def nDataBit: Int = nDataByte * 8
+
+  def useHw: Boolean = false
   
   def nMemFifoDepth: Int
   def nPxMax: Int

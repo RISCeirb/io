@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 10:56:42 am                                       *
+ * Last Modified: 2024-08-21 09:43:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,7 +29,9 @@ object VdmaConfigBase extends VdmaConfig (
     nHart = 1,
     nAddrBit = 32,
     useAmo = false,
-    nDataByte = 16
+    nDataByte = 16,
+
+    useHw = false
   ), 
 
   nMemFifoDepth = 4,

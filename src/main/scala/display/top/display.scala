@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-12 10:07:41 am                                       *
+ * Last Modified: 2024-08-21 09:58:21 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -26,6 +26,8 @@ import herd.io.display.vga._
 
 class Display (p: DisplayParams) extends Module {  
   val io = IO(new Bundle {
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+
     val b_port = Flipped(new MilkIO(p.pPort(0)))
     
     val clk_vdma = Input(Clock())
@@ -68,6 +70,8 @@ class Display (p: DisplayParams) extends Module {
   // ******************************
   //       MEMORY MAPPED BUS
   // ******************************
+  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+  
   m_mmap.io.b_port <> io.b_port
 
   // ------------------------------

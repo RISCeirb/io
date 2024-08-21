@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:36:21 pm                                       *
+ * Last Modified: 2024-08-21 09:59:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,7 +28,9 @@ class MMap (p: DisplayParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for MMap.")
   require(((p.pPort(0).nDataBit == 32) || (p.pPort(0).nDataBit == 64)), "MMap must have 32 or 64 data bits.")
 
-  val io = IO(new Bundle {        
+  val io = IO(new Bundle {    
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_display = Flipped(new PeriphMMapIO(p))
@@ -68,6 +70,7 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
+  if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_in <> io.b_port.req
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
@@ -116,6 +119,7 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //           REGISTER
   // ------------------------------  
+  if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
   for (h <- 0 until p.nHart) {
     m_ack.io.i_flush(h) := false.B
   }
@@ -140,6 +144,7 @@ class MMap (p: DisplayParams) extends Module {
 
   // Write
   if (!p.pPort(0).readOnly) {
+    if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
     m_wmilk.get.io.b_in <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
@@ -182,6 +187,19 @@ class MMap (p: DisplayParams) extends Module {
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
 
+  // ******************************
+  //               HW
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      if (!p.readOnly)  {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.get.io.b_hw.get(h).free
+      } else {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
+      }
+    }
+  }
+  
   // ******************************
   //           SIMULATION
   // ******************************

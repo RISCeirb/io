@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-12 09:51:54 am                                       *
+ * Last Modified: 2024-08-21 10:04:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -39,6 +39,8 @@ trait DisplayParams extends PeriphParams
   def nByte: String = "h00000100"
   def nDataByte: Int = pMilk.nDataByte
   def readOnly: Boolean = pMilk.readOnly
+
+  def useHw: Boolean
 
   def useMMap: Boolean = true
   def nMMapByte: Int = ADDR.RANGE
@@ -82,6 +84,8 @@ case class DisplayConfig (
   pPort: Array[MilkParams],
 
   nAddrBase: String,
+
+  useHw: Boolean,
   
   useReqReg: Boolean,
   nVdmaMemFifoDepth: Int,
