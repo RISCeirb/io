@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-10 09:00:15 am                                       *
+ * Last Modified: 2024-08-22 10:18:06 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -48,10 +48,11 @@ object BIT {
 }
 
 object IRQ {
-  def NBIT  = 2
+  def NBIT  = 3
 
-  def B1    = 0.U(NBIT.W)
-  def B2    = 1.U(NBIT.W)
-  def B4    = 2.U(NBIT.W)
-  def B8    = 3.U(NBIT.W)
+  def B0    = 0.U(NBIT.W)
+  def B1    = 1.U(NBIT.W)
+  def B2    = 2.U(NBIT.W)
+  def B4    = 3.U(NBIT.W)
+  def B8    = 4.U(NBIT.W)
 }

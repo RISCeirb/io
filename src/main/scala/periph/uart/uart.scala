@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 08:24:00 am                                       *
+ * Last Modified: 2024-08-22 10:21:54 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -76,7 +76,7 @@ class Uart(p: UartParams) extends Module {
     r_rdata := 0.U
     switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
-        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+        r_rdata := Cat( 0.U(3.W), r_config.irq_tx, 0.U(1.W), r_config.irq_rx,
                         0.U(8.W),
                         0.U(8.W),
                         0.U(3.W), r_config.stop, r_config.parity, r_config.d8, r_config.en)
@@ -113,7 +113,8 @@ class Uart(p: UartParams) extends Module {
           w_config.d8 := io.b_mmap.get.write.data(1)
           w_config.parity := io.b_mmap.get.write.data(2)
           w_config.stop := io.b_mmap.get.write.data(4, 3)
-          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)             
+          w_config.irq_rx := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)   
+          w_config.irq_tx := io.b_mmap.get.write.data(28)             
         }        
       }
       is (ADDR.CYCLE.U) {
@@ -142,10 +143,11 @@ class Uart(p: UartParams) extends Module {
     // ------------------------------
     //           INTERRUPTS
     // ------------------------------
-    io.o_irq_tx.get := ~r_status.tx_idle & m_ctrl.io.o_status.tx_idle
+    io.o_irq_tx.get := w_config.irq_tx & ~r_status.tx_idle & m_ctrl.io.o_status.tx_idle
 
     io.o_irq_rx.get := false.B
-    switch (w_config.irq) {
+    switch (w_config.irq_rx) {
+      is (IRQ.B0)   { io.o_irq_rx.get := false.B}
       is (IRQ.B1)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(0).valid}
       is (IRQ.B2)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(1).valid}
       is (IRQ.B4)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(3).valid}
