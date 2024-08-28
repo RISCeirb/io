@@ -1,10 +1,10 @@
 /*
- * File: rx.scala
+ * File: rx.scala                                                              *
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 09:15:51 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-28 11:23:43 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -578,7 +578,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   val m_flow_in = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), 1, 1, false))}
   val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
   val m_flow_out = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxFlowDepth, 1, p.nDataByte, false))
-  val m_buf = if (p.nRxBuffer > 0) Some(Module(new Data2ClkRam("", p.nRxBufferData, p.nDataByte))) else None
+  val m_buf = if (p.nRxBuffer > 0) Some(Module(new Byte2ClkRam("", p.nRxBufferData, p.nDataByte))) else None
 
   // ******************************
   //             STATUS

@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 08:28:47 am                                       *
+ * Last Modified: 2024-08-28 02:51:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,8 +29,8 @@ trait VgaParams extends GenParams {
 
   def hasRes: Array[String]
   def nInPx: Int
-  def nFifoDepth: Int
-  def nFifoSync: Int
+  def nBufferDepth: Int
+  def nBufferSync: Int
   def nTimingBit: Int = {
     if (hasRes.contains("1920x1080p 60Hz")) {
       return 12
@@ -47,6 +47,6 @@ case class VgaConfig (
 
   hasRes: Array[String],
   nInPx: Int,
-  nFifoDepth: Int,
-  nFifoSync: Int
+  nBufferDepth: Int,
+  nBufferSync: Int
 ) extends VgaParams

@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 08:28:56 am                                       *
+ * Last Modified: 2024-08-28 03:10:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -38,24 +38,25 @@ class Vga (p: VgaParams) extends Module {
   // ******************************
   //      INPUT/VGA CLOCK DOMAIN
   // ******************************  
-  val m_afifo = Module(new GenAFifo(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nFifoDepth, p.nFifoSync))
+//  val m_abuf = Module(new GenAFifo(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync))
+  val m_abuf = Module(new GenAFifoRam(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync, false))
 
-  m_afifo.io.clk_in := io.clk_in
-  m_afifo.io.rst_in := io.rst_in
-  m_afifo.io.b_in <> io.b_in
+  m_abuf.io.clk_in := io.clk_in
+  m_abuf.io.rst_in := io.rst_in
+  m_abuf.io.b_in <> io.b_in
 
-  m_afifo.io.clk_out := io.clk_vga
-  m_afifo.io.rst_out := io.rst_vga
+  m_abuf.io.clk_out := io.clk_vga
+  m_abuf.io.rst_out := io.rst_vga
 
   // ******************************
   //        VGA CLOCK DOMAIN
   // ******************************
-  withClockAndReset(io.clk_vga, io.rst_vga) {
+  withClockAndReset(io.clk_vga, io.rst_vga) {    
     val m_px = Module(new Px(p))
     val m_timing = Module(new Timing(p))
     val m_ctrl =  Module(new Ctrl(p))
 
-    m_px.io.b_in <> m_afifo.io.b_out  
+    m_px.io.b_in <> m_abuf.io.b_out  
 
     m_timing.io.i_config := io.i_config
     m_timing.io.i_sync := m_ctrl.io.o_sync
