@@ -1,10 +1,10 @@
 /*
- * File: rx.scala
+ * File: rx.scala                                                              *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-28 10:03:33 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-08-21 08:24:02 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -124,7 +124,7 @@ class UartRx (p: UartParams) extends Module {
         r_par_calc := r_par_calc ^ m_sample.io.o_data
         m_ccnt.io.i_init := true.B
         m_ccnt.io.i_en := false.B
-        when ((r_config.is8bit & (m_bcnt.io.o_val === 7.U)) | (~r_config.is8bit & (m_bcnt.io.o_val === 6.U))) {
+        when ((r_config.d8 & (m_bcnt.io.o_val === 7.U)) | (~r_config.d8 & (m_bcnt.io.o_val === 6.U))) {
           m_bcnt.io.i_init := true.B
           m_bcnt.io.i_en := false.B
           when (r_config.parity) {

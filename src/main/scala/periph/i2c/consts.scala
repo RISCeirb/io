@@ -1,10 +1,10 @@
 /*
- * File: consts.scala                                                          *
+ * File: consts.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 05:10:30 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-29 02:41:05 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -55,8 +55,8 @@ object BIT {
 object IRQ {
   def NBIT  = 2
 
-  def B1    = 0.U(NBIT.W)
-  def B2    = 1.U(NBIT.W)
-  def B4    = 2.U(NBIT.W)
-  def B8    = 3.U(NBIT.W)
+  def BX    = 0.U(NBIT.W)
+  def B1    = 1.U(NBIT.W)
+  def B2    = 2.U(NBIT.W)
+  def B4    = 3.U(NBIT.W)
 }

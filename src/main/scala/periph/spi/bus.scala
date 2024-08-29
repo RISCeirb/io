@@ -1,10 +1,10 @@
 /*
- * File: bus.scala                                                             *
+ * File: bus.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 01:21:55 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-29 02:42:48 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -35,12 +35,6 @@ class SpiIO (nSlave: Int) extends Bundle {
 // ******************************
 //            CONTROL
 // ******************************
-class SpiStatusBus(p: SpiParams) extends Bundle {
-  val idle = Bool()
-  val full = Vec(4, Bool())
-  val av = Vec(4, Bool())
-}
-
 class SpiConfigBus(p: SpiParams) extends Bundle {
   val en = Bool()
   val cpol = Bool()
@@ -50,6 +44,12 @@ class SpiConfigBus(p: SpiParams) extends Bundle {
   val slave = UInt(log2Ceil(p.nSlave).W)
   val big = Bool()
   val irq = UInt(IRQ.NBIT.W)
+}
+
+class SpiStatusBus(p: SpiParams) extends Bundle {
+  val idle = Bool()
+  val full = Vec(4, Bool())
+  val av = Vec(4, Bool())
 }
 
 class SpiCtrlBus extends Bundle {

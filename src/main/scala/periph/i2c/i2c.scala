@@ -1,10 +1,10 @@
 /*
- * File: i2c.scala                                                             *
+ * File: i2c.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 05:10:34 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-29 02:44:39 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -287,6 +287,7 @@ class I2cCtrl (p: I2cParams) extends Module {
       }.elsewhen (w_restart) {
         r_fsm := s8RESTART    
 
+        r_addr := io.i_config.addr
         r_ctrl := io.b_in.ctrl.get   
         r_data := io.b_in.data.get   
 
@@ -348,8 +349,7 @@ class I2cCtrl (p: I2cParams) extends Module {
 
 class I2c (p: I2cParams) extends Module {  
   val io = IO(new Bundle {
-    val o_irq_req = if (p.useMMap) Some(Output(Bool())) else None
-    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
+    val o_irq = if (p.useMMap) Some(Output(Bool())) else None
 
     val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
@@ -417,7 +417,7 @@ class I2c (p: I2cParams) extends Module {
     r_rdata := 0.U
     switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
-        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+        r_rdata := Cat( 0.U((6 - IRQ.NBIT).W), r_config.irq_read, r_config.irq_idle, r_config.irq_en,
                         0.U(8.W),
                         0.U(8.W), 
                         0.U(7.W), r_config.en)
@@ -454,7 +454,9 @@ class I2c (p: I2cParams) extends Module {
       is (ADDR.CONFIG.U) {
         when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
           w_config.en := io.b_mmap.get.write.data(0)
-          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)        
+          w_config.irq_en := io.b_mmap.get.write.data(24)   
+          w_config.irq_idle := io.b_mmap.get.write.data(25)     
+          w_config.irq_read := io.b_mmap.get.write.data(26 + IRQ.NBIT - 1, 26)      
         }        
       }
       is (ADDR.CYCLE.U) {
@@ -494,17 +496,29 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //           INTERRUPT
     // ------------------------------
-    io.o_irq_req.get := ~r_status.idle & m_ctrl.io.o_idle
+    io.o_irq.get := false.B
 
-    io.o_irq_read.get := false.B
-    switch (w_config.irq) {
-      is (IRQ.B1)   { io.o_irq_read.get := m_rx.io.o_val(0).valid}
-      is (IRQ.B2)   { io.o_irq_read.get := m_rx.io.o_val(1).valid}
-      is (IRQ.B4)   { io.o_irq_read.get := m_rx.io.o_val(3).valid}
-      is (IRQ.B8)   {
-        if (p.nDataByte >= 8) {
-                      io.o_irq_read.get := m_rx.io.o_val(7).valid
-        }      
+    when (w_config.irq_en) {
+      when (w_config.irq_idle & ~r_status.idle & m_ctrl.io.o_idle) {
+        io.o_irq.get := true.B
+      }
+
+      switch (w_config.irq_read) {
+        is (IRQ.B1)   {
+          when (m_rx.io.o_val(0).valid) {
+            io.o_irq.get := true.B
+          }
+        }
+        is (IRQ.B2)   {
+          when (m_rx.io.o_val(1).valid) {
+            io.o_irq.get := true.B
+          }
+        }
+        is (IRQ.B4)   {
+          when (m_rx.io.o_val(3).valid) {
+            io.o_irq.get := true.B
+          }
+        }
       }
     }
 
