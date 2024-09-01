@@ -22,7 +22,7 @@ import scala.math._
 import herd.common.gen._
 import herd.common.mem.ram._
 import herd.common.mem.milk.{SIZE}
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 
 
 class EthMacRxIntf (p: EthMacParams) extends Module {  

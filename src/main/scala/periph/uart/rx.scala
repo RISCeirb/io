@@ -20,7 +20,7 @@ import chisel3.util._
 import scala.math._
 
 import herd.common.gen._
-import herd.common.tools.{Sample, Counter}
+import herd.common.util.{Sample, Counter}
 
 
 class UartRx (p: UartParams) extends Module {
