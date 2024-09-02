@@ -1,10 +1,10 @@
 /*
- * File: advtimer.scala
+ * File: advtimer.scala                                                        *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-20 08:12:42 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-02 12:50:42 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -185,7 +185,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   w_status.over := r_config.en & (r_cnt >= r_config.max)
   w_status.cco := r_config.en & (r_cnt === r_config.ccd)
 
-  when (~io.b_mmap.write.en.asUInt.orR | (io.b_mmap.write.addr =/= ADDR.CNT.U) | (io.b_mmap.write.addr =/= ADDR.CNTH.U)) {
+  when (~io.b_mmap.write.en.asUInt.orR | ((io.b_mmap.write.addr =/= ADDR.CNT.U) & (io.b_mmap.write.addr =/= ADDR.CNTH.U))) {
     when (r_config.en) {
       when (w_status.over) {
         w_cnt := 0.U

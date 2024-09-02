@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:31:27 pm                                       *
+ * Last Modified: 2024-09-02 01:12:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,28 +28,28 @@ class Timer(p: TimerParams) extends Module {
     val o_irq = Output(Bool()) 
   })
 
-  val init_status = Wire(new TimerStatusBus())
   val init_config = Wire(new TimerConfigBus())
+  val init_status = Wire(new TimerStatusBus())
 
-  init_status := DontCare
   init_config := DontCare
   init_config.en := false.B
+  init_status := DontCare
   
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_cnt = RegInit(0.U(64.W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new TimerStatusBus())
   val w_config = Wire(new TimerConfigBus())
+  val w_status = Wire(new TimerStatusBus())
   val w_cnt = Wire(UInt(64.W))
 
-  w_status := r_status
   w_config := r_config
+  w_status := r_status
   w_cnt := r_cnt
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
   r_cnt := w_cnt
 
   // ******************************
@@ -59,17 +59,17 @@ class Timer(p: TimerParams) extends Module {
 
   r_rdata := 0.U
   switch (io.b_mmap.read.addr) {
-    is (ADDR.STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(8.W), 
-                      0.U(8.W),
-                      0.U(7.W), r_status.over)
-    }
     is (ADDR.CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W), 
                       0.U(8.W),
                       0.U(7.W), r_config.en)
+    }
+    is (ADDR.STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W), 
+                      0.U(8.W),
+                      0.U(7.W), r_status.over)
     }
     is (ADDR.CNT.U) {
       r_rdata := r_cnt
@@ -145,13 +145,9 @@ class Timer(p: TimerParams) extends Module {
   // ******************************
   w_status.over := r_config.en & (r_cnt >= r_config.max)
 
-  when (~io.b_mmap.write.en.asUInt.orR | (io.b_mmap.write.addr =/= ADDR.CNT.U) | (io.b_mmap.write.addr =/= ADDR.CNTH.U)) {
+  when (~io.b_mmap.write.en.asUInt.orR | ((io.b_mmap.write.addr =/= ADDR.CNT.U) & (io.b_mmap.write.addr =/= ADDR.CNTH.U))) {
     when (r_config.en) {
-      when (w_status.over) {
-        w_cnt := 0.U
-      }.otherwise {
-        w_cnt := r_cnt + 1.U
-      }      
+      w_cnt := r_cnt + 1.U            
     } 
   }
 
