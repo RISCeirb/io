@@ -1,10 +1,10 @@
 /*
- * File: bus.scala
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-29 10:50:48 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-03 01:05:36 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -52,9 +52,13 @@ class I2cConfigBus extends Bundle {
 }
 
 class I2cCtrlBus extends Bundle {
-  val rw = Bool()
+  val op = UInt(OP.NBIT.W)
   val re = Bool()
   val mb = Bool()
+
+  def rw(): Bool = {
+    return (op === OP.WRITE)
+  }
 }
 
 // ******************************

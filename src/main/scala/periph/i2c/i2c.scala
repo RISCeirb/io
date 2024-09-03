@@ -1,10 +1,10 @@
 /*
- * File: i2c.scala
+ * File: i2c.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-29 02:44:39 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-03 01:21:49 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -78,7 +78,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   val w_fall = (m_ccnt.io.o_val === ((r_config.cycle >> 1.U) + (r_config.cycle >> 2.U) - 1.U))
   val w_full = (m_ccnt.io.o_val === (r_config.cycle - 1.U))
 
-  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s9STOP) & (r_fsm =/= s10DELAY) & (r_fsm =/= s8RESTART)) {
+  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s10STOP) & (r_fsm =/= s11DELAY) & (r_fsm =/= s8RESTART)) {
     when (w_rise) {
       r_scl_out := 1.B
     }
@@ -89,7 +89,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     when (w_half) {
       r_scl_out := 0.B
     }    
-  }.elsewhen ((r_fsm === s9STOP) | (r_fsm === s8RESTART)) {
+  }.elsewhen ((r_fsm === s10STOP) | (r_fsm === s8RESTART)) {
     when (w_half) {
       r_scl_out := 1.B
     }   
@@ -114,7 +114,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   io.b_i2c.sda.eno := r_sda_eno
   io.b_i2c.sda.out := r_sda_out
 
-  w_same := io.b_in.valid & io.b_in.ctrl.get.mb & (r_ctrl.rw === io.b_in.ctrl.get.rw) & (r_config.addr === io.i_config.addr)
+  w_same := io.b_in.valid & io.b_in.ctrl.get.mb & (r_ctrl.op === io.b_in.ctrl.get.op) & (r_config.addr === io.i_config.addr)
   w_restart := io.b_in.valid & io.b_in.ctrl.get.re & (r_config.addr === io.i_config.addr)
 
   when (w_half) {
@@ -197,7 +197,12 @@ class I2cCtrl (p: I2cParams) extends Module {
     //          ADDRESS ACK
     // ------------------------------
     is (s4AACK) {
-      when (w_full) {
+      when (m_ccnt.io.o_val === (r_config.cycle - 2.U)) {
+        when (r_ctrl.op === OP.SCAN) {
+          r_fsm := s9SCAN
+          r_data := Mux(r_sample, 0.U, 1.U)
+        }
+      }.elsewhen (w_full) {
         when (~r_sample) {
           r_fsm := s5DATA
 
@@ -206,14 +211,14 @@ class I2cCtrl (p: I2cParams) extends Module {
           r_sda_eno := r_ctrl.rw    
           r_sda_out := r_data(7) 
         }.otherwise {
-          r_fsm := s9STOP
+          r_fsm := s10STOP
 
           r_scl_eno := true.B    
           r_sda_eno := true.B    
           r_sda_out := BIT.STOP.B
 
           r_err_aa := 1.B
-        }        
+        }              
       }
     }
 
@@ -261,7 +266,7 @@ class I2cCtrl (p: I2cParams) extends Module {
       }
 
       when (w_full) {
-        r_fsm := s9STOP
+        r_fsm := s10STOP
 
         r_scl_eno := true.B    
         r_sda_eno := true.B    
@@ -295,7 +300,7 @@ class I2cCtrl (p: I2cParams) extends Module {
         r_sda_eno := true.B    
         r_sda_out := BIT.IDLE.B
       }.otherwise {
-        r_fsm := s9STOP
+        r_fsm := s10STOP
 
         r_scl_eno := true.B    
         r_sda_eno := true.B    
@@ -317,11 +322,24 @@ class I2cCtrl (p: I2cParams) extends Module {
     }
 
     // ------------------------------
+    //             SCAN
+    // ------------------------------
+    is (s9SCAN) {
+      r_fsm := s10STOP
+      
+      io.b_out.valid := true.B
+
+      r_scl_eno := true.B    
+      r_sda_eno := true.B    
+      r_sda_out := BIT.STOP.B      
+    }
+
+    // ------------------------------
     //             STOP
     // ------------------------------
-    is (s9STOP) {
+    is (s10STOP) {
       when (w_full) {
-        r_fsm := s10DELAY
+        r_fsm := s11DELAY
 
         r_scl_eno := false.B    
         r_sda_eno := false.B  
@@ -332,7 +350,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     // ------------------------------
     //             DELAY
     // ------------------------------
-    is (s10DELAY) {
+    is (s11DELAY) {
       when (w_full) {
         r_fsm := s0IDLE
       }
@@ -477,7 +495,7 @@ class I2c (p: I2cParams) extends Module {
     for (b <- 0 until p.nDataByte) {
       m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
       m_cmd.io.b_in(b).hart := 0.U
-      m_cmd.io.b_in(b).ctrl.get.rw := io.b_mmap.get.write.data(8 * b)
+      m_cmd.io.b_in(b).ctrl.get.op := io.b_mmap.get.write.data(8 * b + 1, 8 * b)
       m_cmd.io.b_in(b).ctrl.get.re := io.b_mmap.get.write.data(8 * b + 6)
       m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b + 7)
 
