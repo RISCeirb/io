@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-04 08:01:50 am                                       *
+ * Last Modified: 2024-09-04 08:27:47 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,7 +31,7 @@ trait I2cParams extends PeriphParams {
   def useMMap: Boolean
   def nMMapByte: Int = ADDR.RANGE
   def nBufferDepth: Int
-  def nTarget: Int
+  def nChannel: Int
 }
 
 case class I2cConfig (
@@ -40,5 +40,5 @@ case class I2cConfig (
   nDataByte: Int,
   useMMap: Boolean,
   nBufferDepth: Int,
-  nTarget: Int
+  nChannel: Int
 ) extends I2cParams

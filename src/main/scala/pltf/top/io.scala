@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-04 10:06:32 am                                       *
+ * Last Modified: 2024-09-04 08:28:33 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -60,7 +60,7 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_uart = Vec(p.nUart, new UartIO())
     val b_i2c = MixedVec(
       for (pi <- p.pI2c) yield {
-        Vec(pi.nTarget, new I2cIO())
+        Vec(pi.nChannel, new I2cIO())
       }
     )
     val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
@@ -77,7 +77,6 @@ class IOPltf (p: IOPltfParams) extends Module {
     val b_d32 = Vec(p.nD32, new D32IO())
 
     val o_dbg = if (p.nEthMac > 0) Some(Output(new EthMacDebug())) else None
-    val o_dbg_i2c = Output(Vec(p.nI2c, UInt(6.W)))
   })
 
   // ******************************
@@ -205,7 +204,6 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (i <- 0 until p.nI2c) {
     m_i2c(i).io.b_mmap.get <> m_mmap.io.b_i2c(i)
     m_i2c(i).io.b_i2c <> io.b_i2c(i)
-    io.o_dbg_i2c(i) := m_i2c(i).io.o_dbg
   }
 
   // ******************************

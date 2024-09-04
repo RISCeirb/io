@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-04 08:01:58 am                                       *
+ * Last Modified: 2024-09-04 08:27:53 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,6 +25,6 @@ object I2cConfigBase extends I2cConfig (
   nDataByte = 4,
   useMMap = true,
   nBufferDepth = 8,
-  nTarget = 2
+  nChannel = 2
 )
 
