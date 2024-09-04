@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-03 01:21:49 pm                                       *
+ * Last Modified: 2024-09-04 10:11:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -376,7 +376,9 @@ class I2c (p: I2cParams) extends Module {
 
     val b_port = if (!p.useMMap) Some(new I2cPortIO(p, p.nDataByte)) else None
 
-    val b_i2c = new I2cIO()
+    val b_i2c = Vec(p.nTarget, new I2cIO())
+
+    val o_dbg = Output(UInt(6.W))
   })
 
   val m_cmd = Module(new GenFifo(p,new I2cCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
@@ -577,7 +579,48 @@ class I2c (p: I2cParams) extends Module {
   // ******************************
   //              I/O
   // ******************************
-  m_ctrl.io.b_i2c <> io.b_i2c
+  val w_i2c_sda_in = Wire(Vec(p.nTarget + 1, Vec(p.nTarget + 1, Bool())))
+
+  w_i2c_sda_in(0)(0) := 1.B
+  for (t <- 1 to p.nTarget) {
+    w_i2c_sda_in(0)(t) := io.b_i2c(t - 1).sda.in
+  }
+
+  for (t0 <- 1 to p.nTarget) {
+    w_i2c_sda_in(t0)(0) := m_ctrl.io.b_i2c.sda.out
+    for (t1 <- 1 to p.nTarget) {
+      if (t1 == t0) {
+        w_i2c_sda_in(t0)(t1) := 1.B
+      } else {
+        w_i2c_sda_in(t0)(t1) := io.b_i2c(t1 - 1).sda.in
+      }
+    }
+  }
+
+  m_ctrl.io.b_i2c.scl.in := 1.B
+  m_ctrl.io.b_i2c.sda.in := w_i2c_sda_in(0).asUInt.andR
+  for (t <- 0 until p.nTarget) {
+    io.b_i2c(t).scl.eno := m_ctrl.io.b_i2c.scl.eno
+    io.b_i2c(t).scl.out := m_ctrl.io.b_i2c.scl.out
+    io.b_i2c(t).sda.eno := m_ctrl.io.b_i2c.sda.eno
+    io.b_i2c(t).sda.out := w_i2c_sda_in(t + 1).asUInt.andR
+  }
+
+  io.o_dbg := Cat(
+    w_i2c_sda_in(0).asUInt.andR,
+    m_ctrl.io.b_i2c.sda.out,
+    m_ctrl.io.b_i2c.sda.eno,
+    1.B,
+    m_ctrl.io.b_i2c.scl.out,
+    m_ctrl.io.b_i2c.scl.eno
+  )
+
+//  io.o_dbg(0) := m_ctrl.io.b_i2c.scl.eno
+//  io.o_dbg(1) := m_ctrl.io.b_i2c.scl.out
+//  io.o_dbg(2) := 1.B
+//  io.o_dbg(3) := m_ctrl.io.b_i2c.sda.eno
+//  io.o_dbg(4) := m_ctrl.io.b_i2c.sda.out
+//  io.o_dbg(5) := w_i2c_sda_in(0).asUInt.andR
 
   // ******************************
   //           SIMULATION

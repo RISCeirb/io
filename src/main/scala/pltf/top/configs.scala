@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:37:02 am                                       *
+ * Last Modified: 2024-09-04 08:24:22 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -57,8 +57,7 @@ object IOPltfConfigBase extends IOPltfConfig (
     "h04011080"
   ),
   nSpiSlave = Array(
-    1,
-    4
+    1, 4
   ),
   nSpiFifoDepth = 8,
   nUartOffset = Array(
@@ -69,6 +68,9 @@ object IOPltfConfigBase extends IOPltfConfig (
     "h04011400"
   ),
   nI2cFifoDepth = 8,
+  nI2cTarget = Array(
+    1, 2
+  ),
   nScan7sOffset = Array(
     "h04012000"
   ),
