@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
- * Created Date: 2023-02-25 09:48:16 pm                                        *
+ * File: config.scala                                                          *
+ * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 03:05:37 pm                                       *
+ * Last Modified: 2024-09-05 01:55:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,17 +13,39 @@
  */
 
 
-package herd.io.periph.ps2
+package herd.io.dma
 
 import chisel3._
 import chisel3.util._
 
+import herd.common.mem.milk._
 
-object Ps2ConfigBase extends Ps2Config (
-  isSim = true,
+
+object DmaConfigBase extends DmaConfig (
+  pMilk = new MilkConfig(
+    isSim = true,
+
+    readOnly = false,
+    nHart = 1,
+    nAddrBit = 32,
+    useAmo = false,
+    nDataByte = 4
+  ),
+  pPort = Array(new MilkConfig(
+    isSim = true,
+    
+    readOnly = false,
+    nHart = 1,
+    nAddrBit = 32,
+    useAmo = false,
+    nDataByte = 4
+  )),
+
+  nAddrBase = "h1f000000",
   
-  nDataByte = 4,
-  useMMap = false,
+  useReqReg = true,
+  nSpi = 1,
+  nMilkDepth = 4,
   nBufferDepth = 8
 )
 
