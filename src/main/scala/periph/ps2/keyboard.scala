@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 import herd.io.periph._
 
 

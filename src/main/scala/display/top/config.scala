@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 09:06:31 am                                       *
+ * Last Modified: 2024-09-05 01:54:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -53,6 +53,6 @@ object DisplayConfigBase extends DisplayConfig (
     "1280x720p 60Hz", 
     "1920x1080p 60Hz"
   ),
-  nVgaFifoDepth = 8,
-  nVgaFifoSync = 2
+  nVgaBufferDepth = 8,
+  nVgaBufferSync = 2
 )

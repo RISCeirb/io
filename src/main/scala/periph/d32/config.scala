@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
- * Created Date: 2023-04-23 04:19:45 pm                                        *
+ * File: config.scala                                                          *
+ * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:33:00 am                                       *
+ * Last Modified: 2024-09-05 01:57:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,39 +13,17 @@
  */
 
 
-package herd.io.dma
+package herd.io.periph.d32
 
 import chisel3._
 import chisel3.util._
 
-import herd.common.mem.milk._
 
-
-object DmaConfigBase extends DmaConfig (
-  pMilk = new MilkConfig(
-    isSim = true,
-
-    readOnly = false,
-    nHart = 1,
-    nAddrBit = 32,
-    useAmo = false,
-    nDataByte = 4
-  ),
-  pPort = Array(new MilkConfig(
-    isSim = true,
-    
-    readOnly = false,
-    nHart = 1,
-    nAddrBit = 32,
-    useAmo = false,
-    nDataByte = 4
-  )),
-
-  nAddrBase = "h1f000000",
+object D32ConfigBase extends D32Config (
+  isSim = true,
   
-  useReqReg = true,
-  nSpi = 1,
-  nMilkDepth = 4,
+  nDataByte = 4,
+  
   nBufferDepth = 8
 )
 

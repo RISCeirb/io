@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:44:50 pm                                       *
+ * Last Modified: 2024-09-05 01:57:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,15 +13,18 @@
  */
 
 
-package herd.io.periph.timer
+package herd.io.periph.i2c
 
 import chisel3._
 import chisel3.util._
 
 
-object TimerConfigBase extends TimerConfig (
+object I2cConfigBase extends I2cConfig (
   isSim = true,
   
-  nDataByte = 4
+  nDataByte = 4,
+  useMMap = true,
+  nBufferDepth = 8,
+  nChannel = 2
 )
 

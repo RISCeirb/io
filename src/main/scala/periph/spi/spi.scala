@@ -1,10 +1,10 @@
 /*
- * File: spi.scala                                                             *
+ * File: spi.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:30:56 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-29 02:45:17 pm
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 import herd.io.periph._
 
 
@@ -318,7 +318,7 @@ class Spi (p: SpiParams) extends Module {
   
   val io = IO(new Bundle {
     val o_irq_req = if (p.useMMap) Some(Output(Bool())) else None
-    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
+    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None
 
     val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
@@ -335,20 +335,21 @@ class Spi (p: SpiParams) extends Module {
   val m_ctrl = Module(new SpiCtrl(p))
   val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
 
-  val init_status = Wire(new SpiStatusBus(p))
   val init_config = Wire(new SpiConfigBus(p))
+  val init_status = Wire(new SpiStatusBus(p))
 
-  init_status := DontCare
   init_config := DontCare
   init_config.en := false.B
+  init_status := DontCare
 
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new SpiStatusBus(p))
   val w_config = Wire(new SpiConfigBus(p))
+  val w_status = Wire(new SpiStatusBus(p))
 
+  w_config := r_config
   w_status := r_status
   w_status.idle := ~m_creq.io.b_out(0).valid & ~m_dreq.io.b_out(0).valid & m_ctrl.io.o_idle
   w_status.full(0) := ~m_creq.io.b_in(0).ready | ~m_dreq.io.b_in(0).ready
@@ -367,10 +368,9 @@ class Spi (p: SpiParams) extends Module {
   } else {
     w_status.av(3) := true.B
   }
-  w_config := r_config
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
 
   // ******************************
   //       MEMORY MAPPED BUS
@@ -385,12 +385,6 @@ class Spi (p: SpiParams) extends Module {
 
     r_rdata := 0.U
     switch (io.b_mmap.get.read.addr) {
-      is (ADDR.STATUS.U) {
-        r_rdata := Cat( 0.U(8.W),
-                        0.U(4.W), w_status.av.asUInt,
-                        0.U(4.W), w_status.full.asUInt,
-                        0.U(7.W), w_status.idle)
-      }
       is (ADDR.CONFIG.U) {
         r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
                         0.U(8.W),
@@ -399,6 +393,12 @@ class Spi (p: SpiParams) extends Module {
       }
       is (ADDR.CYCLE.U) {
         r_rdata := r_config.cycle
+      }
+      is (ADDR.STATUS.U) {
+        r_rdata := Cat( 0.U(8.W),
+                        0.U(4.W), w_status.av.asUInt,
+                        0.U(4.W), w_status.full.asUInt,
+                        0.U(7.W), w_status.idle)
       }
       is (ADDR.READ.U) {
         val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))

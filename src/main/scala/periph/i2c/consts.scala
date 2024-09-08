@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 05:10:30 pm                                       *
+ * Last Modified: 2024-09-03 01:16:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,7 +41,7 @@ object ADDR {
 //            INTERNAL
 // ******************************
 object I2cFSM extends ChiselEnum {
-  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8RESTART, s9STOP, s10DELAY = Value
+  val s0IDLE, s1START, s2ADDR, s3RW, s4AACK, s5DATA, s6DACK, s7END, s8RESTART, s9SCAN, s10STOP, s11DELAY = Value
 }
 
 object BIT {
@@ -52,11 +52,19 @@ object BIT {
   def STOP  = 0
 }
 
+object OP {
+  def NBIT  = 2
+
+  def READ  = 0.U(NBIT.W)
+  def WRITE = 1.U(NBIT.W)
+  def SCAN  = 2.U(NBIT.W)
+}
+
 object IRQ {
   def NBIT  = 2
 
-  def B1    = 0.U(NBIT.W)
-  def B2    = 1.U(NBIT.W)
-  def B4    = 2.U(NBIT.W)
-  def B8    = 3.U(NBIT.W)
+  def BX    = 0.U(NBIT.W)
+  def B1    = 1.U(NBIT.W)
+  def B2    = 2.U(NBIT.W)
+  def B4    = 3.U(NBIT.W)
 }

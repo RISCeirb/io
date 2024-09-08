@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-26 07:47:54 am                                       *
+ * Last Modified: 2024-09-08 08:58:43 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -63,8 +63,7 @@ object IOPltfConfigBase extends IOPltfConfig (
     "h04011080"
   ),
   nSpiSlave = Array(
-    1,
-    4
+    1, 4
   ),
   nSpiFifoDepth = 8,
   nUartOffset = Array(
@@ -75,6 +74,9 @@ object IOPltfConfigBase extends IOPltfConfig (
     "h04011400"
   ),
   nI2cFifoDepth = 8,
+  nI2cChannel = Array(
+    1, 2
+  ),
   nScan7sOffset = Array(
     "h04012000"
   ),

@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 01:21:24 pm                                       *
+ * Last Modified: 2024-09-05 01:57:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,17 +13,15 @@
  */
 
 
-package herd.io.periph.i2c
+package herd.io.periph.gpio32
 
 import chisel3._
 import chisel3.util._
 
 
-object I2cConfigBase extends I2cConfig (
+object Gpio32ConfigBase extends Gpio32Config (
   isSim = true,
   
-  nDataByte = 4,
-  useMMap = true,
-  nBufferDepth = 8
+  nDataByte = 4
 )
 

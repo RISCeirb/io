@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 03:18:05 pm                                       *
+ * Last Modified: 2024-09-03 01:05:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -44,15 +44,21 @@ class I2cStatusBus extends Bundle {
 
 class I2cConfigBus extends Bundle {
   val en = Bool()
-  val irq = UInt(IRQ.NBIT.W)
+  val irq_en = Bool()
+  val irq_idle = Bool()
+  val irq_read = UInt(IRQ.NBIT.W)
   val cycle = UInt(32.W)
   val addr = UInt(8.W)
 }
 
 class I2cCtrlBus extends Bundle {
-  val rw = Bool()
+  val op = UInt(OP.NBIT.W)
   val re = Bool()
   val mb = Bool()
+
+  def rw(): Bool = {
+    return (op === OP.WRITE)
+  }
 }
 
 // ******************************

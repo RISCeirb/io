@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:45:08 pm                                       *
+ * Last Modified: 2024-09-08 08:58:39 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,18 +13,19 @@
  */
 
 
-package herd.io.periph.uart
+package herd.io.pltf.plic
 
 import chisel3._
 import chisel3.util._
 
 
-object UartConfigBase extends UartConfig (
+object PlicConfigBase extends PlicConfig (
   isSim = true,
 
+  nHart = 1,
   nDataByte = 4,
-  
-  useMMap = true,
-  nBufferDepth = 8
-)
 
+  nContext = 2,
+  nSource = 32,
+  nPrio = 16
+)
