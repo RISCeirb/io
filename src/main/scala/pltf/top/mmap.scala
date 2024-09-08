@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:59:11 am                                       *
+ * Last Modified: 2024-09-08 09:18:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,6 +21,7 @@ import chisel3.util._
 import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
+import herd.common.mem.milk.{OP}
 import herd.io.pltf.plic._
 import herd.io.pltf.swirq._
 import herd.io.periph._
