@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-28 11:23:43 am                                       *
+ * Last Modified: 2024-09-07 10:45:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -571,8 +571,8 @@ class EthMacRx (p: EthMacParams) extends Module {
     val o_dbg_intf = Output(new EthMacRxIntfDebug())
   })  
 
-  val m_status = Module(new SyncFF(p, new EthMacRxStatusBus(p), UInt(0.W), 2))
-  val m_config = Module(new SyncFF(p, new EthMacRxConfigBus(p), UInt(0.W), 2))
+  val m_status = Module(new GenSyncFF(p, new EthMacRxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new GenSyncFF(p, new EthMacRxConfigBus(p), UInt(0.W), 2))
   val m_intf = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxIntf(p))}
   val m_ctrl = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxCtrl(p))}
   val m_flow_in = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), 1, 1, false))}
