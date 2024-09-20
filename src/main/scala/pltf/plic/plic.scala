@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:37:02 am                                       *
+ * Last Modified: 2024-07-26 04:06:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -17,264 +17,270 @@ package herd.io.pltf.plic
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
-class PlicPriority (p: PlicParams) extends Module {
+import herd.io.periph._
+
+
+class PlicPriority (p: PlicParams) extends Module {  
   val io = IO( new Bundle {
-    val i_prio = Input(UInt(log2Ceil(p.nPlicPrio).W))
-    val i_ip = Input(UInt((p.nPlicCause32b * 32).W))
-    val i_en = Input(UInt((p.nPlicCause32b * 32).W))
-    val i_sip = Input(Vec(p.nPlicCause, UInt(log2Ceil(p.nPlicPrio).W)))
+    val i_irq = Input(Vec(p.nSource, Bool()))
 
-    val o_pav = Output(Bool())
-    val o_pid = Output(UInt(log2Ceil(p.nPlicCause).W))
+    val i_ie = Input(UInt(p.nSource.W))
+    val i_prio = Input(Vec(p.nSource, UInt(log2Ceil(p.nPrio).W)))
+    val i_thres = Input(UInt(log2Ceil(p.nPrio).W))
+
+    val o_av = Output(Bool())
+    val o_src = Output(UInt(log2Ceil(p.nSource).W))
   })
 
-  // ------------------------------
-  //           AVAILABLE
-  // ------------------------------
-  val w_av = Wire(Vec(p.nPlicCause , Bool()))
+  val w_pirq = Wire(Vec(p.nPrio, Vec(p.nSource, Bool())))
+  val w_pav = Wire(Vec(p.nPrio, Bool()))
+  val w_psrc = Wire(Vec(p.nPrio, UInt(log2Ceil(p.nSource).W)))
 
-  for (ca <- 0 until p.nPlicCause) {
-    w_av(ca) := io.i_en(ca) & io.i_ip(ca) & (io.i_sip(ca) === io.i_prio)
-  }  
+  for (pr <- 0 until p.nPrio) {
+    for (s <- 0 until p.nSource) {
+      w_pirq(pr)(s) := io.i_ie(s) & io.i_irq(s) & (pr.U === io.i_prio(s)) 
+    }
+
+    w_pav(pr) := w_pirq(pr).asUInt.orR & (pr.U > io.i_thres) 
+    w_psrc(pr) := PriorityEncoder(w_pirq(pr).asUInt)
+  }
+
+  io.o_av := w_pav.asUInt.orR
+  io.o_src := w_psrc((p.nPrio - 1).U(log2Ceil(p.nPrio).W) - PriorityEncoder(Reverse(w_pav.asUInt)))
   
-  // ------------------------------
-  //         PRIORITY SORT
-  // ------------------------------  
-  io.o_pav := w_av.asUInt.orR
-  io.o_pid := PriorityEncoder(w_av.asUInt)
+  // ******************************
+  //           SIMULATION
+  // ******************************
+  if (p.isSim) {
+//    dontTouch(w_pav)
+//    dontTouch(w_psrc)
+  }
 }
 
 class Plic (p: PlicParams) extends Module {
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "PLIC must have 32 or 64 bits.")  
   
   val io = IO( new Bundle {
-    val b_mmap = new PlicMMapIO(p)
+    val b_mmap = new PeriphMMapIO(p)
 
-    val o_irq_ei = Output(Vec(p.nPlicContext, Bool()))
-    val i_irq = Input(Vec(p.nPlicCause, Bool()))
+    val i_irq = Input(Vec(p.nSource, Bool()))
+    val o_irq = Output(UInt(p.nContext.W))
   })
 
-  val r_irq = Reg(Vec(p.nPlicCause32b * 32, Bool()))
+  val init_ie = Wire(Vec(p.nContext, UInt(p.nSource.W)))
 
-  val r_rst = RegInit(true.B)
-  val r_sip = Reg(Vec(p.nPlicCause, UInt(32.W)))
-  val r_ip = Reg(Vec(p.nPlicCause32b, UInt(32.W)))
-  val r_attr = Reg(Vec(p.nPlicCause, UInt(8.W)))
-  val r_en = Reg(Vec(p.nPlicContext, Vec(p.nPlicCause32b, UInt(32.W))))
-  val r_cfg = Reg(Vec(p.nPlicContext, new PlicConfigBus()))
+  init_ie := 0.U.asTypeOf(init_ie)
+
+  val r_irq = RegInit(VecInit(Seq.fill(p.nSource)(0.B)))
+  val r_gate = RegInit(VecInit(Seq.fill(p.nSource)(0.B)))
+
+  val r_prio = Reg(Vec(p.nSource, UInt(log2Ceil(p.nPrio).W)))
+  val r_ip = RegInit(0.U(p.nSource.W))
+  val r_trig = Reg(Vec(p.nSource, UInt(TRIG.NBIT.W)))
+  val r_ie = RegInit(init_ie)
+  val r_thres = Reg(Vec(p.nContext, UInt(log2Ceil(p.nPrio).W)))
+  val r_claim = Reg(Vec(p.nContext, UInt(log2Ceil(p.nSource).W)))
+
+  val r_eip = RegInit(VecInit(Seq.fill(p.nContext)(0.B)))
+
+  val r_rdata = Reg(UInt(p.nDataBit.W))
+
+  val w_rip = Wire(UInt(1024.W))
+  val w_rtrig = Wire(Vec(1024, UInt(8.W)))
+  val w_rie = Wire(Vec(15871, UInt(1024.W)))
+  val w_rthres = Wire(Vec(p.nContext, UInt(32.W)))
+  val w_rclaim = Wire(Vec(p.nContext, UInt(32.W)))
+  val w_wip = Wire(Vec(p.nSource, Bool()))
+  val w_wtrig = Wire(Vec(p.nSource, UInt(TRIG.NBIT.W)))
+  val w_wie = Wire(Vec(p.nContext, Vec(p.nSource32b, UInt(32.W))))
+  val w_wthres = Wire(Vec(p.nContext, UInt(32.W)))
+  val w_wclaim = Wire(Vec(p.nContext, UInt(32.W)))
+  val w_wcomp = Wire(UInt(32.W))
+
+  w_rip := r_ip
+  w_rtrig := 0.U.asTypeOf(w_rtrig)
+  for (s <- 0 until p.nSource) {
+    w_rtrig(s) := r_trig(s)
+  }
+  w_rie := 0.U.asTypeOf(w_rie)
+  for (x <- 0 until p.nContext) {
+    w_rie(x) := r_ie(x)
+    w_rthres(x) := r_thres(x)
+    w_rclaim(x) := r_claim(x)
+  }
+
+  w_wip := r_ip.asTypeOf(w_wip)
+  w_wtrig := r_trig
+  w_wie := w_rie.asTypeOf(w_wie)
+  w_wthres := w_rthres
+  w_wcomp := 0.U
 
   // ******************************
-  //             TABLES
+  //             READ
   // ******************************
-//  val w_wip_clear = Wire(Vec(p.nPlicCause32b, UInt(32.W)))
+  io.b_mmap.read.data := r_rdata
 
-  val w_rclaim_id = Wire(Vec(p.nPlicContext, UInt(log2Ceil(p.nPlicCause).W)))
-  val w_wclaim_clear = Wire(Vec(p.nPlicCause32b * 32, Bool()))
-//  val w_wclaim_en = Wire(Vec(p.nPlicContext, Bool()))
-//  val w_wclaim_id = Wire(Vec(p.nPlicContext, UInt(log2Ceil(p.nPlicCause).W)))
-  // ------------------------------
-  //             RESET
-  // ------------------------------
-  r_rst := false.B
+  for (s <- 1 until p.nSource) {
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.PRIORITY.U(p.nMMapAddrBit.W) + (s * 4).U(p.nMMapAddrBit.W)))) {
+      r_rdata := r_prio(s)
+    }
+  }
 
-  when (r_rst) {
-    for (ca <- 0 until p.nPlicCause) {
-      r_sip(ca) := 0.U
+  for (s32 <- 0 until p.nSource32b) {
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.PENDING.U(p.nMMapAddrBit.W) + (s32 * 4).U(p.nMMapAddrBit.W)))) {
+      r_rdata := w_rip((s32 + 1) * 32 - 1, s32 * 32)
     }
-    for (ca <- 0 until p.nPlicCause32b) {
-      r_ip(ca) := 0.U
+  }
+
+  for (s4 <- 0 until ceil(p.nSource / 4.0).toInt) {
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.TRIGGER.U(p.nMMapAddrBit.W) + (s4 * 4).U(p.nMMapAddrBit.W)))) {
+      r_rdata := (w_rtrig.asUInt)((s4 + 1) * 32 - 1, s4 * 32)
     }
-    for (co <- 0 until p.nPlicContext) {
-      for (ca <- 0 until p.nPlicCause32b) {
-        r_en(co)(ca) := 0.U
+  }
+  
+  for (x <- 0 until p.nContext) {
+    for (s32 <- 0 until p.nSource32b) {
+      when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.ENABLE.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XENABLE.substring(1), 16)).U(p.nMMapAddrBit.W) + (s32 * 4).U(p.nMMapAddrBit.W)))) {
+        r_rdata := w_rie(x)((s32 + 1) * 32 - 1, s32 * 32)
       }
-      r_cfg(co).threshold := 0.U
-      r_cfg(co).claim := 0.U
     }
   }
-
-  // ------------------------------
-  //             WRITE
-  // ------------------------------
-  // Priority
-  r_sip(0) := 0.U
-  for (ca <- 1 until p.nPlicCause) {
-    when (io.b_mmap.wsip(ca)) {
-      r_sip(ca) := Cat(0.U((32 - log2Ceil(p.nPlicPrio)).W), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
-    }
-  }
-
-  // Pending
-//  for (ca <- 0 until p.nPlicCause32b) {
-//    w_wip_clear(ca) := Cat(Fill(32, 1.B))
-//    when (io.b_mmap.wip(ca)) {
-//      w_wip_clear(ca) := ~io.b_mmap.wdata
-//    }
-//    if ((p.nDataBit >= 64) && (ca > 0)) {
-//      when (io.b_mmap.wip(ca - 1) & io.b_mmap.wip(ca)) {
-//        w_wip_clear(ca) := ~(io.b_mmap.wdata(63, 32))
-//      }
-//    }
-//  }
-
-  // Attribute
-  r_attr(0) := 0.U
-  for (ca <- 1 until p.nPlicCause) {
-    when (io.b_mmap.wattr(ca)) {
-      r_attr(ca) := Cat(0.U(5.W), io.b_mmap.wdata(2, 1), 0.U(1.W))
-    }
-  }
-
-  // Enable
-  for (co <- 0 until p.nPlicContext) {
-    for (ca <- 0 until p.nPlicCause32b) {
-      when (io.b_mmap.wen(co)(ca)) {
-        if (ca == 0) {
-          r_en(co)(ca) := Cat(io.b_mmap.wdata(31, 1), 0.U(1.W))
-        } else {
-          r_en(co)(ca) := io.b_mmap.wdata
-        }        
-      } 
-    }
-  }
-
-//  // Configuration
-//  for (co <- 0 until p.nPlicContext) {
-//    w_wclaim_en(co) := false.B
-//    w_wclaim_id(co) := 0.U
-//
-//    when (io.b_mmap.wcfg(co)(0)) {
-//      r_cfg(co).threshold := Cat(0.U(32 - log2Ceil(p.nPlicPrio)), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
-//    }     
-//    r_cfg(co).claim := w_rclaim_id(co)
-//    when (io.b_mmap.wcfg(co)(1)) {
-//      w_wclaim_en(co) := true.B
-//      w_wclaim_id(co) := io.b_mmap.wdata(log2Ceil(p.nPlicCause) - 1, 0)
-//    }  
-//  }
-
-  // Config: Threshold
-  for (co <- 0 until p.nPlicContext) {
-    when (io.b_mmap.wcfg(co)(0)) {
-      r_cfg(co).threshold := Cat(0.U((32 - log2Ceil(p.nPlicPrio)).W), io.b_mmap.wdata(log2Ceil(p.nPlicPrio) - 1, 0))
+  
+  for (x <- 0 until p.nContext) {
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.THRESHOLD.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XTHRESHOLD.substring(1), 16)).U(p.nMMapAddrBit.W)))) {
+      r_rdata := w_rthres(x)
+    }    
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.CLAIM.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XCLAIM.substring(1), 16)).U(p.nMMapAddrBit.W)))) {
+      r_rdata := r_claim(x)
     }  
   }
 
-  // Config: Claim
-  for (ca <- 0 until (p.nPlicCause32b * 32)) {
-    w_wclaim_clear(ca) := true.B
+  // ******************************
+  //             WRITE
+  // ******************************
+  r_ip := w_wip.asUInt
+  r_trig := w_wtrig
+  for (x <- 0 until p.nContext) {
+    r_ie(x) := w_wie(x).asUInt & Cat(Fill((p.nSource - 1), 1.B), 0.U(1.W))
+  }
+  for (x <- 0 until p.nContext) {
+    r_thres(x) := w_wthres(x)
+    r_claim(x) := w_wclaim(x)
+  }
+
+  for (s <- 1 until p.nSource) {
+    when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3) & (io.b_mmap.write.addr === (ADDR.PRIORITY.U(p.nMMapAddrBit.W) + (s * 4).U(p.nMMapAddrBit.W)))) {
+      r_prio(s) := io.b_mmap.write.data
+    }
+  }
+
+  for (s <- 0 until p.nSource) {
+    when ((io.b_mmap.write.addr === (ADDR.TRIGGER.U(p.nMMapAddrBit.W) + s.U(p.nMMapAddrBit.W)))) {
+      for (b <- 0 until 4) {
+        if ((s + b) < p.nSource) {
+          w_wtrig(s + b) := io.b_mmap.write.data(b * 8 + TRIG.NBIT - 1, b * 8)
+        }        
+      }
+    }
+  }
+
+  for (x <- 0 until p.nContext) {
+    for (s32 <- 0 until p.nSource32b) {
+      when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3) & (io.b_mmap.write.addr === (ADDR.ENABLE.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XENABLE.substring(1), 16)).U(p.nMMapAddrBit.W) + (s32 * 4).U(p.nMMapAddrBit.W)))) {
+        w_wie(x)(s32) := io.b_mmap.write.data
+      }
+    }
   }
   
-  for (co <- 0 until p.nPlicContext) {
-    for (ca <- 0 until p.nPlicCause) {
-      when (io.b_mmap.wcfg(co)(1) & (ca.U === io.b_mmap.wdata)) {
-        w_wclaim_clear(ca) := false.B
-      }
-    }
-  }
-
-
-  // ------------------------------
-  //          HARDWIRED 0
-  // ------------------------------
-  // Priority
-  r_sip(0) := 0.U
-  for (ca <- 1 until p.nPlicCause) {
-    if (!p.nPlicCauseUse(ca)) r_sip(ca) := 0.U
-  }
-
-  // Attribute
-  r_attr(0) := 0.U
-  for (ca <- 1 until p.nPlicCause) {
-    if (!p.nPlicCauseUse(ca)) r_attr(ca) := 0.U
-  }
-
-  // ------------------------------
-  //             READ
-  // ------------------------------
-  io.b_mmap.sip := r_sip
-  io.b_mmap.ip := r_ip
-  io.b_mmap.attr := r_attr
-  io.b_mmap.en := r_en
-  io.b_mmap.cfg := r_cfg
-
-  // ******************************
-  //        PENDING INTERRUPTS
-  // ******************************
-  val w_ip = Wire(Vec(p.nPlicCause32b * 32, Bool()))
-
-  w_ip := (r_ip.asUInt).asBools
-
-  for (ca <- 0 until p.nPlicCause32b * 32) {
-    if (ca < p.nPlicCause) {
-      r_irq(ca) := io.i_irq(ca)
-      switch (r_attr(ca)(2, 1)) {
-        is (TRIG.PLEVEL) {
-          w_ip(ca) := io.i_irq(ca)
-        }
-        is (TRIG.PEDGE) {
-          w_ip(ca) := ~r_irq(ca) & io.i_irq(ca)
-        }
-        is (TRIG.NLEVEL) {
-          w_ip(ca) := ~io.i_irq(ca)
-        }
-        is (TRIG.NEDGE) {
-          w_ip(ca) := r_irq(ca) & ~io.i_irq(ca)
-        }
-      }
-    } else {
-      r_irq(ca) := false.B
-      w_ip(ca) := false.B
+  for (x <- 0 until p.nContext) {
+    when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3) & (io.b_mmap.write.addr === (ADDR.THRESHOLD.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XTHRESHOLD.substring(1), 16)).U(p.nMMapAddrBit.W)))) {
+      w_wthres(x) := io.b_mmap.write.data
     }    
+    when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3) & r_ie(x)(io.b_mmap.write.data(log2Ceil(p.nSource) - 1, 0)) & (io.b_mmap.write.addr === (ADDR.CLAIM.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XCLAIM.substring(1), 16)).U(p.nMMapAddrBit.W)))) {
+      w_wcomp := io.b_mmap.write.data
+    }  
   }
 
-//  r_ip := (Cat(Fill(p.nPlicCause - 1, 1.B), 0.U(1.W)) & (w_ip.asUInt | ((r_ip.asUInt ^ w_wip_clear.asUInt) & r_ip.asUInt))).asTypeOf(r_ip)
-  r_ip := (Cat(Fill(p.nPlicCause - 1, 1.B), 0.U(1.W)) & (w_ip.asUInt | ((r_ip.asUInt ^ w_wclaim_clear.asUInt) & r_ip.asUInt))).asTypeOf(r_ip)
-
   // ******************************
-  //        SELECT INTERRUPT
+  //        GATEWAY / PENDING
   // ******************************
-  val w_pav = Wire(Vec(p.nPlicContext, Vec(p.nPlicPrio, Bool())))
-  val w_pid = Wire(Vec(p.nPlicContext, Vec(p.nPlicPrio, UInt(log2Ceil(p.nPlicCause).W))))
+  val w_irq = Wire(Vec(p.nSource, Bool()))
 
-  // ------------------------------
-  //         PRIORITY SORT
-  // ------------------------------
-  for (co <- 0 until p.nPlicContext) {
-    val m_prio = Seq.fill(p.nPlicPrio){Module(new PlicPriority(p))}
+  r_irq := io.i_irq.asTypeOf(r_irq)
 
-    for (pr <- 0 until p.nPlicPrio) {
-      m_prio(pr).io.i_prio := pr.U
-      m_prio(pr).io.i_ip := r_ip.asUInt
-      m_prio(pr).io.i_en := r_en(co).asUInt
-      m_prio(pr).io.i_sip := r_sip
-
-      w_pav(co)(pr) := m_prio(pr).io.o_pav
-      w_pid(co)(pr) := m_prio(pr).io.o_pid
+  for (s <- 0 until p.nSource) {
+    w_irq(s) := 0.B
+    switch(r_trig(s)) {
+      is (TRIG.RISE) {
+        w_irq(s) := r_ip(s) | (~r_gate(s) & ~r_irq(s) & io.i_irq(s))
+      }
+      is (TRIG.FALL) {
+        w_irq(s) := r_ip(s) | (~r_gate(s) & r_irq(s) & ~io.i_irq(s))
+      }
+      is (TRIG.HIGH) {
+        w_irq(s) := r_ip(s) | (~r_gate(s) & io.i_irq(s))
+      }
+      is (TRIG.LOW) {
+        w_irq(s) := r_ip(s) | (~r_gate(s) & ~io.i_irq(s))
+      }
     }
 
-    w_pav(co)(0) := false.B
-    w_pid(co)(0) := 0.U
+    when (w_irq(s)) {
+      r_gate(s) := true.B
+      w_wip(s) := true.B
+    }
   }
 
-  // ------------------------------
-  //            SELECT
-  // ------------------------------
-  val w_pprio = Wire(Vec(p.nPlicContext, UInt(log2Ceil(p.nPlicPrio).W)))
+  r_gate(w_wcomp(log2Ceil(p.nSource) - 1, 0)) := false.B   
 
-  for (co <- 0 until p.nPlicContext) {
-    w_pprio(co) := PriorityEncoder(Reverse(w_pav(co).asUInt))
-
-    w_rclaim_id(co) := w_pid(co)((p.nPlicPrio - 1).U - w_pprio(co))
-  }  
+  for (x <- 0 until p.nContext) { 
+    when (io.b_mmap.read.en(0) & io.b_mmap.read.en(3) & (io.b_mmap.read.addr === (ADDR.CLAIM.U(p.nMMapAddrBit.W) + (x * BigInt(ADDR.XCLAIM.substring(1), 16)).U(p.nMMapAddrBit.W)))) {
+      when (r_ip(r_claim(x)) & r_ie(x)(r_claim(x))) {
+        w_wip(r_claim(x)) := false.B
+      }
+    }  
+  }
 
   // ******************************
-  //             CORE
+  //            PRIORITY
   // ******************************
-  for (co <- 0 until p.nPlicContext) {
-    io.o_irq_ei(co) := w_pav(co).asUInt.orR & (w_pprio(co) > r_cfg(co).threshold)
-  }  
+  val m_prio = Seq.fill(p.nContext){Module(new PlicPriority(p))}
+
+  for (x <- 0 until p.nContext) {
+    m_prio(x).io.i_irq := w_irq
+
+    m_prio(x).io.i_ie := r_ie(x)
+    m_prio(x).io.i_prio := r_prio
+    m_prio(x).io.i_thres := r_thres(x)
+  }
+
+  // Claim
+  for (x <- 0 until p.nContext) {
+    w_wclaim(x) := Mux(m_prio(x).io.o_av, m_prio(x).io.o_src, 0.U)
+  }
+
+  // ******************************
+  //            EXTERNAL
+  // ******************************
+  for (x <- 0 until p.nContext) {
+    r_eip(x) := m_prio(x).io.o_av
+  }
+
+  io.o_irq := r_eip.asUInt
+
+  // ******************************
+  //           SIMULATION
+  // ******************************
+  if (p.isSim) {
+//    dontTouch(r_ie)
+//    dontTouch(r_eip)
+//    dontTouch(r_claim)
+//    dontTouch(r_trig)
+//    dontTouch(w_irq)
+//    dontTouch(w_wcomp)
+  }
 }
 
 object PlicPriority extends App {

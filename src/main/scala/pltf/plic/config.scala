@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-05 01:58:52 pm                                       *
+ * Last Modified: 2024-09-08 08:58:39 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -20,13 +20,12 @@ import chisel3.util._
 
 
 object PlicConfigBase extends PlicConfig (
-  nDataBit = 32,
+  isSim = true,
 
-  nPlicContext = 1,
-  nPlicCauseUse = CAUSE.USE(
-    useDma = false,
-    nUart = 1,
-    nPTimer = 2
-  ),
-  nPlicPrio = 32
+  nHart = 1,
+  nDataByte = 4,
+
+  nContext = 2,
+  nSource = 32,
+  nPrio = 16
 )

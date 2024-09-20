@@ -1,10 +1,10 @@
 /*
- * File: advtimer.scala                                                        *
+ * File: advtimer.scala
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:18:55 pm                                       *
- * Modified By: Mathieu Escouteloup                                            *
+ * Last Modified: 2024-07-20 08:12:42 am
+ * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -30,29 +30,29 @@ class AdvTimer(p: AdvTimerParams) extends Module {
     val o_out = Output(Bool())
   })
 
-  val init_status = Wire(new AdvTimerStatusBus())
   val init_config = Wire(new AdvTimerConfigBus())
+  val init_status = Wire(new AdvTimerStatusBus())
 
-  init_status := DontCare
   init_config := DontCare
   init_config.en := false.B
+  init_status := DontCare
   
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_cnt = RegInit(0.U(64.W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
   val r_out = RegInit(0.B)
 
-  val w_status = Wire(new AdvTimerStatusBus())
   val w_config = Wire(new AdvTimerConfigBus())
+  val w_status = Wire(new AdvTimerStatusBus())
   val w_cnt = Wire(UInt(64.W))
 
-  w_status := r_status
   w_config := r_config
+  w_status := r_status
   w_cnt := r_cnt
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
   r_cnt := w_cnt
 
   // ******************************
@@ -62,17 +62,17 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
   r_rdata := 0.U
   switch (io.b_mmap.read.addr) {
-    is (ADDR.STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(8.W), 
-                      0.U(8.W),
-                      0.U(6.W), r_status.cco, r_status.over)
-    }
     is (ADDR.CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W), 
                       0.U(8.W),
                       0.U(7.W), r_config.en)
+    }
+    is (ADDR.STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W), 
+                      0.U(8.W),
+                      0.U(6.W), r_status.cco, r_status.over)
     }
     is (ADDR.CNT.U) {
       r_rdata := r_cnt

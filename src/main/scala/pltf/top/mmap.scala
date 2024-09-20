@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-04 08:26:20 am                                       *
+ * Last Modified: 2024-09-08 03:22:33 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,8 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.common.mem.milk.{OP}
+import herd.io.pltf.plic._
+import herd.io.pltf.swirq._
 import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
@@ -42,41 +44,54 @@ class MMap (p: IOPltfParams) extends Module {
   val io = IO(new Bundle {        
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
+    val b_plic = if (p.usePlic) Some(Flipped(new PeriphMMapIO(p.pPlic))) else None
+    val b_swirq = if (p.useSwIrq) Some(Flipped(new PeriphMMapIO(p.pSwIrq))) else None
     val b_padvtimer = MixedVec(for (pat <- p.pPAdvTimer) yield {
-        Flipped(new PeriphMMapIO(pat))
+      Flipped(new PeriphMMapIO(pat))
     })
     val b_ptimer = MixedVec(for (ppt <- p.pPTimer) yield {
-        Flipped(new PeriphMMapIO(ppt))
+      Flipped(new PeriphMMapIO(ppt))
     })
     val b_gpio32 = MixedVec(for (pg32 <- p.pGpio32) yield {
-        Flipped(new PeriphMMapIO(pg32))
+      Flipped(new PeriphMMapIO(pg32))
     })
     val b_uart = MixedVec(for (pu <- p.pUart) yield {
-        Flipped(new PeriphMMapIO(pu))
+      Flipped(new PeriphMMapIO(pu))
     })
     val b_spi = MixedVec(for (ps <- p.pSpi) yield {
-        Flipped(new PeriphMMapIO(ps))
+      Flipped(new PeriphMMapIO(ps))
     })
     val b_i2c = MixedVec(for (pi <- p.pI2c) yield {
-        Flipped(new PeriphMMapIO(pi))
+      Flipped(new PeriphMMapIO(pi))
     })
     val b_scan7s = MixedVec(for (ps7 <- p.pScan7s) yield {
-        Flipped(new PeriphMMapIO(ps7))
+      Flipped(new PeriphMMapIO(ps7))
     })
     val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
-        Flipped(new PeriphMMapIO(ppk))
+      Flipped(new PeriphMMapIO(ppk))
     })
     val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
-        Flipped(new PeriphMMapIO(pem))
+      Flipped(new PeriphMMapIO(pem))
     })
     val b_d32 = MixedVec(for (pd32 <- p.pD32) yield {
-        Flipped(new PeriphMMapIO(pd32))
+      Flipped(new PeriphMMapIO(pd32))
     })
   })
 
   // ******************************
   //     AUTO-CONNECT FUNCTIONS
   // ******************************
+  def doDefault(mmapio: PeriphMMapIO): Unit = {
+    mmapio.read.en := 0.U 
+    mmapio.read.hart := w_req.hart
+    mmapio.read.addr := w_req.ctrl.get.addr
+
+    mmapio.write.en := 0.U
+    mmapio.write.hart := w_ack.hart
+    mmapio.write.addr := w_ack.ctrl.get.addr
+    mmapio.write.data := w_wdata   
+  }
+
   def doDefaultArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       mmapio(s).read.en := 0.U 
@@ -90,6 +105,15 @@ class MMap (p: IOPltfParams) extends Module {
     }
   }
 
+  def doReq(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+    val w_addr = Wire(UInt(p.nAddrBit.W))
+    w_addr := p.nAddrBase.U + offset.U
+
+    when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
+      mmapio.read.en := w_req_mask
+    }       
+  }
+
   def doReqArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
@@ -99,6 +123,21 @@ class MMap (p: IOPltfParams) extends Module {
         mmapio(s).read.en := w_req_mask
       }      
     }
+  }
+
+  def doAck(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+    val w_addr = Wire(UInt(p.nAddrBit.W))
+    w_addr := p.nAddrBase.U + offset.U
+
+    when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
+      w_rdata := mmapio.read.data
+
+      if (!p.readOnly) {
+        when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
+          mmapio.write.en := w_ack_mask
+        }
+      }
+    }   
   }
 
   def doAckArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
@@ -118,7 +157,7 @@ class MMap (p: IOPltfParams) extends Module {
     }
   }
 
-  val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
+  val m_req = Module(new GenBack(p.pPort(0), new MilkReqBus(p.pPort(0)), UInt(0.W), true, false, p.useReqReg))
   val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
@@ -130,6 +169,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
+  if (p.usePlic) {
+    doDefault                       (                 io.b_plic.get   )
+  }  
+  if (p.useSwIrq) {
+    doDefault                       (                 io.b_swirq.get   )
+  }  
   doDefaultArray  [AdvTimerParams ] (p.pPAdvTimer,    io.b_padvtimer  )
   doDefaultArray  [TimerParams    ] (p.pPTimer,       io.b_ptimer     )
   doDefaultArray  [Gpio32Params   ] (p.pGpio32,       io.b_gpio32     )
@@ -154,12 +199,18 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  m_req.io.b_in <> io.b_port.req
+  m_req.io.i_flush := 0.U.asTypeOf(m_req.io.i_flush)
+
+  io.b_port.req.ready := m_req.io.b_in.ready
+  m_req.io.b_in.valid := io.b_port.req.valid
+  m_req.io.b_in.hart := io.b_port.req.hart
+  m_req.io.b_in.ctrl.get := io.b_port.req.ctrl
+
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
   w_req.valid := m_req.io.b_out.valid
   w_req.hart := m_req.io.b_out.hart
-  w_req.ctrl.get := m_req.io.b_out.ctrl
+  w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
   w_req_mask := SIZE.toMask(p.nDataByte, w_req.ctrl.get.size)
 
@@ -177,6 +228,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
+  if (p.usePlic) {
+    doReq                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
+  }
+  if (p.useSwIrq) {
+    doReq                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
+  }
   doReqArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
@@ -229,15 +286,20 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true, false))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new GenBack(p.pPort(0), UInt(0.W), UInt((p.pPort(0).nDataByte * 8).W), true, false, false))) else None
 
   // Write
   if (!p.readOnly) {
-    m_wmilk.get.io.b_in <> io.b_port.write
+    m_wmilk.get.io.i_flush := 0.U.asTypeOf(m_wmilk.get.io.i_flush)
+
+    io.b_port.write.ready := m_wmilk.get.io.b_in.ready
+    m_wmilk.get.io.b_in.valid := io.b_port.write.valid
+    m_wmilk.get.io.b_in.hart := io.b_port.write.hart
+    m_wmilk.get.io.b_in.data.get := io.b_port.write.data
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-    w_wdata := m_wmilk.get.io.b_out.data
+    w_wdata := m_wmilk.get.io.b_out.data.get
 
   } else {
     io.b_port.write.ready := false.B    
@@ -254,6 +316,12 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
+  if (p.usePlic) {
+    doAck                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
+  }
+  if (p.useSwIrq) {
+    doAck                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
+  }
   doAckArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doAckArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doAckArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
@@ -280,7 +348,7 @@ class MMap (p: IOPltfParams) extends Module {
 
   // ******************************
   //           SIMULATION
-  // ******************************
+  // ******************************  
   if (p.isSim) {
     dontTouch(io.b_port)
   } 

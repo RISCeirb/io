@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-27 06:06:56 pm                                       *
+ * Last Modified: 2024-07-26 07:29:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -47,9 +47,9 @@ class IOCore (p: IOCoreParams) extends Module {
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     
-    val i_irq_mei = Input(Bool())
-    val i_irq_msi = Input(Bool())
-    val i_irq_pltf = Input(Vec(p.nPltfIrq, Bool()))
+    val i_irq_mext = Input(Bool())
+    val i_irq_msw = Input(Bool())
+    val i_irq_bus = Input(Vec(p.nIrqBusBit, Bool()))
 
     val o_sim = if (p.isSim) Some(Output(new IOCoreSimBus(p))) else None
   })
@@ -81,20 +81,20 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   // Machine level
-  m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mei
-  m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msi
+  m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msw
+  m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mext
   m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
   for (ct <- 0 until p.nCTimer) {
-    if (ct < p.nCTimerIrqId.size) {
-      m_clint.io.i_irq(p.nCTimerIrqId(ct)) := m_ctimer(ct).io.o_irq
+    if (ct < p.nCTimerIrqMap.size) {
+      m_clint.io.i_irq(p.nCTimerIrqMap(ct)) := m_ctimer(ct).io.o_irq
     }    
   }
 
-  // External IRQ
-  for (pe <- 0 until p.nPltfIrq) {
-    m_clint.io.i_irq(p.nPltfIrqId(pe)) := io.i_irq_pltf(pe)   
+  // Platform
+  for (pm <- 0 until p.nIrqBusMap.size) {
+    m_clint.io.i_irq(p.nIrqBusMap(pm)) := io.i_irq_bus(pm)   
   }
 
   // ******************************
