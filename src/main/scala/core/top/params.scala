@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-25 05:12:28 pm                                       *
+ * Last Modified: 2024-10-10 08:07:22 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.core.clint._
 import herd.io.core.hpm._
+import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
 
@@ -58,6 +59,8 @@ trait IOCoreParams extends MilkMemParams
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
+  def nScratchOffset: String
+  def nScratchReg: Int
   def nIrqBusBit: Int
   def nIrqBusMap: Array[Int]
   
@@ -102,15 +105,24 @@ trait IOCoreParams extends MilkMemParams
     nL2Port = nL2Port
   )
 
+  def pScratch: ScratchParams = new ScratchConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nDataByte = nDataByte,
+
+    nReg = nScratchReg
+  )
+
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
     pr = pr :+ Array(BigInt(nMTimerOffset.substring(1), 16), BigInt(pMTimer.nMMapByte))
-    pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
-
     for (ct <- 0 until nCTimer) {
       pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
     }
+    pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
+    pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
     
     return pr
   } 
@@ -119,11 +131,11 @@ trait IOCoreParams extends MilkMemParams
     var pr: Array[String] = Array()
 
     pr = pr :+ "Machine Timer"
-    pr = pr :+ "HPM"
-
     for (ct <- 0 until nCTimer) {
       pr = pr :+ ("Core Timer " + ct)
     }
+    pr = pr :+ "HPM"
+    pr = pr :+ "Scratch registers"
     
     return pr
   } 
@@ -167,6 +179,8 @@ case class IOCoreConfig (
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
+  nScratchOffset: String,
+  nScratchReg: Int,
   nIrqBusBit: Int,
   nIrqBusMap: Array[Int]
 ) extends IOCoreParams
