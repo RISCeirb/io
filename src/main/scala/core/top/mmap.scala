@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-23 11:16:01 am                                       *
+ * Last Modified: 2024-10-23 03:55:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.periph._
+import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
 
@@ -37,6 +38,7 @@ class MMap (p: IOCoreParams) extends Module {
         Flipped(new PeriphMMapIO(pct))
     })
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
+    val b_scratch = Flipped(new PeriphMMapIO(p.pScratch))
   })
 
   // ******************************
@@ -133,6 +135,7 @@ class MMap (p: IOCoreParams) extends Module {
   doDefault                         (               io.b_mtimer )
   doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer )
   doDefault                         (               io.b_hpm    )
+  doDefault                         (               io.b_scratch)
 
   // ******************************
   //              REQ
@@ -171,9 +174,10 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                       (p.pMTimer,     p.nMTimerOffset,  io.b_mtimer )
-  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,  io.b_ctimer )
-  doReq                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
+  doReq                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
+  doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  doReq                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
 
   // ******************************
   //             ACK
@@ -241,9 +245,10 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                       (p.pMTimer,     p.nMTimerOffset,  io.b_mtimer )
-  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,  io.b_ctimer )
-  doAck                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
+  doAck                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
+  doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  doAck                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
