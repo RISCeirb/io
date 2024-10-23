@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-04 08:27:41 pm                                       *
+ * Last Modified: 2024-09-18 10:53:46 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -409,11 +409,11 @@ class I2c (p: I2cParams) extends Module {
   } else {
     w_status.full(3) := true.B
   }
-  w_status.av(0) := m_rx.io.o_val(0).valid
-  w_status.av(1) := m_rx.io.o_val(1).valid
-  w_status.av(2) := m_rx.io.o_val(3).valid
+  w_status.av(0) := m_rx.io.o_fifo(0).valid
+  w_status.av(1) := m_rx.io.o_fifo(1).valid
+  w_status.av(2) := m_rx.io.o_fifo(3).valid
   if (p.nDataByte >= 4) {
-    w_status.av(3) := m_rx.io.o_val(7).valid
+    w_status.av(3) := m_rx.io.o_fifo(7).valid
   } else {
     w_status.av(3) := true.B
   }
@@ -523,17 +523,17 @@ class I2c (p: I2cParams) extends Module {
 
       switch (w_config.irq_read) {
         is (IRQ.B1)   {
-          when (m_rx.io.o_val(0).valid) {
+          when (m_rx.io.o_fifo(0).valid) {
             io.o_irq.get := true.B
           }
         }
         is (IRQ.B2)   {
-          when (m_rx.io.o_val(1).valid) {
+          when (m_rx.io.o_fifo(1).valid) {
             io.o_irq.get := true.B
           }
         }
         is (IRQ.B4)   {
-          when (m_rx.io.o_val(3).valid) {
+          when (m_rx.io.o_fifo(3).valid) {
             io.o_irq.get := true.B
           }
         }

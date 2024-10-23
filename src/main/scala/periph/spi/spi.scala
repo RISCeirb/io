@@ -1,10 +1,10 @@
 /*
- * File: spi.scala
+ * File: spi.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-29 02:45:17 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-18 10:53:29 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -360,11 +360,11 @@ class Spi (p: SpiParams) extends Module {
   } else {
     w_status.full(3) := true.B
   }
-  w_status.av(0) := m_read.io.o_val(0).valid
-  w_status.av(1) := m_read.io.o_val(1).valid
-  w_status.av(2) := m_read.io.o_val(3).valid
+  w_status.av(0) := m_read.io.o_fifo(0).valid
+  w_status.av(1) := m_read.io.o_fifo(1).valid
+  w_status.av(2) := m_read.io.o_fifo(3).valid
   if (p.nDataByte >= 4) {
-    w_status.av(3) := m_read.io.o_val(7).valid
+    w_status.av(3) := m_read.io.o_fifo(7).valid
   } else {
     w_status.av(3) := true.B
   }
@@ -464,12 +464,12 @@ class Spi (p: SpiParams) extends Module {
 
     io.o_irq_read.get := false.B
     switch (w_config.irq) {
-      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_val(0).valid}
-      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_val(1).valid}
-      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_val(3).valid}
+      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_fifo(0).valid}
+      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_fifo(1).valid}
+      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_fifo(3).valid}
       is (IRQ.B8)   {
         if (p.nDataByte >= 8) {
-                      io.o_irq_read.get := m_read.io.o_val(7).valid
+                      io.o_irq_read.get := m_read.io.o_fifo(7).valid
         }      
       }
     }
