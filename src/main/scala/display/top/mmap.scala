@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 03:22:16 pm                                       *
+ * Last Modified: 2024-09-23 11:18:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,7 +34,7 @@ class MMap (p: DisplayParams) extends Module {
     val b_display = Flipped(new PeriphMMapIO(p))
   })
 
-  val m_req = Module(new GenBack(p.pPort(0), new MilkReqBus(p.pPort(0)), UInt(0.W), true, false, p.useReqReg))
+  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg))
   val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W), true, false, false, true))
 
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
@@ -68,12 +68,7 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  m_req.io.i_flush := 0.U.asTypeOf(m_req.io.i_flush)
-
-  io.b_port.req.ready := m_req.io.b_in.ready
-  m_req.io.b_in.valid := io.b_port.req.valid
-  m_req.io.b_in.hart := io.b_port.req.hart
-  m_req.io.b_in.ctrl.get := io.b_port.req.ctrl
+  m_req.io.b_port <> io.b_port.req
 
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
@@ -89,7 +84,7 @@ class MMap (p: DisplayParams) extends Module {
   if (p.pPort(0).readOnly) {
     w_req_wwait := false.B
   } else {
-    w_req_wwait := m_ack.io.o_val.valid & m_ack.io.o_val.ctrl.get.wa & w_req.ctrl.get.ra 
+    w_req_wwait := m_ack.io.o_reg.valid & m_ack.io.o_reg.ctrl.get.wa & w_req.ctrl.get.ra 
   }  
 
   w_req_wait := w_req_wwait
@@ -142,16 +137,11 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new GenBack(p.pPort(0), UInt(0.W), UInt((p.pPort(0).nDataByte * 8).W), true, false, false))) else None
-
+  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false))) else None
+  
   // Write
   if (!p.pPort(0).readOnly) {
-    m_wmilk.get.io.i_flush := 0.U.asTypeOf(m_wmilk.get.io.i_flush)
-
-    io.b_port.write.ready := m_wmilk.get.io.b_in.ready
-    m_wmilk.get.io.b_in.valid := io.b_port.write.valid
-    m_wmilk.get.io.b_in.hart := io.b_port.write.hart
-    m_wmilk.get.io.b_in.data.get := io.b_port.write.data
+    m_wmilk.get.io.b_port <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 

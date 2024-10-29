@@ -17,7 +17,6 @@ package herd.io.periph.eth
 
 import chisel3._
 import chisel3.util._
-import chisel3.experimental.ChiselEnum
 import scala.math._
 
 
