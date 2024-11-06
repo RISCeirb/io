@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 08:28:34 am                                       *
+ * Last Modified: 2024-09-05 01:55:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,6 +29,6 @@ object VgaConfigBase extends VgaConfig (
     "1920x1080p 60Hz"
   ),
   nInPx = 8,
-  nFifoDepth = 8,
-  nFifoSync = 2
+  nBufferDepth = 8,
+  nBufferSync = 2
 )

@@ -21,7 +21,7 @@ import scala.math._
 
 import herd.common.bus._
 import herd.common.gen._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 
 
 class EthMacMdioCtrl (p: EthMacParams) extends Module {

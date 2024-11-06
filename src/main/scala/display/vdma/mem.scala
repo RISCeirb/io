@@ -3,7 +3,7 @@
  * Created Date: 2023-09-14 08:00:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 09:37:18 am                                       *
+ * Last Modified: 2024-09-23 11:35:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -32,7 +32,7 @@ class VdmaMem (p: VdmaParams) extends Module {
   })
 
   val m_mem = Module(new GenFifo(p, new VdmaCtrlBus(), UInt(0.W), 4, p.nMemFifoDepth, 1, 1, false))
-  val m_read = Module(new MilkDataReg(p.pMilk, false, false))
+  val m_read = Module(new MilkDataInBack(p.pMilk, false))
   val m_out = Module(new GenBack(p, new VdmaCtrlBus(), UInt(p.nDataBit.W), false, false, true))
 
   val w_last = Wire(Bool())
@@ -96,14 +96,14 @@ class VdmaMem (p: VdmaParams) extends Module {
   io.b_milk.write.hart := 0.U
   io.b_milk.write.data := 0.U
 
-  m_read.io.b_in <> io.b_milk.read
+  m_read.io.b_port <> io.b_milk.read
 
   m_read.io.b_out.ready := m_out.io.b_in.ready & m_mem.io.b_out(0).valid
   m_mem.io.b_out(0).ready := m_out.io.b_in.ready & m_read.io.b_out.valid
   m_out.io.b_in.valid := m_mem.io.b_out(0).valid & m_read.io.b_out.valid
   m_out.io.b_in.hart := 0.U
   m_out.io.b_in.ctrl.get := m_mem.io.b_out(0).ctrl.get
-  m_out.io.b_in.data.get := m_read.io.b_out.data
+  m_out.io.b_in.data.get := m_read.io.b_out.data.get
 
   io.b_out <> m_out.io.b_out
 

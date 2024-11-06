@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:45:08 pm                                       *
+ * Last Modified: 2024-10-10 07:36:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,18 +13,31 @@
  */
 
 
-package herd.io.periph.uart
+package herd.io.periph.scratch
 
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
+import herd.io.periph._
 
-object UartConfigBase extends UartConfig (
-  isSim = true,
 
-  nDataByte = 4,
+trait ScratchParams extends PeriphParams {
+  def isSim: Boolean
+
+  def nHart: Int
+  def nDataByte: Int
+
+  def nReg: Int
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
+}
+
+case class ScratchConfig (
+  isSim: Boolean,
   
-  useMMap = true,
-  nBufferDepth = 8
-)
-
+  nHart: Int,
+  nDataByte: Int,
+  
+  nReg: Int
+) extends ScratchParams

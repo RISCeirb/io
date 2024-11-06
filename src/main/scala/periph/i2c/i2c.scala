@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-16 05:10:34 pm                                       *
+ * Last Modified: 2024-09-18 10:53:46 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 import herd.io.periph._
 
 
@@ -78,7 +78,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   val w_fall = (m_ccnt.io.o_val === ((r_config.cycle >> 1.U) + (r_config.cycle >> 2.U) - 1.U))
   val w_full = (m_ccnt.io.o_val === (r_config.cycle - 1.U))
 
-  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s9STOP) & (r_fsm =/= s10DELAY) & (r_fsm =/= s8RESTART)) {
+  when ((r_fsm =/= s0IDLE) & (r_fsm =/= s1START) & (r_fsm =/= s10STOP) & (r_fsm =/= s11DELAY) & (r_fsm =/= s8RESTART)) {
     when (w_rise) {
       r_scl_out := 1.B
     }
@@ -89,7 +89,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     when (w_half) {
       r_scl_out := 0.B
     }    
-  }.elsewhen ((r_fsm === s9STOP) | (r_fsm === s8RESTART)) {
+  }.elsewhen ((r_fsm === s10STOP) | (r_fsm === s8RESTART)) {
     when (w_half) {
       r_scl_out := 1.B
     }   
@@ -114,7 +114,7 @@ class I2cCtrl (p: I2cParams) extends Module {
   io.b_i2c.sda.eno := r_sda_eno
   io.b_i2c.sda.out := r_sda_out
 
-  w_same := io.b_in.valid & io.b_in.ctrl.get.mb & (r_ctrl.rw === io.b_in.ctrl.get.rw) & (r_config.addr === io.i_config.addr)
+  w_same := io.b_in.valid & io.b_in.ctrl.get.mb & (r_ctrl.op === io.b_in.ctrl.get.op) & (r_config.addr === io.i_config.addr)
   w_restart := io.b_in.valid & io.b_in.ctrl.get.re & (r_config.addr === io.i_config.addr)
 
   when (w_half) {
@@ -197,7 +197,12 @@ class I2cCtrl (p: I2cParams) extends Module {
     //          ADDRESS ACK
     // ------------------------------
     is (s4AACK) {
-      when (w_full) {
+      when (m_ccnt.io.o_val === (r_config.cycle - 2.U)) {
+        when (r_ctrl.op === OP.SCAN) {
+          r_fsm := s9SCAN
+          r_data := Mux(r_sample, 0.U, 1.U)
+        }
+      }.elsewhen (w_full) {
         when (~r_sample) {
           r_fsm := s5DATA
 
@@ -206,14 +211,14 @@ class I2cCtrl (p: I2cParams) extends Module {
           r_sda_eno := r_ctrl.rw    
           r_sda_out := r_data(7) 
         }.otherwise {
-          r_fsm := s9STOP
+          r_fsm := s10STOP
 
           r_scl_eno := true.B    
           r_sda_eno := true.B    
           r_sda_out := BIT.STOP.B
 
           r_err_aa := 1.B
-        }        
+        }              
       }
     }
 
@@ -261,7 +266,7 @@ class I2cCtrl (p: I2cParams) extends Module {
       }
 
       when (w_full) {
-        r_fsm := s9STOP
+        r_fsm := s10STOP
 
         r_scl_eno := true.B    
         r_sda_eno := true.B    
@@ -287,6 +292,7 @@ class I2cCtrl (p: I2cParams) extends Module {
       }.elsewhen (w_restart) {
         r_fsm := s8RESTART    
 
+        r_addr := io.i_config.addr
         r_ctrl := io.b_in.ctrl.get   
         r_data := io.b_in.data.get   
 
@@ -294,7 +300,7 @@ class I2cCtrl (p: I2cParams) extends Module {
         r_sda_eno := true.B    
         r_sda_out := BIT.IDLE.B
       }.otherwise {
-        r_fsm := s9STOP
+        r_fsm := s10STOP
 
         r_scl_eno := true.B    
         r_sda_eno := true.B    
@@ -316,11 +322,24 @@ class I2cCtrl (p: I2cParams) extends Module {
     }
 
     // ------------------------------
+    //             SCAN
+    // ------------------------------
+    is (s9SCAN) {
+      r_fsm := s10STOP
+      
+      io.b_out.valid := true.B
+
+      r_scl_eno := true.B    
+      r_sda_eno := true.B    
+      r_sda_out := BIT.STOP.B      
+    }
+
+    // ------------------------------
     //             STOP
     // ------------------------------
-    is (s9STOP) {
+    is (s10STOP) {
       when (w_full) {
-        r_fsm := s10DELAY
+        r_fsm := s11DELAY
 
         r_scl_eno := false.B    
         r_sda_eno := false.B  
@@ -331,7 +350,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     // ------------------------------
     //             DELAY
     // ------------------------------
-    is (s10DELAY) {
+    is (s11DELAY) {
       when (w_full) {
         r_fsm := s0IDLE
       }
@@ -348,8 +367,7 @@ class I2cCtrl (p: I2cParams) extends Module {
 
 class I2c (p: I2cParams) extends Module {  
   val io = IO(new Bundle {
-    val o_irq_req = if (p.useMMap) Some(Output(Bool())) else None
-    val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
+    val o_irq = if (p.useMMap) Some(Output(Bool())) else None
 
     val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None  
 
@@ -358,7 +376,7 @@ class I2c (p: I2cParams) extends Module {
 
     val b_port = if (!p.useMMap) Some(new I2cPortIO(p, p.nDataByte)) else None
 
-    val b_i2c = new I2cIO()
+    val b_i2c = Vec(p.nChannel, new I2cIO())
   })
 
   val m_cmd = Module(new GenFifo(p,new I2cCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
@@ -391,11 +409,11 @@ class I2c (p: I2cParams) extends Module {
   } else {
     w_status.full(3) := true.B
   }
-  w_status.av(0) := m_rx.io.o_val(0).valid
-  w_status.av(1) := m_rx.io.o_val(1).valid
-  w_status.av(2) := m_rx.io.o_val(3).valid
+  w_status.av(0) := m_rx.io.o_fifo(0).valid
+  w_status.av(1) := m_rx.io.o_fifo(1).valid
+  w_status.av(2) := m_rx.io.o_fifo(3).valid
   if (p.nDataByte >= 4) {
-    w_status.av(3) := m_rx.io.o_val(7).valid
+    w_status.av(3) := m_rx.io.o_fifo(7).valid
   } else {
     w_status.av(3) := true.B
   }
@@ -417,7 +435,7 @@ class I2c (p: I2cParams) extends Module {
     r_rdata := 0.U
     switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
-        r_rdata := Cat( 0.U((8 - IRQ.NBIT).W), r_config.irq,
+        r_rdata := Cat( 0.U((6 - IRQ.NBIT).W), r_config.irq_read, r_config.irq_idle, r_config.irq_en,
                         0.U(8.W),
                         0.U(8.W), 
                         0.U(7.W), r_config.en)
@@ -454,7 +472,9 @@ class I2c (p: I2cParams) extends Module {
       is (ADDR.CONFIG.U) {
         when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
           w_config.en := io.b_mmap.get.write.data(0)
-          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)        
+          w_config.irq_en := io.b_mmap.get.write.data(24)   
+          w_config.irq_idle := io.b_mmap.get.write.data(25)     
+          w_config.irq_read := io.b_mmap.get.write.data(26 + IRQ.NBIT - 1, 26)      
         }        
       }
       is (ADDR.CYCLE.U) {
@@ -475,7 +495,7 @@ class I2c (p: I2cParams) extends Module {
     for (b <- 0 until p.nDataByte) {
       m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
       m_cmd.io.b_in(b).hart := 0.U
-      m_cmd.io.b_in(b).ctrl.get.rw := io.b_mmap.get.write.data(8 * b)
+      m_cmd.io.b_in(b).ctrl.get.op := io.b_mmap.get.write.data(8 * b + 1, 8 * b)
       m_cmd.io.b_in(b).ctrl.get.re := io.b_mmap.get.write.data(8 * b + 6)
       m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b + 7)
 
@@ -494,17 +514,29 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //           INTERRUPT
     // ------------------------------
-    io.o_irq_req.get := ~r_status.idle & m_ctrl.io.o_idle
+    io.o_irq.get := false.B
 
-    io.o_irq_read.get := false.B
-    switch (w_config.irq) {
-      is (IRQ.B1)   { io.o_irq_read.get := m_rx.io.o_val(0).valid}
-      is (IRQ.B2)   { io.o_irq_read.get := m_rx.io.o_val(1).valid}
-      is (IRQ.B4)   { io.o_irq_read.get := m_rx.io.o_val(3).valid}
-      is (IRQ.B8)   {
-        if (p.nDataByte >= 8) {
-                      io.o_irq_read.get := m_rx.io.o_val(7).valid
-        }      
+    when (w_config.irq_en) {
+      when (w_config.irq_idle & ~r_status.idle & m_ctrl.io.o_idle) {
+        io.o_irq.get := true.B
+      }
+
+      switch (w_config.irq_read) {
+        is (IRQ.B1)   {
+          when (m_rx.io.o_fifo(0).valid) {
+            io.o_irq.get := true.B
+          }
+        }
+        is (IRQ.B2)   {
+          when (m_rx.io.o_fifo(1).valid) {
+            io.o_irq.get := true.B
+          }
+        }
+        is (IRQ.B4)   {
+          when (m_rx.io.o_fifo(3).valid) {
+            io.o_irq.get := true.B
+          }
+        }
       }
     }
 
@@ -545,7 +577,26 @@ class I2c (p: I2cParams) extends Module {
   // ******************************
   //              I/O
   // ******************************
-  m_ctrl.io.b_i2c <> io.b_i2c
+  val w_i2c_sda_in = Wire(Vec(p.nChannel + 1, Vec(p.nChannel, Bool())))
+
+  for (c0 <- 0 until (p.nChannel + 1)) {
+    for (c1 <- 0 until p.nChannel) {
+      if (c1 == c0) {
+        w_i2c_sda_in(c0)(c1) := 1.B
+      } else {
+        w_i2c_sda_in(c0)(c1) := io.b_i2c(c1).sda.in
+      }
+    }
+  }
+
+  m_ctrl.io.b_i2c.scl.in := 1.B
+  m_ctrl.io.b_i2c.sda.in := w_i2c_sda_in(p.nChannel).asUInt.andR
+  for (c <- 0 until p.nChannel) {
+    io.b_i2c(c).scl.eno := m_ctrl.io.b_i2c.scl.eno
+    io.b_i2c(c).scl.out := m_ctrl.io.b_i2c.scl.out
+    io.b_i2c(c).sda.eno := m_ctrl.io.b_i2c.sda.eno
+    io.b_i2c(c).sda.out := m_ctrl.io.b_i2c.sda.out
+  }
 
   // ******************************
   //           SIMULATION

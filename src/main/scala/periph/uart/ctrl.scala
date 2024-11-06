@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-03 05:21:18 pm                                       *
+ * Last Modified: 2024-09-18 10:54:28 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -47,7 +47,7 @@ class UartCtrl(p: UartParams) extends Module {
   for (db <- 0 until 4) {
     if ((pow(2, db).toInt) <= p.nDataByte) {
       io.o_status.full(db) := ~m_tx_fifo.io.b_in(pow(2, db).toInt - 1).ready
-      io.o_status.av(db) := m_rx_fifo.io.o_val(pow(2, db).toInt - 1).valid
+      io.o_status.av(db) := m_rx_fifo.io.o_fifo(pow(2, db).toInt - 1).valid
     } else {
       io.o_status.full(db) := true.B
       io.o_status.av(db) := false.B

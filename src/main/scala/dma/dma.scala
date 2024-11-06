@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 09:32:06 am                                       *
+ * Last Modified: 2024-11-06 04:21:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -58,7 +58,7 @@ class Dma (p: DmaParams) extends Module {
   val w_config = Wire(new DmaConfigBus(p))
 
   w_status := r_status
-  w_status.idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
+  w_status.idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
   w_status.error := false.B
   when ((r_config.mmode === MMODE.DATA) & (r_status.size =/= r_config.size)) {
     w_status.error := true.B
@@ -389,9 +389,9 @@ class Dma (p: DmaParams) extends Module {
   //             MASTER
   // ******************************
   if (p.useHw) m_master.io.b_hw.get <> io.b_hw.get(r_status.hart)
-
-  m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
-  m_master.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
+  
+  m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
+  m_master.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
   m_master.io.i_status := r_status 
   m_master.io.i_config := r_config 
 
@@ -401,9 +401,9 @@ class Dma (p: DmaParams) extends Module {
   //             SLAVE
   // ******************************
   if (p.useHw) m_slave.io.b_hw.get <> io.b_hw.get(r_status.hart)
-
-  m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_val(0).valid & ~m_buf_data.io.o_val(0).valid
-  m_slave.io.i_wait := m_buf_req.io.o_val(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_val(p.nBufferDepth - p.nMilkDepth).valid 
+  
+  m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
+  m_slave.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
   m_slave.io.i_status := r_status 
   m_slave.io.i_config := r_config 
 

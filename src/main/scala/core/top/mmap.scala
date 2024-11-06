@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 09:31:30 am                                       *
+ * Last Modified: 2024-11-06 04:20:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.periph._
+import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
 
@@ -39,6 +40,7 @@ class MMap (p: IOCoreParams) extends Module {
         Flipped(new PeriphMMapIO(pct))
     })
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
+    val b_scratch = Flipped(new PeriphMMapIO(p.pScratch))
   })
 
   // ******************************
@@ -120,7 +122,7 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  val m_req = Module(new MilkReqReg(p.pPort(0), true, p.useReqReg))
+  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg))
   val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
@@ -135,6 +137,7 @@ class MMap (p: IOCoreParams) extends Module {
   doDefault                         (               io.b_mtimer )
   doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer )
   doDefault                         (               io.b_hpm    )
+  doDefault                         (               io.b_scratch)
 
   // ******************************
   //              REQ
@@ -150,12 +153,13 @@ class MMap (p: IOCoreParams) extends Module {
   //             PORT
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
-  m_req.io.b_in <> io.b_port.req
+
+  m_req.io.b_port <> io.b_port.req  
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
   w_req.valid := m_req.io.b_out.valid
   w_req.hart := m_req.io.b_out.hart
-  w_req.ctrl.get := m_req.io.b_out.ctrl
+  w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
   w_req_mask := SIZE.toMask(p.nDataByte, w_req.ctrl.get.size)
 
@@ -165,7 +169,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.readOnly) {
     w_req_wwait := false.B
   } else {
-    w_req_wwait := m_ack.io.o_val.valid & m_ack.io.o_val.ctrl.get.wa & w_req.ctrl.get.ra 
+    w_req_wwait := m_ack.io.o_reg.valid & m_ack.io.o_reg.ctrl.get.wa & w_req.ctrl.get.ra 
   }  
 
   w_req_wait := w_req_wwait
@@ -173,9 +177,10 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                       (p.pMTimer,     p.nMTimerOffset,  io.b_mtimer )
-  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,  io.b_ctimer )
-  doReq                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
+  doReq                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
+  doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  doReq                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
 
   // ******************************
   //             ACK
@@ -219,16 +224,17 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataReg(p.pPort(0), true, false))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false))) else None
 
   // Write
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
-    m_wmilk.get.io.b_in <> io.b_port.write
+
+    m_wmilk.get.io.b_port <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
 
-    w_wdata := m_wmilk.get.io.b_out.data
+    w_wdata := m_wmilk.get.io.b_out.data.get
 
   } else {
     io.b_port.write.ready := false.B    
@@ -245,9 +251,10 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                       (p.pMTimer,     p.nMTimerOffset,  io.b_mtimer )
-  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,  io.b_ctimer )
-  doAck                       (p.pHpm,        p.nHpmOffset,     io.b_hpm    )
+  doAck                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
+  doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  doAck                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait

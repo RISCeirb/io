@@ -1,40 +1,30 @@
 /*
- * File: configs.scala
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 09:19:00 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-05 01:57:45 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2024 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.core.hpm
+package herd.io.periph.i2c
 
 import chisel3._
 import chisel3.util._
 
-object HpmConfigBase extends HpmConfig (
+
+object I2cConfigBase extends I2cConfig (
   isSim = true,
   
-  nHart = 1, 
   nDataByte = 4,
-
-  isHpmAct = Array("ALL"),
-  hasHpmMap = Array(),
-  
-  nBackPort = 1,
-  nRrWait = 1,
-  nMul = 1,
-  nDiv = 1,
-  nLsuPort = 1,
-  nCommit = 1,
-
-  nL1IPort = 1,
-  nL1DPort = 1,
-  nL2Port = 1
+  useMMap = true,
+  nBufferDepth = 8,
+  nChannel = 2
 )
+

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 09:32:38 am                                       *
+ * Last Modified: 2024-11-06 04:23:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -67,7 +67,11 @@ class IOPltf (p: IOPltfParams) extends Module {
       }
     )
     val b_uart = Vec(p.nUart, new UartIO())
-    val b_i2c = Vec(p.nI2c, new I2cIO())
+    val b_i2c = MixedVec(
+      for (pi <- p.pI2c) yield {
+        Vec(pi.nChannel, new I2cIO())
+      }
+    )
     val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
     val b_ps2_kb = Vec(p.nPs2Keyboard, new Ps2IO())
 

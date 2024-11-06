@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-21 10:04:38 am                                       *
+ * Last Modified: 2024-11-06 04:20:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -48,8 +48,8 @@ trait DisplayParams extends PeriphParams
 
   def nVdmaMemFifoDepth: Int
   def hasVgaRes: Array[String]
-  def nVgaFifoDepth: Int
-  def nVgaFifoSync: Int
+  def nVgaBufferDepth: Int
+  def nVgaBufferSync: Int
   def nPxMax: Int = {
     if (hasVgaRes.contains("1920x1080p 60Hz")) {
       return 2073600
@@ -74,8 +74,8 @@ trait DisplayParams extends PeriphParams
 
     hasRes = hasVgaRes,
     nInPx = pVdma.nPxDataCeil,
-    nFifoDepth = nVgaFifoDepth,
-    nFifoSync = nVgaFifoSync
+    nBufferDepth = nVgaBufferDepth,
+    nBufferSync = nVgaBufferSync
   )
 }
 
@@ -90,6 +90,6 @@ case class DisplayConfig (
   useReqReg: Boolean,
   nVdmaMemFifoDepth: Int,
   hasVgaRes: Array[String],
-  nVgaFifoDepth: Int,
-  nVgaFifoSync: Int
+  nVgaBufferDepth: Int,
+  nVgaBufferSync: Int
 ) extends DisplayParams

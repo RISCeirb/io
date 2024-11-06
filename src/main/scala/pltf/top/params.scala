@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 09:32:43 am                                       *
+ * Last Modified: 2024-11-06 04:23:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -77,6 +77,7 @@ trait IOPltfParams extends MilkMemParams
   def nI2cOffset: Array[String]
   def nI2c: Int = nI2cOffset.size
   def nI2cFifoDepth: Int
+  def nI2cChannel: Array[Int]
   def nScan7sOffset: Array[String]
   def nScan7s: Int = nScan7sOffset.size
   def nPs2KeyboardOffset: Array[String]
@@ -201,7 +202,8 @@ trait IOPltfParams extends MilkMemParams
         nDataByte = nDataByte,
 
         useMMap = true,
-        nBufferDepth = nI2cFifoDepth
+        nBufferDepth = nI2cFifoDepth,
+        nChannel = nI2cChannel(i)
       )
     }
 
@@ -394,6 +396,7 @@ case class IOPltfConfig (
   nUartFifoDepth: Int,
   nI2cOffset: Array[String],
   nI2cFifoDepth: Int,
+  nI2cChannel: Array[Int],
   nScan7sOffset: Array[String],
   nPs2KeyboardOffset: Array[String],
   nPs2KeyboardFifoDepth: Int,
