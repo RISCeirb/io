@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:25:10 am                                       *
+ * Last Modified: 2024-11-07 09:51:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.core.clint._
 import herd.io.core.hpm._
+import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
 
@@ -57,12 +58,14 @@ trait IOCoreParams extends MilkMemParams
   def nMTimerOffset: String 
   def nCTimerOffset: Array[String]
   def nCTimer: Int = nCTimerOffset.size
-  def nCTimerIrqId: Array[Int]
+  def nCTimerIrqMap: Array[Int]
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nPltfIrqId: Array[Int]
-  def nPltfIrq: Int = nPltfIrqId.size
+  def nScratchOffset: String
+  def nScratchReg: Int
+  def nIrqBusBit: Int
+  def nIrqBusMap: Array[Int]
   
   def pMTimer: TimerParams = new TimerConfig (
     isSim = isSim,
@@ -105,15 +108,24 @@ trait IOCoreParams extends MilkMemParams
     nL2Port = nL2Port
   )
 
+  def pScratch: ScratchParams = new ScratchConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nDataByte = nDataByte,
+
+    nReg = nScratchReg
+  )
+
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
     pr = pr :+ Array(BigInt(nMTimerOffset.substring(1), 16), BigInt(pMTimer.nMMapByte))
-    pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
-
     for (ct <- 0 until nCTimer) {
       pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
     }
+    pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
+    pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
     
     return pr
   } 
@@ -122,11 +134,11 @@ trait IOCoreParams extends MilkMemParams
     var pr: Array[String] = Array()
 
     pr = pr :+ "Machine Timer"
-    pr = pr :+ "HPM"
-
     for (ct <- 0 until nCTimer) {
       pr = pr :+ ("Core Timer " + ct)
     }
+    pr = pr :+ "HPM"
+    pr = pr :+ "Scratch registers"
     
     return pr
   } 
@@ -169,9 +181,12 @@ case class IOCoreConfig (
   useReqReg: Boolean,
   nMTimerOffset: String,
   nCTimerOffset: Array[String],
-  nCTimerIrqId: Array[Int],
+  nCTimerIrqMap: Array[Int],
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nPltfIrqId: Array[Int]
+  nScratchOffset: String,
+  nScratchReg: Int,
+  nIrqBusBit: Int,
+  nIrqBusMap: Array[Int]
 ) extends IOCoreParams

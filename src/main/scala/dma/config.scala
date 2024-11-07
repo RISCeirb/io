@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:27:42 am                                       *
+ * Last Modified: 2024-11-07 09:51:27 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *

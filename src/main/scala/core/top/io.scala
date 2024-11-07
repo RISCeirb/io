@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-01 10:35:29 am                                       *
+ * Last Modified: 2024-11-07 09:50:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,6 +25,7 @@ import herd.common.isa.priv.{IRQ => PRIVIRQ}
 import herd.common.isa.custom.{IRQ => CUSTOMIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
+import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
 
@@ -50,9 +51,9 @@ class IOCore (p: IOCoreParams) extends Module {
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     
-    val i_irq_mei = Input(Bool())
-    val i_irq_msi = Input(Bool())
-    val i_irq_pltf = Input(Vec(p.nPltfIrq, Bool()))
+    val i_irq_mext = Input(Bool())
+    val i_irq_msw = Input(Bool())
+    val i_irq_bus = Input(Vec(p.nIrqBusBit, Bool()))
 
     val o_sim = if (p.isSim) Some(Output(new IOCoreSimBus(p))) else None
   })
@@ -68,6 +69,7 @@ class IOCore (p: IOCoreParams) extends Module {
     m_ctimer
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
+  val m_scratch = Module(new Scratch(p.pScratch))
 
   // ******************************
   //             MMAP 
@@ -86,20 +88,20 @@ class IOCore (p: IOCoreParams) extends Module {
   }
 
   // Machine level
-  m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mei
-  m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msi
+  m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msw
+  m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mext
   m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
   for (ct <- 0 until p.nCTimer) {
-    if (ct < p.nCTimerIrqId.size) {
-      m_clint.io.i_irq(p.nCTimerIrqId(ct)) := m_ctimer(ct).io.o_irq
+    if (ct < p.nCTimerIrqMap.size) {
+      m_clint.io.i_irq(p.nCTimerIrqMap(ct)) := m_ctimer(ct).io.o_irq
     }    
   }
 
-  // External IRQ
-  for (pe <- 0 until p.nPltfIrq) {
-    m_clint.io.i_irq(p.nPltfIrqId(pe)) := io.i_irq_pltf(pe)   
+  // Platform
+  for (pm <- 0 until p.nIrqBusMap.size) {
+    m_clint.io.i_irq(p.nIrqBusMap(pm)) := io.i_irq_bus(pm)   
   }
 
   // ******************************
@@ -119,6 +121,11 @@ class IOCore (p: IOCoreParams) extends Module {
   m_hpm.io.i_pipe := io.i_hpc_pipe
   m_hpm.io.i_mem := io.i_hpc_mem
   io.o_hpm := m_hpm.io.o_csr
+
+  // ******************************
+  //            SCRATCH
+  // ******************************
+  m_scratch.io.b_mmap <> m_mmap.io.b_scratch  
   
   // ******************************
   //            REPORT
@@ -156,6 +163,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   if (p.isSim) {
     io.o_sim.get.hpc := m_hpm.io.o_sim.get
+    io.o_sim.get.scratch := m_scratch.io.o_sim.get
   } 
 }
 

@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:44:18 pm                                       *
+ * Last Modified: 2024-08-21 09:45:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,23 +13,33 @@
  */
 
 
-package herd.io.periph.eth
+package herd.io.pltf.swirq
 
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
+import herd.io.periph._
 
-object EthMacConfigBase extends EthMacConfig (
-  isSim = true,
-  
-  nDataByte = 4,
-  
-  hasFormat = Array(("RMII")),
-  nTxFlowDepth = 64,
-  nTxBuffer = 2,
-  nTxBufferDepth = 256,
-  nRxFlowDepth = 64,
-  nRxBuffer = 2,
-  nRxBufferDepth = 256
-)
 
+trait SwIrqParams extends PeriphParams {
+  def isSim: Boolean
+
+  def nHart: Int
+  def nContext: Int
+  def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
+  def nDataByte: Int
+
+  def useHw = false
+  
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
+}
+
+case class SwIrqConfig (
+  isSim: Boolean,
+  
+  nHart: Int,
+  nContext: Int,
+  nDataByte: Int
+) extends SwIrqParams

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 04:00:46 pm                                       *
+ * Last Modified: 2024-09-18 10:54:47 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,7 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.gen._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 import herd.io.periph._
 
 
@@ -271,11 +271,11 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     w_status.full(3) := true.B
   }
 
-  w_status.av(0) := m_read.io.o_val(0).valid
-  w_status.av(1) := m_read.io.o_val(1).valid
-  w_status.av(2) := m_read.io.o_val(3).valid
+  w_status.av(0) := m_read.io.o_fifo(0).valid
+  w_status.av(1) := m_read.io.o_fifo(1).valid
+  w_status.av(2) := m_read.io.o_fifo(3).valid
   if (p.nDataByte >= 4) {
-    w_status.av(3) := m_read.io.o_val(7).valid
+    w_status.av(3) := m_read.io.o_fifo(7).valid
   } else {
     w_status.av(3) := false.B
   }
@@ -293,14 +293,14 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     // ------------------------------
     //              READ
     // ------------------------------
-    io.b_mmap.get.rdata := r_rdata
+    io.b_mmap.get.read.data := r_rdata
 
     r_rdata := 0.U
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.read.addr) {
       is (ADDR.STATUS.U) {
         r_rdata := Cat( 0.U(8.W),
-                        0.U(4.W), w_status.av.asUInt,
                         0.U(4.W), w_status.full.asUInt,
+                        0.U(4.W), w_status.av.asUInt,
                         0.U(7.W), w_status.idle)
       }
       is (ADDR.CONFIG.U) {
@@ -314,7 +314,7 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
         for (r <- 0 until p.nDataByte) {
-          when (io.b_mmap.get.ren(r)) {
+          when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_read.io.b_out(r).data.get              
           }
         }
@@ -325,16 +325,16 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     // ------------------------------
     //             WRITE
     // ------------------------------
-    switch (io.b_mmap.get.addr) {
+    switch (io.b_mmap.get.write.addr) {
       is (ADDR.CONFIG.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.en := io.b_mmap.get.wdata(0)
-          w_config.irq := io.b_mmap.get.wdata(24 + IRQ.NBIT - 1, 24)        
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.en := io.b_mmap.get.write.data(0)
+          w_config.irq := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)        
         }        
       }
       is (ADDR.CYCLE.U) {
-        when (io.b_mmap.get.wen(0) & io.b_mmap.get.wen(3)) {
-          w_config.cycle := io.b_mmap.get.wdata
+        when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
+          w_config.cycle := io.b_mmap.get.write.data
         }        
       }
     }
@@ -343,16 +343,16 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
     //           WRITE BYTE
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
-      m_write.io.b_in(b).valid := io.b_mmap.get.wen(b) & (io.b_mmap.get.addr === ADDR.WRITE.U)
+      m_write.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.WRITE.U)
       m_write.io.b_in(b).hart := 0.U
-      m_write.io.b_in(b).data.get := io.b_mmap.get.wdata(8 * (b + 1) - 1, 8 * b)
+      m_write.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
     // ------------------------------
     //           READ BYTE
     // ------------------------------  
     for (b <- 0 until p.nDataByte) {
-      m_read.io.b_out(b).ready := io.b_mmap.get.ren(b) & (io.b_mmap.get.addr === ADDR.READ.U)
+      m_read.io.b_out(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.READ.U)
     }
 
     // ------------------------------
@@ -362,12 +362,12 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
 
     io.o_irq_read.get := false.B
     switch (w_config.irq) {
-      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_val(0).valid}
-      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_val(1).valid}
-      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_val(3).valid}
+      is (IRQ.B1)   { io.o_irq_read.get := m_read.io.o_fifo(0).valid}
+      is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_fifo(1).valid}
+      is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_fifo(3).valid}
       is (IRQ.B8)   {
         if (p.nDataByte >= 8) {
-                      io.o_irq_read.get := m_read.io.o_val(7).valid
+                      io.o_irq_read.get := m_read.io.o_fifo(7).valid
         }      
       }
     }

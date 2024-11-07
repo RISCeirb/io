@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 09:37:28 am
+ * Last Modified: 2024-07-20 08:11:41 am
  * Modified By: Mathieu Escouteloup
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,8 +27,8 @@ object ADDR {
   def RANGE     = 0x80
   def NBIT      = log2Ceil(RANGE)
 
-  def STATUS    = "h000"
-  def CONFIG    = "h004"
+  def CONFIG    = "h000"
+  def STATUS    = "h004"
   def CNT       = "h010"
   def CNTH      = "h014"
   def MAX       = "h018"

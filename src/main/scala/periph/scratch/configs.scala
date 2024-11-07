@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:36:54 am                                       *
+ * Last Modified: 2024-10-10 07:38:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,20 +13,18 @@
  */
 
 
-package herd.io.pltf.plic
+package herd.io.periph.scratch
 
 import chisel3._
 import chisel3.util._
 
 
-object PlicConfigBase extends PlicConfig (
-  nDataBit = 32,
-
-  nPlicContext = 1,
-  nPlicCauseUse = CAUSE.USE(
-    useDma = false,
-    nUart = 1,
-    nPTimer = 2
-  ),
-  nPlicPrio = 32
+object ScratchConfigBase extends ScratchConfig (
+  isSim = true,
+  
+  nHart = 1,
+  nDataByte = 4,
+  
+  nReg = 4
 )
+

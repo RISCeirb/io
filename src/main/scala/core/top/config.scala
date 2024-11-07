@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:27:30 am                                       *
+ * Last Modified: 2024-11-07 09:50:20 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -60,11 +60,14 @@ object IOCoreConfigBase extends IOCoreConfig (
     "h00000200",
     "h00000240"
   ),
-  nCTimerIrqId = Array(
+  nCTimerIrqMap = Array(
     16, 17
   ),
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),
-  nPltfIrqId = Array()
+  nScratchOffset = "h00018000",
+  nScratchReg = 8,
+  nIrqBusBit = 32,
+  nIrqBusMap = Array()
 )

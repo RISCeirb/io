@@ -1,10 +1,10 @@
 /*
- * File: tx.scala
+ * File: tx.scala                                                              *
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-05-01 04:25:58 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-07 10:45:34 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
  * Copyright (c) 2024 HerdWare                                                 *
@@ -21,7 +21,7 @@ import scala.math._
 
 import herd.common.gen._
 import herd.common.mem.ram._
-import herd.common.tools.{Counter}
+import herd.common.util.{Counter}
 
 
 class EthMacTxCtrl (p: EthMacParams) extends Module {
@@ -512,12 +512,12 @@ class EthMacTx (p: EthMacParams) extends Module {
     val b_tx = new EthMiiTxIO()
   })  
 
-  val m_status = Module(new SyncFF(p, new EthMacTxStatusBus(p), UInt(0.W), 2))
-  val m_config = Module(new SyncFF(p, new EthMacTxConfigBus(p), UInt(0.W), 2))
+  val m_status = Module(new GenSyncFF(p, new EthMacTxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new GenSyncFF(p, new EthMacTxConfigBus(p), UInt(0.W), 2))
   val m_flow_in = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), p.nDataByte, 1, false))
   val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
   val m_flow_out = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, 1, 1, false))}
-  val m_buf = if (p.nTxBuffer > 0) Some(Module(new Data2ClkRam("", p.nTxBufferData, p.nDataByte))) else None
+  val m_buf = if (p.nTxBuffer > 0) Some(Module(new Byte2ClkRam("", p.nTxBufferData, p.nDataByte))) else None
   val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxCtrl(p))}
   val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxIntf(p))}
 

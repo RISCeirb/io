@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:44:35 pm                                       *
+ * Last Modified: 2024-07-26 07:47:14 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,15 +13,20 @@
  */
 
 
-package herd.io.periph.gpio32
+package herd.io.pltf.swirq
+
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 
-object Gpio32ConfigBase extends Gpio32Config (
-  isSim = true,
-  
-  nDataByte = 4
-)
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x8000
+  def NBIT      = log2Ceil(RANGE)
 
+  def IRQ       = "h000"
+}

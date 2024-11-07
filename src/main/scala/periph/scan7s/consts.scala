@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-10 08:59:43 am                                       *
+ * Last Modified: 2024-09-06 11:46:39 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,4 +37,14 @@ object ADDR {
   def CONV      = "h018"
   def CONV0     = "h018"
   def CONV1     = "h01c"
+}
+
+// ******************************
+//            INTERNAL
+// ******************************
+object MODE {
+  def NBIT  = 1
+
+  def SAME  = 0.U(NBIT.W)
+  def CHAIN = 1.U(NBIT.W)
 }

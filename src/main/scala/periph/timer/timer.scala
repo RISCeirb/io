@@ -1,10 +1,10 @@
 /*
- * File: timer.scala
+ * File: timer.scala                                                           *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-01 08:47:21 am
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2024-09-02 01:12:32 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
  * Copyright (c) 2024 HerdWare                                                 *
@@ -28,48 +28,48 @@ class Timer(p: TimerParams) extends Module {
     val o_irq = Output(Bool()) 
   })
 
-  val init_status = Wire(new TimerStatusBus())
   val init_config = Wire(new TimerConfigBus())
+  val init_status = Wire(new TimerStatusBus())
 
-  init_status := DontCare
   init_config := DontCare
   init_config.en := false.B
+  init_status := DontCare
   
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_cnt = RegInit(0.U(64.W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new TimerStatusBus())
   val w_config = Wire(new TimerConfigBus())
+  val w_status = Wire(new TimerStatusBus())
   val w_cnt = Wire(UInt(64.W))
 
-  w_status := r_status
   w_config := r_config
+  w_status := r_status
   w_cnt := r_cnt
 
-  r_status := w_status
   r_config := w_config
+  r_status := w_status
   r_cnt := w_cnt
 
   // ******************************
   //              READ
   // ******************************
-  io.b_mmap.rdata := r_rdata
+  io.b_mmap.read.data := r_rdata
 
   r_rdata := 0.U
-  switch (io.b_mmap.addr) {
-    is (ADDR.STATUS.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U(8.W), 
-                      0.U(8.W),
-                      0.U(7.W), r_status.over)
-    }
+  switch (io.b_mmap.read.addr) {
     is (ADDR.CONFIG.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W), 
                       0.U(8.W),
                       0.U(7.W), r_config.en)
+    }
+    is (ADDR.STATUS.U) {
+      r_rdata := Cat( 0.U(8.W),
+                      0.U(8.W), 
+                      0.U(8.W),
+                      0.U(7.W), r_status.over)
     }
     is (ADDR.CNT.U) {
       r_rdata := r_cnt
@@ -88,10 +88,10 @@ class Timer(p: TimerParams) extends Module {
   // ******************************
   //             WRITE
   // ******************************
-  switch (io.b_mmap.addr) {
+  switch (io.b_mmap.write.addr) {
     is (ADDR.CONFIG.U) {
-      when (io.b_mmap.wen(0) & io.b_mmap.wen(3)) {   
-        w_config.en := io.b_mmap.wdata(0)            
+      when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {   
+        w_config.en := io.b_mmap.write.data(0)            
       }
     }
     is (ADDR.CNT.U) {
@@ -99,8 +99,8 @@ class Timer(p: TimerParams) extends Module {
 
       w_wbyte := r_cnt.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_cnt := w_wbyte.asTypeOf(w_cnt)
@@ -110,8 +110,8 @@ class Timer(p: TimerParams) extends Module {
 
       w_wbyte := r_cnt.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(4 + w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(4 + w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_cnt := w_wbyte.asTypeOf(w_cnt)
@@ -121,8 +121,8 @@ class Timer(p: TimerParams) extends Module {
 
       w_wbyte := r_config.max.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.max := w_wbyte.asTypeOf(w_config.max)
@@ -132,8 +132,8 @@ class Timer(p: TimerParams) extends Module {
 
       w_wbyte := r_config.max.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
-        when (io.b_mmap.wen(w)) {
-          w_wbyte(4 + w) := io.b_mmap.wdata(8 * (w + 1) - 1, 8 * w)               
+        when (io.b_mmap.write.en(w)) {
+          w_wbyte(4 + w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
       w_config.max := w_wbyte.asTypeOf(w_config.max)
@@ -145,13 +145,9 @@ class Timer(p: TimerParams) extends Module {
   // ******************************
   w_status.over := r_config.en & (r_cnt >= r_config.max)
 
-  when (~io.b_mmap.wen.asUInt.orR | (io.b_mmap.addr =/= ADDR.CNT.U) | (io.b_mmap.addr =/= ADDR.CNTH.U)) {
+  when (~io.b_mmap.write.en.asUInt.orR | ((io.b_mmap.write.addr =/= ADDR.CNT.U) & (io.b_mmap.write.addr =/= ADDR.CNTH.U))) {
     when (r_config.en) {
-      when (w_status.over) {
-        w_cnt := 0.U
-      }.otherwise {
-        w_cnt := r_cnt + 1.U
-      }      
+      w_cnt := r_cnt + 1.U            
     } 
   }
 
