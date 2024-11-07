@@ -1,9 +1,9 @@
 /*
- * File: configs.scala                                                         *
+ * File: config.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:38:25 pm                                       *
+ * Last Modified: 2024-11-07 01:32:21 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,18 +13,17 @@
  */
 
 
-package herd.io.periph.scratch
+package herd.io.pltf.swirq
 
 import chisel3._
 import chisel3.util._
 
 
-object ScratchConfigBase extends ScratchConfig (
+object SwIrqConfigBase extends SwIrqConfig (
   isSim = true,
   
   nHart = 1,
-  nDataByte = 4,
-  
-  nReg = 4
+  nContext = 2,
+  nDataByte = 4
 )
 
