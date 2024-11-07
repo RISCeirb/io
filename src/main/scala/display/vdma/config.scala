@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-11-06 04:21:04 pm                                       *
+ * Last Modified: 2024-11-07 11:49:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -31,7 +31,8 @@ object VdmaConfigBase extends VdmaConfig (
     useAmo = false,
     nDataByte = 16,
 
-    useHw = false
+    useHw = false,
+    hasPlow = "NO"
   ), 
 
   nMemFifoDepth = 4,

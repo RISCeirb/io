@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 09:51:19 am                                       *
+ * Last Modified: 2024-11-07 11:48:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -141,7 +141,7 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false))) else None
+  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false, false))) else None
   
   // Write
   if (!p.pPort(0).readOnly) {

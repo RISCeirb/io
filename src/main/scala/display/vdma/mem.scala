@@ -3,7 +3,7 @@
  * Created Date: 2023-09-14 08:00:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-09-23 11:35:50 am                                       *
+ * Last Modified: 2024-11-07 11:45:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -32,8 +32,8 @@ class VdmaMem (p: VdmaParams) extends Module {
   })
 
   val m_mem = Module(new GenFifo(p, new VdmaCtrlBus(), UInt(0.W), 4, p.nMemFifoDepth, 1, 1, false))
-  val m_read = Module(new MilkDataInBack(p.pMilk, false))
-  val m_out = Module(new GenBack(p, new VdmaCtrlBus(), UInt(p.nDataBit.W), false, false, true))
+  val m_read = Module(new MilkDataInBack(p.pMilk, false, false))
+  val m_out = Module(new GenBack(p, new VdmaCtrlBus(), UInt(p.nDataBit.W), false, false, true, false))
 
   val w_last = Wire(Bool())
 
