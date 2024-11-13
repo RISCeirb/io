@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:23:10 pm                                       *
+ * Last Modified: 2024-11-07 09:51:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ trait I2cParams extends PeriphParams {
   def nDataByte: Int
 
   def useHw: Boolean = false
+  def hasPlow: String = "NO"
   
   def useMMap: Boolean
   def nMMapByte: Int = ADDR.RANGE

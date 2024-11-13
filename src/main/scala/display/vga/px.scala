@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-28 03:10:34 pm                                       *
+ * Last Modified: 2024-11-07 11:44:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,8 +29,8 @@ class Px (p: VgaParams) extends Module {
     val b_out = new GenRVIO(p, new VgaCtrlBus(), UInt(12.W))
   })
 
-  val m_pack = Module(new GenBack(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), false, false, true))
-  val m_px = Module(new GenBack(p, new VgaCtrlBus(), UInt(12.W), false, false, true))
+  val m_pack = Module(new GenBack(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), false, false, true, false))
+  val m_px = Module(new GenBack(p, new VgaCtrlBus(), UInt(12.W), false, false, true, false))
 
   val r_en = RegInit(VecInit(Seq.fill(p.nInPx)(0.B)))
   val r_ctrl = Reg(new VgaCtrlBus())

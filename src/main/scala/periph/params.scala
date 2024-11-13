@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 06:45:19 pm                                       *
+ * Last Modified: 2024-06-21 09:24:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,7 @@ trait PeriphParams extends GenParams {
   def nDataBit: Int = nDataByte * 8
 
   def useHw: Boolean
+  def hasPlow: String
 
   def useMMap: Boolean
   def nMMapByte: Int

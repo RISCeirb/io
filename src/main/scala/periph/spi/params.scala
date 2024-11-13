@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-16 02:22:03 pm                                       *
+ * Last Modified: 2024-06-21 09:24:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ trait SpiParams extends PeriphParams {
   def nDataByte: Int
 
   def useHw: Boolean = false
+  def hasPlow: String = "NO"
   
   def nSlave: Int 
   def useMMap: Boolean

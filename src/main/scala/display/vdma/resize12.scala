@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 12:03:05 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-12 09:59:54 am                                       *
+ * Last Modified: 2024-11-07 11:45:18 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -31,7 +31,7 @@ class Resize12 (p: VdmaParams) extends Module {
     val b_out = new GenRVIO(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)))
   })
 
-  val m_out = Module(new GenBack(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)), false, false, true))
+  val m_out = Module(new GenBack(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)), false, false, true, false))
 
   val r_config = Reg(new VdmaConfigBus(p))
   val r_cpx = RegInit(0.U(log2Ceil(p.nPxMax + 1).W))

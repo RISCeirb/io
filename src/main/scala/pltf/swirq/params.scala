@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 09:45:00 am                                       *
+ * Last Modified: 2024-11-07 11:54:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,6 +31,7 @@ trait SwIrqParams extends PeriphParams {
   def nDataByte: Int
 
   def useHw = false
+  def hasPlow: String = "NO"
   
   def useMMap: Boolean = true
   def nMMapByte: Int = ADDR.RANGE
