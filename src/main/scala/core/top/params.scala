@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 08:07:22 pm                                       *
+ * Last Modified: 2024-11-06 04:20:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -39,6 +39,8 @@ trait IOCoreParams extends MilkMemParams
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly
+
+  def useHw: Boolean
 
   def nBackPort: Int
   def nRrWait: Int
@@ -160,6 +162,8 @@ case class IOCoreConfig (
   nHart: Int,
   nAddrBit: Int,
   nAddrBase: String,
+
+  useHw: Boolean,
   
   nBackPort: Int,
   nRrWait: Int,

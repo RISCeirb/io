@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-23 11:16:08 am                                       *
+ * Last Modified: 2024-11-06 04:22:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,8 @@ class MMap (p: DmaParams) extends Module {
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "MMap must have 32 or 64 data bits.")
 
   val io = IO(new Bundle {        
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_dma = Flipped(new PeriphMMapIO(p))
@@ -68,8 +70,8 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
+  if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
   m_req.io.b_port <> io.b_port.req
-
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
   w_req.valid := m_req.io.b_out.valid
@@ -117,6 +119,7 @@ class MMap (p: DmaParams) extends Module {
   // ------------------------------
   //           REGISTER
   // ------------------------------  
+  if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
   for (h <- 0 until p.nHart) {
     m_ack.io.i_flush(h) := false.B
   }
@@ -141,6 +144,7 @@ class MMap (p: DmaParams) extends Module {
   
   // Write
   if (!p.readOnly) {
+    if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
     m_wmilk.get.io.b_port <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
@@ -182,6 +186,19 @@ class MMap (p: DmaParams) extends Module {
   w_milk_rwait := w_ack.ctrl.get.ra & ~io.b_port.read.ready
 
   w_ack_pwait := w_ack.valid & (w_milk_wwait | w_milk_rwait)
+
+  // ******************************
+  //               HW
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      if (!p.readOnly)  {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.get.io.b_hw.get(h).free
+      } else {
+        io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
+      }
+    }
+  }
 
   // ******************************
   //           SIMULATION

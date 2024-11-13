@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-28 02:51:02 pm                                       *
+ * Last Modified: 2024-11-06 04:22:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -26,6 +26,8 @@ trait VgaParams extends GenParams {
   def isSim: Boolean
 
   def nHart: Int = 1
+  
+  def useHw: Boolean = false
 
   def hasRes: Array[String]
   def nInPx: Int

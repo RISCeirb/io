@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:59:16 am                                       *
+ * Last Modified: 2024-11-06 04:23:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -47,6 +47,8 @@ trait IOPltfParams extends MilkMemParams
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly
+
+  def useHw: Boolean
 
   def useReqReg: Boolean  
   
@@ -375,6 +377,8 @@ case class IOPltfConfig (
   nContext: Int,
   nAddrBit: Int,
   nAddrBase: String,
+
+  useHw: Boolean,
 
   useReqReg: Boolean,
   nIrqBusBit: Int,

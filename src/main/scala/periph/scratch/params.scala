@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:36:58 pm                                       *
+ * Last Modified: 2024-11-06 04:51:11 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,6 +27,8 @@ trait ScratchParams extends PeriphParams {
 
   def nHart: Int
   def nDataByte: Int
+
+  def useHw: Boolean = false
 
   def nReg: Int
   def useMMap: Boolean = true

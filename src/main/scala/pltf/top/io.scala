@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:58:46 am                                       *
+ * Last Modified: 2024-11-06 04:23:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,6 +49,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   }
 
   val io = IO(new Bundle {      
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val o_irq_sw = if (p.useSwIrq) Some(Output(UInt(p.nContext.W))) else None
@@ -138,6 +140,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //             MMAP 
   // ******************************
+  if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+
   m_mmap.io.b_port <> io.b_port 
 
   // ******************************

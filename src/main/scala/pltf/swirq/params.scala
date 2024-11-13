@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-25 06:28:27 pm                                       *
+ * Last Modified: 2024-08-21 09:45:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,8 @@ trait SwIrqParams extends PeriphParams {
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
   def nDataByte: Int
 
+  def useHw = false
+  
   def useMMap: Boolean = true
   def nMMapByte: Int = ADDR.RANGE
 }
