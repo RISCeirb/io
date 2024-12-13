@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 09:51:00 am                                       *
+ * Last Modified: 2024-12-11 04:54:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,6 +24,7 @@ import herd.io.core.clint._
 import herd.io.core.hpm._
 import herd.io.periph.scratch._
 import herd.io.periph.timer._
+import herd.io.periph.plow._
 
 
 trait IOCoreParams extends MilkMemParams 
@@ -64,6 +65,7 @@ trait IOCoreParams extends MilkMemParams
   def hasHpmMap: Array[String]
   def nScratchOffset: String
   def nScratchReg: Int
+  def nPlowOffset: String
   def nIrqBusBit: Int
   def nIrqBusMap: Array[Int]
   
@@ -117,6 +119,15 @@ trait IOCoreParams extends MilkMemParams
     nReg = nScratchReg
   )
 
+  def pPlow: PlowParams = new PlowConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nDataByte = nDataByte,
+
+    hasPlow = hasPlow
+  )
+
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
@@ -126,6 +137,9 @@ trait IOCoreParams extends MilkMemParams
     }
     pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
     pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
+    if (usePlow && usePlowRandom) {
+      pr = pr :+ Array(BigInt(nPlowOffset.substring(1), 16), BigInt(pPlow.nMMapByte))
+    }
     
     return pr
   } 
@@ -139,6 +153,9 @@ trait IOCoreParams extends MilkMemParams
     }
     pr = pr :+ "HPM"
     pr = pr :+ "Scratch registers"
+    if (usePlow && usePlowRandom) {
+      pr = pr :+ "PLOW configuration"
+    }
     
     return pr
   } 
@@ -187,6 +204,7 @@ case class IOCoreConfig (
   hasHpmMap: Array[String],
   nScratchOffset: String,
   nScratchReg: Int,
+  nPlowOffset: String,
   nIrqBusBit: Int,
   nIrqBusMap: Array[Int]
 ) extends IOCoreParams

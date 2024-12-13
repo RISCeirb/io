@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 09:50:20 am                                       *
+ * Last Modified: 2024-12-09 05:38:42 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -68,6 +68,7 @@ object IOCoreConfigBase extends IOCoreConfig (
   hasHpmMap = Array(),
   nScratchOffset = "h00018000",
   nScratchReg = 8,
+  nPlowOffset = "h00018800",
   nIrqBusBit = 32,
   nIrqBusMap = Array()
 )
