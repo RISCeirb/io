@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 08:07:04 pm                                       *
+ * Last Modified: 2025-02-21 12:02:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -19,6 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.mem.milk._
+import herd.io.core.pma._
 
 
 object IOCoreConfigBase extends IOCoreConfig (
@@ -58,6 +59,24 @@ object IOCoreConfigBase extends IOCoreConfig (
   nCTimerIrqMap = Array(
     16, 17
   ),
+  nPmaOffset = "h00000400",
+  nPma = 4,
+  pPmaInit = Array[PmaInitParams](
+    new PmaInitConfig(
+      nBase = "h18000000",
+      nByte = "h08000000",
+      isFixed = true,
+      useCache = false
+    ),
+    new PmaInitConfig(
+      nBase = "h28000000",
+      nByte = "h08000000",
+      isFixed = false,
+      useCache = false
+    )
+  ),
+  nPmaLowBit = 16,
+  nPmaPort = 2,
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),

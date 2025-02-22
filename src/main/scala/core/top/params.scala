@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 08:07:22 pm                                       *
+ * Last Modified: 2025-02-21 11:40:53 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.core.clint._
 import herd.io.core.hpm._
+import herd.io.core.pma._
 import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
@@ -56,6 +57,11 @@ trait IOCoreParams extends MilkMemParams
   def nCTimerOffset: Array[String]
   def nCTimer: Int = nCTimerOffset.size
   def nCTimerIrqMap: Array[Int]
+  def nPmaOffset: String
+  def nPma: Int
+  def pPmaInit: Array[PmaInitParams]
+  def nPmaLowBit: Int
+  def nPmaPort: Int
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
@@ -83,6 +89,19 @@ trait IOCoreParams extends MilkMemParams
 
     return pct
   }
+
+  def pPma: PmaParams = new PmaConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nAddrBit = nAddrBit,
+    nDataByte = nDataByte,
+
+    nPma = nPma,
+    pPmaInit = pPmaInit,
+    nPmaLowBit = nPmaLowBit,
+    nPmaPort = nPmaPort
+  )
 
   def pHpm: HpmParams = new HpmConfig (
     isSim = isSim,
@@ -176,6 +195,11 @@ case class IOCoreConfig (
   nMTimerOffset: String,
   nCTimerOffset: Array[String],
   nCTimerIrqMap: Array[Int],
+  nPmaOffset: String,
+  nPma: Int,
+  pPmaInit: Array[PmaInitParams],
+  nPmaLowBit: Int,
+  nPmaPort: Int,
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],

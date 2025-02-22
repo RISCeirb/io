@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:54:29 pm                                       *
+ * Last Modified: 2025-02-21 10:43:37 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -24,6 +24,7 @@ import herd.common.mem.milk._
 import herd.common.isa.priv.{IRQ => PRIVIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
+import herd.io.core.pma.{Pma, PmaIO}
 import herd.io.periph.scratch._
 import herd.io.periph.timer._
 
@@ -47,6 +48,7 @@ class IOCore (p: IOCoreParams) extends Module {
     val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nMul, p.nDiv, p.nLsuPort, p.nCommit)))
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
+    val b_pma = Vec(p.nPmaPort, new PmaIO(p.nAddrBit))
     
     val i_irq_mext = Input(Bool())
     val i_irq_msw = Input(Bool())
@@ -66,6 +68,7 @@ class IOCore (p: IOCoreParams) extends Module {
     m_ctimer
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
+  val m_pma = Module(new Pma(p.pPma))
   val m_scratch = Module(new Scratch(p.pScratch))
 
   // ******************************
@@ -107,6 +110,13 @@ class IOCore (p: IOCoreParams) extends Module {
   for (ct <- 0 until p.nCTimer) {
     m_ctimer(ct).io.b_mmap <> m_mmap.io.b_ctimer(ct)
   }
+
+  // ******************************
+  //              PMA
+  // ******************************
+  m_pma.io.b_mmap <> m_mmap.io.b_pma  
+
+  m_pma.io.b_port <> io.b_pma
 
   // ******************************
   //              HPM
