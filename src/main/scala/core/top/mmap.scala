@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-21 10:14:29 am                                       *
+ * Last Modified: 2025-02-27 03:54:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -40,6 +40,7 @@ class MMap (p: IOCoreParams) extends Module {
     val b_pma = Flipped(new PeriphMMapIO(p.pPma))
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
     val b_scratch = Flipped(new PeriphMMapIO(p.pScratch))
+    val b_ihc = Flipped(new PeriphMMapIO(p.pIhc))
   })
 
   // ******************************
@@ -138,6 +139,7 @@ class MMap (p: IOCoreParams) extends Module {
   doDefault                         (               io.b_pma    )
   doDefault                         (               io.b_hpm    )
   doDefault                         (               io.b_scratch)
+  doDefault                         (               io.b_ihc    )
 
   // ******************************
   //              REQ
@@ -181,6 +183,7 @@ class MMap (p: IOCoreParams) extends Module {
   doReq                       (p.pPma,        p.nPmaOffset,         io.b_pma      )
   doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
   doReq                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  doReq                       (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
 
   // ******************************
   //             ACK
@@ -253,6 +256,7 @@ class MMap (p: IOCoreParams) extends Module {
   doAck                       (p.pPma,        p.nPmaOffset,         io.b_pma      )
   doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
   doAck                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  doAck                       (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
