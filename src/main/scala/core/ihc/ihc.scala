@@ -3,7 +3,7 @@
  * Created Date: 2025-02-27 08:29:08 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-28 04:31:47 pm                                       *
+ * Last Modified: 2025-03-01 07:07:56 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * Email: mathieu.escouteloup@ims-bordeaux.com                                 *
  * -----                                                                       *
@@ -157,7 +157,17 @@ class Ihc (p: IhcParams) extends Module {
     for (h <- 0 until p.nHart) {
       w_hart(h) := p.nHartId(h).U
     }
-    dontTouch(w_hart)
+
+    var v_con: Int = 0
+    for (i <- p.hasIn) {
+      v_con = v_con + i.size
+    }
+    for (i <- p.hasOut) {
+      v_con = v_con + i.size
+    }
+    if (v_con > 0) {
+      dontTouch(w_hart)
+    }    
 
 //    println("Hart: " + p.nHartId(0))
 //    println("Input link size (real):" + p.hasIn(0).size)
