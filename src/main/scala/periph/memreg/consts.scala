@@ -3,17 +3,17 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:38:05 pm                                       *
+ * Last Modified: 2025-03-03 11:05:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.scratch
+package herd.io.periph.memreg
 
 
 import chisel3._

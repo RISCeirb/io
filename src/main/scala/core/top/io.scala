@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-28 04:27:49 pm                                       *
+ * Last Modified: 2025-03-03 11:09:17 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,7 +26,7 @@ import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.core.ihc.{Ihc}
 import herd.io.core.pma.{Pma, PmaIO}
-import herd.io.periph.scratch._
+import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
 
@@ -80,7 +80,7 @@ class IOCore (p: IOCoreParams) extends Module {
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_pma = Module(new Pma(p.pPma))
-  val m_scratch = Module(new Scratch(p.pScratch))
+  val m_memreg = Module(new MemReg(p.pMemReg))
   val m_ihc = Module(new Ihc(p.pIhc))
 
   // ******************************
@@ -140,9 +140,9 @@ class IOCore (p: IOCoreParams) extends Module {
   io.o_hpm := m_hpm.io.o_csr
 
   // ******************************
-  //            SCRATCH
+  //             MEMREG
   // ******************************
-  m_scratch.io.b_mmap <> m_mmap.io.b_scratch  
+  m_memreg.io.b_mmap <> m_mmap.io.b_memreg  
 
   // ******************************
   //              IHC
@@ -197,7 +197,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   if (p.isSim) {
     io.o_sim.get.hpc := m_hpm.io.o_sim.get
-    io.o_sim.get.scratch := m_scratch.io.o_sim.get
+    io.o_sim.get.memreg := m_memreg.io.o_sim.get
   } 
 }
 

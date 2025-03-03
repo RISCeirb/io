@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-27 04:58:45 pm                                       *
+ * Last Modified: 2025-03-03 11:07:59 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,7 +25,7 @@ import herd.io.core.clint._
 import herd.io.core.hpm._
 import herd.io.core.ihc._
 import herd.io.core.pma._
-import herd.io.periph.scratch._
+import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
 
@@ -68,8 +68,8 @@ trait IOCoreParams extends MilkMemParams
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nScratchOffset: String
-  def nScratchReg: Int
+  def nMemRegOffset: String
+  def nMemReg: Int
   def nIhcOffset: String
   def hasIhcIn: Array[Array[IhcLinkParams]]
   def hasIhcOut: Array[Array[IhcLinkParams]]
@@ -130,13 +130,13 @@ trait IOCoreParams extends MilkMemParams
     nL2Port = nL2Port
   )
 
-  def pScratch: ScratchParams = new ScratchConfig (
+  def pMemReg: MemRegParams = new MemRegConfig (
     isSim = isSim,
 
     nHart = nHart, 
     nDataByte = nDataByte,
 
-    nReg = nScratchReg
+    nReg = nMemReg
   )
 
   def pIhc: IhcParams = new IhcConfig (
@@ -158,7 +158,7 @@ trait IOCoreParams extends MilkMemParams
     }
     pr = pr :+ Array(BigInt(nPmaOffset.substring(1), 16), BigInt(pPma.nMMapByte))
     pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
-    pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
+    pr = pr :+ Array(BigInt(nMemRegOffset.substring(1), 16), BigInt(pMemReg.nMMapByte))
     pr = pr :+ Array(BigInt(nIhcOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
     
     return pr
@@ -173,7 +173,7 @@ trait IOCoreParams extends MilkMemParams
     }
     pr = pr :+ "PMA"
     pr = pr :+ "HPM"
-    pr = pr :+ "Scratch registers"
+    pr = pr :+ "Memory registers"
     pr = pr :+ "IHC"
     
     return pr
@@ -223,8 +223,8 @@ case class IOCoreConfig (
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nScratchOffset: String,
-  nScratchReg: Int,
+  nMemRegOffset: String,
+  nMemReg: Int,
   nIhcOffset: String,
   hasIhcIn: Array[Array[IhcLinkParams]],
   hasIhcOut: Array[Array[IhcLinkParams]],

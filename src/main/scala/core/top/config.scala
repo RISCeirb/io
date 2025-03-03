@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-27 04:58:52 pm                                       *
+ * Last Modified: 2025-03-03 11:08:54 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -81,8 +81,8 @@ object IOCoreConfigBase extends IOCoreConfig (
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),
-  nScratchOffset = "h00018000",
-  nScratchReg = 8,
+  nMemRegOffset = "h00018000",
+  nMemReg = 8,
   nIhcOffset = "h00020000",
   hasIhcIn = Array(Array(
     IhcLinkConfig(
