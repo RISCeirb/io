@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:22:45 pm                                       *
+ * Last Modified: 2024-11-07 11:48:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,8 +36,8 @@ class MMap (p: DisplayParams) extends Module {
     val b_display = Flipped(new PeriphMMapIO(p))
   })
 
-  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W), true, false, false, true))
+  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg, false))
+  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W), true, false, false, true, false))
 
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
   val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W)))  
@@ -141,7 +141,7 @@ class MMap (p: DisplayParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false))) else None
+  val m_wmilk = if (!p.pPort(0).readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false, false))) else None
   
   // Write
   if (!p.pPort(0).readOnly) {

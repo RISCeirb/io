@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:20:31 pm                                       *
+ * Last Modified: 2024-12-11 04:55:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,6 +24,7 @@ import herd.common.mem.milk._
 import herd.io.periph._
 import herd.io.periph.scratch._
 import herd.io.periph.timer._
+import herd.io.periph.plow._
 
 
 class MMap (p: IOCoreParams) extends Module {
@@ -41,6 +42,7 @@ class MMap (p: IOCoreParams) extends Module {
     })
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
     val b_scratch = Flipped(new PeriphMMapIO(p.pScratch))
+    val b_plow = if (p.usePlow && p.usePlowRandom) Some(Flipped(new PeriphMMapIO(p.pPlow))) else None
   })
 
   // ******************************
@@ -122,8 +124,8 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
+  val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg, false))
+  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true, false))
 
   val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
   val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
@@ -134,10 +136,13 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  doDefault                         (               io.b_mtimer )
-  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer )
-  doDefault                         (               io.b_hpm    )
-  doDefault                         (               io.b_scratch)
+  doDefault                         (               io.b_mtimer   )
+  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer   )
+  doDefault                         (               io.b_hpm      )
+  doDefault                         (               io.b_scratch  )
+  if (p.usePlow && p.usePlowRandom) {
+    doDefault                       (               io.b_plow.get )
+  }
 
   // ******************************
   //              REQ
@@ -181,6 +186,9 @@ class MMap (p: IOCoreParams) extends Module {
   doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
   doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
   doReq                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  if (p.usePlow && p.usePlowRandom) {
+    doReq                     (p.pPlow,       p.nPlowOffset,        io.b_plow.get )
+  }
 
   // ******************************
   //             ACK
@@ -224,7 +232,7 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             PORT
   // ------------------------------
-  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false))) else None
+  val m_wmilk = if (!p.readOnly) Some(Module(new MilkDataInBack(p.pPort(0), false, false))) else None
 
   // Write
   if (!p.readOnly) {
@@ -255,6 +263,9 @@ class MMap (p: IOCoreParams) extends Module {
   doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
   doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
   doAck                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  if (p.usePlow && p.usePlowRandom) {
+    doAck                     (p.pPlow,       p.nPlowOffset,        io.b_plow.get )
+  }
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait

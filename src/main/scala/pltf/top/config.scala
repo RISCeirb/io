@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:23:28 pm                                       *
+ * Last Modified: 2024-11-07 09:52:05 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,7 +30,8 @@ object IOPltfConfigBase extends IOPltfConfig (
     nAddrBit = 32,
     useAmo = false,
     nDataByte = 4,
-    useHw = false
+    useHw = false,
+    hasPlow = "NO"
   )),
 
   isSim = true,
@@ -40,6 +41,7 @@ object IOPltfConfigBase extends IOPltfConfig (
   nAddrBase = "h18000000",
 
   useHw = false,
+  hasPlow = "NO",
 
   useReqReg = false,
   nIrqBusBit = 32,

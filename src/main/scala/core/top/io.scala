@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:19:48 pm                                       *
+ * Last Modified: 2024-12-11 04:53:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -27,6 +27,7 @@ import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.periph.scratch._
 import herd.io.periph.timer._
+import herd.io.periph.plow._
 
 
 class IOCore (p: IOCoreParams) extends Module {
@@ -70,6 +71,7 @@ class IOCore (p: IOCoreParams) extends Module {
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_scratch = Module(new Scratch(p.pScratch))
+  val m_plow = if (p.usePlow && p.usePlowRandom) Some(Module(new Plow(p.pPlow))) else None
 
   // ******************************
   //             MMAP 
@@ -126,7 +128,14 @@ class IOCore (p: IOCoreParams) extends Module {
   //            SCRATCH
   // ******************************
   m_scratch.io.b_mmap <> m_mmap.io.b_scratch  
-  
+
+  // ******************************
+  //              PLOW
+  // ******************************
+  if (p.usePlow && p.usePlowRandom) {
+    m_plow.get.io.b_mmap <> m_mmap.io.b_plow.get
+  }
+    
   // ******************************
   //            REPORT
   // ******************************
