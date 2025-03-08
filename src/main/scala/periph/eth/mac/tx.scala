@@ -3,11 +3,11 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-09-07 10:45:34 am                                       *
+ * Last Modified: 2025-03-07 08:15:04 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -53,7 +53,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
   val w_byte = Wire(UInt(8.W))
   val w_fcs = Wire(Vec(4, UInt(8.W)))
   val w_buf_fire = Wire(Vec(p.nTxBuffer, Bool()))
-  val w_buf_slct = Wire(UInt(log2Ceil(p.nTxBuffer + 1).W))
+  val w_buf_slct = Wire(UInt(log2Ceil(p.nTxBuffer).W))
   val w_raddr = Wire(UInt(log2Ceil(p.nTxBufferByte).W))
 
   // ******************************
@@ -211,7 +211,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 6.U
       m_bcnt.io.i_init := false.B
-      w_byte := r_config.mac(m_bcnt.io.o_val)
+      w_byte := r_config.mac(m_bcnt.io.o_val(2, 0))
 
       when (io.b_frame.ready) {
         m_bcnt.io.i_en := true.B  
@@ -313,7 +313,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
 
       m_bcnt.io.i_limit := 4.U
       m_bcnt.io.i_init := false.B   
-      io.b_frame.data.get := w_fcs(m_bcnt.io.o_val)
+      io.b_frame.data.get := w_fcs(m_bcnt.io.o_val(1, 0))
 
       when (io.b_frame.ready) {
         m_bcnt.io.i_en := true.B  
