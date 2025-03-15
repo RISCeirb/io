@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-22 10:20:38 am                                       *
+ * Last Modified: 2025-02-15 02:24:11 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -38,9 +38,13 @@ class UartConfigBus extends Bundle {
   val d8 = Bool()
   val parity = Bool()
   val stop = UInt(2.W)
+  val filter_en = Bool()
+  val filter_size = UInt(4.W)
   val irq_rx = UInt(IRQ.NBIT.W)
   val irq_tx = Bool()
+  val irq_filter = Bool()
   val cycle = UInt(32.W)
+  val filter_data = Vec(16, UInt(8.W))
 }
 
 class UartStatusBus extends Bundle {
@@ -48,6 +52,8 @@ class UartStatusBus extends Bundle {
   val tx_idle = Bool()
   val full = Vec(4, Bool())
   val av = Vec(4, Bool())
+  val filter_cnt = UInt(4.W)
+  val filter_av = Bool()
 }
 
 // ******************************

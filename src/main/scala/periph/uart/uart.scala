@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-22 10:21:54 am                                       *
+ * Last Modified: 2025-02-15 03:50:06 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -25,10 +25,12 @@ import herd.io.periph._
 
 class Uart(p: UartParams) extends Module {
   require ((p.nDataByte <= 8), "Uart allows to simultaneously read or write only 8 or less bytes.")
+  require ((p.nFilter <= 16), "Uart allows to implement only 16 filter bytes.")
   
   val io = IO(new Bundle {
     val o_irq_tx = if (p.useMMap) Some(Output(Bool())) else None
     val o_irq_rx = if (p.useMMap) Some(Output(Bool())) else None
+    val o_irq_filter = if (p.useMMap) Some(Output(Bool())) else None
 
     val b_mmap = if (p.useMMap) Some(new PeriphMMapIO(p)) else None
 
@@ -47,7 +49,10 @@ class Uart(p: UartParams) extends Module {
 
   init_config := DontCare
   init_config.en := false.B
+  init_config.filter_en := false.B
   init_status := DontCare
+  init_status.filter_cnt := 0.U
+  init_status.filter_av := false.B
 
   val r_config = RegInit(init_config)
   val r_status = RegInit(init_status)
@@ -58,6 +63,8 @@ class Uart(p: UartParams) extends Module {
 
   w_config := r_config
   w_status := m_ctrl.io.o_status
+  w_status.filter_cnt := r_status.filter_cnt
+  w_status.filter_av := r_status.filter_av
 
   r_config := w_config
   r_status := w_status
@@ -76,8 +83,8 @@ class Uart(p: UartParams) extends Module {
     r_rdata := 0.U
     switch (io.b_mmap.get.read.addr) {
       is (ADDR.CONFIG.U) {
-        r_rdata := Cat( 0.U(3.W), r_config.irq_tx, 0.U(1.W), r_config.irq_rx,
-                        0.U(8.W),
+        r_rdata := Cat( 0.U(2.W), w_config.irq_filter, r_config.irq_tx, 0.U(1.W), r_config.irq_rx,
+                        w_config.filter_size, 0.U(3.W), w_config.filter_en,
                         0.U(8.W),
                         0.U(3.W), r_config.stop, r_config.parity, r_config.d8, r_config.en)
       }
@@ -85,7 +92,7 @@ class Uart(p: UartParams) extends Module {
         r_rdata := r_config.cycle
       }
       is (ADDR.STATUS.U) {
-        r_rdata := Cat( 0.U(8.W),
+        r_rdata := Cat( 0.U(3.W), r_status.filter_av, r_status.filter_cnt,
                         0.U(4.W), m_ctrl.io.o_status.full.asUInt,
                         0.U(4.W), m_ctrl.io.o_status.av.asUInt,
                         0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
@@ -103,6 +110,12 @@ class Uart(p: UartParams) extends Module {
       }
     }
 
+    for (f <- 0 until p.nFilter) {
+      when (io.b_mmap.get.read.addr === (ADDR.FILTER.U + f.U)) {
+        r_rdata := r_config.filter_data(f)
+      }
+    }
+
     // ------------------------------
     //             WRITE
     // ------------------------------
@@ -113,14 +126,27 @@ class Uart(p: UartParams) extends Module {
           w_config.d8 := io.b_mmap.get.write.data(1)
           w_config.parity := io.b_mmap.get.write.data(2)
           w_config.stop := io.b_mmap.get.write.data(4, 3)
+          if (p.nFilter > 0) {
+            w_config.filter_en := io.b_mmap.get.write.data(16)
+            w_config.filter_size := io.b_mmap.get.write.data(23, 20)
+          }
           w_config.irq_rx := io.b_mmap.get.write.data(24 + IRQ.NBIT - 1, 24)   
-          w_config.irq_tx := io.b_mmap.get.write.data(28)             
+          w_config.irq_tx := io.b_mmap.get.write.data(28)
+          if (p.nFilter > 0) {
+            w_config.irq_filter := io.b_mmap.get.write.data(29)
+          }             
         }        
       }
       is (ADDR.CYCLE.U) {
         when (io.b_mmap.get.write.en(0) & io.b_mmap.get.write.en(3)) {
           w_config.cycle := io.b_mmap.get.write.data           
         }        
+      }
+    }
+
+    for (f <- 0 until p.nFilter) {
+      when (io.b_mmap.get.write.en(0) & (io.b_mmap.get.write.addr === (ADDR.FILTER.U + f.U))) {
+        w_config.filter_data(f) := io.b_mmap.get.write.data
       }
     }
 
@@ -158,6 +184,8 @@ class Uart(p: UartParams) extends Module {
       }
     }
 
+    io.o_irq_filter.get := w_config.irq_filter & r_status.filter_av
+
   // ******************************
   //            EXTERNAL
   // ******************************
@@ -166,6 +194,32 @@ class Uart(p: UartParams) extends Module {
     m_ctrl.io.i_config := io.i_config.get
 
     m_ctrl.io.b_port <> io.b_port.get
+  }
+
+  // ******************************
+  //             FILTER
+  // ******************************
+  if (p.nFilter > 0) {
+    w_status.filter_av := false.B
+    when (m_ctrl.io.o_rx_valid) {
+      when (m_ctrl.io.o_rx_data === r_config.filter_data(r_status.filter_cnt)) {
+        when (r_status.filter_cnt === r_config.filter_size) {
+          w_status.filter_cnt := 0.U
+          w_status.filter_av := true.B
+        }.otherwise {
+          w_status.filter_cnt := r_status.filter_cnt + 1.U
+        }
+      }.elsewhen (m_ctrl.io.o_rx_data === r_config.filter_data(0)) {
+        when (r_config.filter_size === 0.U) {
+          w_status.filter_cnt := 0.U
+          w_status.filter_av := true.B
+        }.otherwise {
+          w_status.filter_cnt := 1.U
+        }
+      }.otherwise {
+        w_status.filter_cnt := 0.U
+      }
+    }
   }
 
   // ******************************

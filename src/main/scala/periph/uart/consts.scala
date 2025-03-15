@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-22 10:18:06 am                                       *
+ * Last Modified: 2025-02-15 11:30:14 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -32,6 +32,7 @@ object ADDR {
   def STATUS    = "h008"
   def RX_DATA   = "h010"
   def TX_DATA   = "h018"
+  def FILTER    = "h030"
 }
 
 // ******************************
