@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-11 01:38:18 pm                                       *
+ * Last Modified: 2024-09-11 08:51:01 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -59,7 +59,7 @@ class EthMac (p: EthMacParams) extends Module {
 
   val r_config = RegInit(init_config)
   val r_status = Reg(new EthMacStatusBus(p))
-  val r_rsrc = Reg(UInt(2.W))
+  val r_rmux = Reg(UInt(2.W))
   val r_raddr = Reg(UInt(log2Ceil(p.nDataByte).W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
@@ -83,23 +83,23 @@ class EthMac (p: EthMacParams) extends Module {
   //              READ
   // ------------------------------
   io.b_mmap.read.data := r_rdata
-  switch(r_rsrc) {
-    is (RSRC.RDATA) {
+  switch(r_rmux) {
+    is (RMUX.RDATA) {
       io.b_mmap.read.data := r_rdata
     }
-    is (RSRC.RX_BUF) {
+    is (RMUX.RX_BUF) {
       if (p.nRxBuffer > 0) {
         io.b_mmap.read.data := m_rx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
       }        
     }
-    is (RSRC.TX_BUF) {
+    is (RMUX.TX_BUF) {
       if (p.nTxBuffer > 0) {
         io.b_mmap.read.data := m_tx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
       }        
     }
   }
 
-  r_rsrc := RSRC.RDATA
+  r_rmux := RMUX.RDATA
   r_raddr := io.b_mmap.read.addr
   r_rdata := 0.U
   switch (io.b_mmap.read.addr) {
@@ -145,8 +145,8 @@ class EthMac (p: EthMacParams) extends Module {
                       0.U(7.W), m_mdio.io.o_status.full,
                       0.U(7.W), m_mdio.io.o_status.idle)
     }
-    is (ADDR.MDIO_READ.U) {
-      r_rdata := m_mdio.io.b_port.read.data.get
+    is (ADDR.MDIO_RX.U) {
+      r_rdata := m_mdio.io.b_port.rx.data.get
     }
   }
 
@@ -211,7 +211,7 @@ class EthMac (p: EthMacParams) extends Module {
       }
     }
     when ((io.b_mmap.read.addr >= ADDR.RX_BUF_DATA.U) & (io.b_mmap.read.addr < (ADDR.RX_BUF_DATA.U + p.nRxBufferByte.U))) {
-      r_rsrc := RSRC.RX_BUF
+      r_rmux := RMUX.RX_BUF
     }
   }
 
@@ -268,7 +268,7 @@ class EthMac (p: EthMacParams) extends Module {
       }
     }
     when ((io.b_mmap.read.addr >= ADDR.TX_BUF_DATA.U) & (io.b_mmap.read.addr < (ADDR.TX_BUF_DATA.U + p.nTxBufferByte.U))) {
-      r_rsrc := RSRC.TX_BUF
+      r_rmux := RMUX.TX_BUF
     }
   }
 
@@ -427,15 +427,15 @@ class EthMac (p: EthMacParams) extends Module {
   // ******************************
   //              MDIO
   // ******************************
-  m_mdio.io.b_port.creq.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_CMD.U)
-  m_mdio.io.b_port.creq.hart := 0.U
-  m_mdio.io.b_port.creq.ctrl.get := io.b_mmap.write.data
+  m_mdio.io.b_port.cmd.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_CMD.U)
+  m_mdio.io.b_port.cmd.hart := 0.U
+  m_mdio.io.b_port.cmd.ctrl.get := io.b_mmap.write.data
 
-  m_mdio.io.b_port.dreq.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_DATA.U)
-  m_mdio.io.b_port.dreq.hart := 0.U
-  m_mdio.io.b_port.dreq.data.get := io.b_mmap.write.data
+  m_mdio.io.b_port.tx.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_TX.U)
+  m_mdio.io.b_port.tx.hart := 0.U
+  m_mdio.io.b_port.tx.data.get := io.b_mmap.write.data
 
-  m_mdio.io.b_port.read.ready := io.b_mmap.read.en(0) & io.b_mmap.read.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_READ.U)
+  m_mdio.io.b_port.rx.ready := io.b_mmap.read.en(0) & io.b_mmap.read.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_RX.U)
 
   m_mdio.io.clk_mdio := io.clk_mdio
   m_mdio.io.rst_mdio := io.rst_mdio  
@@ -589,6 +589,7 @@ class EthMac (p: EthMacParams) extends Module {
   // ******************************
   m_loop.io.clk_in := io.clk_tx
   m_loop.io.rst_in := io.rst_tx
+  
   m_loop.io.b_in.valid := r_config.loop & m_tx.io.b_tx.valid
   m_loop.io.b_in.hart := 0.U
   m_loop.io.b_in.data.get := m_tx.io.b_tx.data

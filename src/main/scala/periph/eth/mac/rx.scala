@@ -3,11 +3,11 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-07 10:45:26 am                                       *
+ * Last Modified: 2025-03-07 08:18:29 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -215,7 +215,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
   // ******************************
   //          BUFFER STATE
   // ****************************** 
-  w_buf_free := (io.i_config.buf_state(r_wslct) === RXSTATE.FREE)
+  w_buf_free := (io.i_config.buf_state(r_wslct(log2Ceil(p.nRxBuffer) - 1, 0)) === RXSTATE.FREE)
   w_buf_full := (r_wcnt >= p.nRxBufferByte.U)
   for (rb <- 0 until p.nRxBuffer) {
     when ((rb.U =/= r_wslct) & (r_waddr === io.i_config.buf_start(rb)) & (io.i_config.buf_state(rb) =/= RXSTATE.FREE)) {
@@ -366,15 +366,15 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
               }
             }  
 
-            r_mac := r_mac & (io.b_frame.data.get === r_config.mac(5.U - m_bcnt.io.o_val))
+            r_mac := r_mac & (io.b_frame.data.get === r_config.mac((5.U - m_bcnt.io.o_val)(2, 0)))
             r_broad := r_broad & (io.b_frame.data.get === "hff".U)
 
             when(m_bcnt.io.o_flag) {
-              when (r_config.filter_mac & (~r_mac | (io.b_frame.data.get =/= r_config.mac(5.U - m_bcnt.io.o_val))) & (~r_broad | (io.b_frame.data.get =/= "hff".U))) {
+              when (r_config.filter_mac & (~r_mac | (io.b_frame.data.get =/= r_config.mac((5.U - m_bcnt.io.o_val)(2, 0)))) & (~r_broad | (io.b_frame.data.get =/= "hff".U))) {
                 r_fsm := s5IPG
                 r_filter := true.B
                 r_waddr := r_wstart
-              }.elsewhen (r_config.filter_broad & (~r_mac | (io.b_frame.data.get =/= r_config.mac(5.U - m_bcnt.io.o_val)))) {
+              }.elsewhen (r_config.filter_broad & (~r_mac | (io.b_frame.data.get =/= r_config.mac((5.U - m_bcnt.io.o_val)(2, 0))))) {
                 r_fsm := s5IPG
                 r_filter := true.B
                 r_waddr := r_wstart
