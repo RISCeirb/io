@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-15 09:11:45 am                                       *
+ * Last Modified: 2024-09-11 08:43:43 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -40,8 +40,8 @@ object ADDR {
   def MDIO_CONFIG     = "h00040"
   def MDIO_STATUS     = "h00044"
   def MDIO_CMD        = "h00048"
-  def MDIO_DATA       = "h0004c"
-  def MDIO_READ       = "h00050"
+  def MDIO_TX         = "h00050"
+  def MDIO_RX         = "h00054"
 
   def RX_CONFIG       = "h01000"
   def RX_STATUS       = "h01004"
@@ -81,7 +81,7 @@ object ADDR {
 // ******************************
 //            INTERNAL
 // ******************************
-object RSRC {
+object RMUX {
   def RDATA   = "b00".U(2.W)
   def RX_BUF  = "b01".U(2.W)
   def TX_BUF  = "b10".U(2.W)

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-21 10:43:37 am                                       *
+ * Last Modified: 2025-03-03 11:09:17 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,8 +24,9 @@ import herd.common.mem.milk._
 import herd.common.isa.priv.{IRQ => PRIVIRQ}
 import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
+import herd.io.core.ihc.{Ihc}
 import herd.io.core.pma.{Pma, PmaIO}
-import herd.io.periph.scratch._
+import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
 
@@ -45,10 +46,20 @@ class IOCore (p: IOCoreParams) extends Module {
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
     val b_clint = new ClintIO(p.nDataBit)
+    val b_pma = Vec(p.nPmaPort, new PmaIO(p.nAddrBit))
     val i_hpc_pipe = Input(Vec(p.nHart, new HpcPipelineBus(p.nBackPort, p.nRrWait, p.nMul, p.nDiv, p.nLsuPort, p.nCommit)))
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
-    val b_pma = Vec(p.nPmaPort, new PmaIO(p.nAddrBit))
+    val b_ihc_in = MixedVec((0 until p.nHart) map { 
+      h0 => MixedVec((0 until p.pIhc.nInHart(h0)) map { 
+        h1 => Flipped(new GenRVIO(p, UInt(0.W), UInt((p.pIhc.pIn(h0)(h1).nDataByte * 8).W))) 
+      })
+    })
+    val b_ihc_out = MixedVec((0 until p.nHart) map { 
+      h0 => MixedVec((0 until p.pIhc.nOutHart(h0)) map { 
+        h1 => new GenRVIO(p, UInt(0.W), UInt((p.pIhc.pOut(h0)(h1).nDataByte * 8).W)) 
+      })
+    })
     
     val i_irq_mext = Input(Bool())
     val i_irq_msw = Input(Bool())
@@ -69,7 +80,8 @@ class IOCore (p: IOCoreParams) extends Module {
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_pma = Module(new Pma(p.pPma))
-  val m_scratch = Module(new Scratch(p.pScratch))
+  val m_memreg = Module(new MemReg(p.pMemReg))
+  val m_ihc = Module(new Ihc(p.pIhc))
 
   // ******************************
   //             MMAP 
@@ -128,9 +140,17 @@ class IOCore (p: IOCoreParams) extends Module {
   io.o_hpm := m_hpm.io.o_csr
 
   // ******************************
-  //            SCRATCH
+  //             MEMREG
   // ******************************
-  m_scratch.io.b_mmap <> m_mmap.io.b_scratch  
+  m_memreg.io.b_mmap <> m_mmap.io.b_memreg  
+
+  // ******************************
+  //              IHC
+  // ******************************
+  m_ihc.io.b_mmap <> m_mmap.io.b_ihc
+
+  m_ihc.io.b_in <> io.b_ihc_in
+  m_ihc.io.b_out <> io.b_ihc_out
   
   // ******************************
   //            REPORT
@@ -157,8 +177,17 @@ class IOCore (p: IOCoreParams) extends Module {
           base = p.nPeriphRange(ps1)(0)
         }        
       }
-      println("  -" + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0)) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)) + ": " + p.nPeriphName(num))
+      println("  - " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0)) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)) + ": " + p.nPeriphName(num))
       threshold = p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)
+    }
+    println("Inter Hart Connect (IHC):")
+    for (h <- 0 until p.nHart) {
+      for (i <- p.hasIhcIn(h)) {
+        println("  - (Hart " + h + " / ID 0x" + p.nHartId(h).substring(1) + ") IN:  0x" + i.nHartId.substring(1))
+      }
+      for (i <- p.hasIhcOut(h)) {
+        println("  - (Hart " + h + " / ID 0x" + p.nHartId(h).substring(1) + ") OUT: 0x" + i.nHartId.substring(1))
+      }
     }
     println("------------------------------")
   }
@@ -168,7 +197,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   if (p.isSim) {
     io.o_sim.get.hpc := m_hpm.io.o_sim.get
-    io.o_sim.get.scratch := m_scratch.io.o_sim.get
+    io.o_sim.get.memreg := m_memreg.io.o_sim.get
   } 
 }
 

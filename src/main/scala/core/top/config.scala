@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-21 12:02:08 pm                                       *
+ * Last Modified: 2025-03-03 11:08:54 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -18,6 +18,7 @@ package herd.io.core
 import chisel3._
 import chisel3.util._
 
+import herd.common.core._
 import herd.common.mem.milk._
 import herd.io.core.pma._
 
@@ -35,7 +36,7 @@ object IOCoreConfigBase extends IOCoreConfig (
 
   isSim = true,
   
-  nHart = 1,
+  nHartId = Array("h00000000"),
   nAddrBit = 32,
   nAddrBase = "h10000000",
   
@@ -80,8 +81,33 @@ object IOCoreConfigBase extends IOCoreConfig (
   nHpmOffset = "h00010000",
   isHpmAct = Array(),
   hasHpmMap = Array(),
-  nScratchOffset = "h00018000",
-  nScratchReg = 8,
+  nMemRegOffset = "h00018000",
+  nMemReg = 8,
+  nIhcOffset = "h00020000",
+  hasIhcIn = Array(Array(
+    IhcLinkConfig(
+      nDataByte = 4,
+      nHartId = "h00000001",
+      nDepth = 4
+    ),
+    IhcLinkConfig(
+      nDataByte = 1,
+      nHartId = "h00000002",
+      nDepth = 2
+    )
+  )),
+  hasIhcOut = Array(Array(
+    IhcLinkConfig(
+      nDataByte = 8,
+      nHartId = "h00000001",
+      nDepth = 4
+    ),
+    IhcLinkConfig(
+      nDataByte = 8,
+      nHartId = "h00000003",
+      nDepth = 4
+    )
+  )),
   nIrqBusBit = 32,
   nIrqBusMap = Array()
 )
