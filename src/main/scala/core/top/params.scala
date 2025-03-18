@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-21 11:40:53 am                                       *
+ * Last Modified: 2025-02-27 07:12:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -140,6 +140,7 @@ trait IOCoreParams extends MilkMemParams
     for (ct <- 0 until nCTimer) {
       pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
     }
+    pr = pr :+ Array(BigInt(nPmaOffset.substring(1), 16), BigInt(pPma.nMMapByte))
     pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
     pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
     
@@ -153,6 +154,7 @@ trait IOCoreParams extends MilkMemParams
     for (ct <- 0 until nCTimer) {
       pr = pr :+ ("Core Timer " + ct)
     }
+    pr = pr :+ "PMA"
     pr = pr :+ "HPM"
     pr = pr :+ "Scratch registers"
     
