@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:59:16 am                                       *
+ * Last Modified: 2025-06-16 01:38:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -34,8 +34,8 @@ import herd.io.periph.eth._
 import herd.io.periph.d32._
 
 
-trait IOPltfParams extends MilkMemParams 
-                  with GenParams {
+trait IOPltfParams extends GenParams
+                    with MilkMemParams {
   def pPort: Array[MilkParams]
 
   def isSim: Boolean
