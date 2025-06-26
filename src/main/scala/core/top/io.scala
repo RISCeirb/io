@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-03 11:09:17 am                                       *
+ * Last Modified: 2025-06-25 08:05:22 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -74,8 +74,8 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_mmap = Module(new MMap(p))
   val m_clint = Module(new Clint(p))
   val m_mtimer = Module(new Timer(p.pMTimer))
-  val m_ctimer = for (pct <- p.pCTimer) yield {
-    val m_ctimer = Module(new Timer(pct))
+  val m_ctimer = Seq.tabulate(p.nCTimer) { t =>
+    val m_ctimer = Module(new Timer(p.pCTimer(t)))
     m_ctimer
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
