@@ -1,32 +1,43 @@
 /*
- * File: consts.scala                                                          *
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:38:05 pm                                       *
+ * Last Modified: 2025-03-03 11:07:28 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.scratch
-
+package herd.io.periph.memreg
 
 import chisel3._
 import chisel3.util._
-import scala.math._
+
+import herd.common.gen._
+import herd.io.periph._
 
 
-// ******************************
-//            ADDRESS
-// ******************************
-object ADDR {
-  def RANGE     = 0x100
-  def NBIT      = log2Ceil(RANGE)
+trait MemRegParams extends PeriphParams {
+  def isSim: Boolean
 
-  def REG       = "h000"
+  def nHart: Int
+  def nDataByte: Int
+
+  def nReg: Int
+  def useMMap: Boolean = true
+  def nMMapByte: Int = ADDR.RANGE
 }
+
+case class MemRegConfig (
+  isSim: Boolean,
+  
+  nHart: Int,
+  nDataByte: Int,
+  
+  nReg: Int
+) extends MemRegParams

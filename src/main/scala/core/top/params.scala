@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 08:07:22 pm                                       *
+ * Last Modified: 2025-03-18 02:30:40 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -18,11 +18,14 @@ package herd.io.core
 import chisel3._
 import chisel3.util._
 
+import herd.common.core._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.core.clint._
 import herd.io.core.hpm._
-import herd.io.periph.scratch._
+import herd.io.core.ihc._
+import herd.io.core.pma._
+import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
 
@@ -33,7 +36,8 @@ trait IOCoreParams extends MilkMemParams
 
   def isSim: Boolean  
 
-  def nHart: Int
+  def nHartId: Array[String] 
+  def nHart: Int = nHartId.size
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte
@@ -56,11 +60,19 @@ trait IOCoreParams extends MilkMemParams
   def nCTimerOffset: Array[String]
   def nCTimer: Int = nCTimerOffset.size
   def nCTimerIrqMap: Array[Int]
+  def nPmaOffset: String
+  def nPma: Int
+  def pPmaInit: Array[PmaInitParams]
+  def nPmaLowBit: Int
+  def nPmaPort: Int
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nScratchOffset: String
-  def nScratchReg: Int
+  def nMemRegOffset: String
+  def nMemReg: Int
+  def nIhcOffset: String
+  def hasIhcIn: Array[Array[IhcLinkParams]]
+  def hasIhcOut: Array[Array[IhcLinkParams]]
   def nIrqBusBit: Int
   def nIrqBusMap: Array[Int]
   
@@ -84,6 +96,19 @@ trait IOCoreParams extends MilkMemParams
     return pct
   }
 
+  def pPma: PmaParams = new PmaConfig (
+    isSim = isSim,
+
+    nHart = nHart, 
+    nAddrBit = nAddrBit,
+    nDataByte = nDataByte,
+
+    nPma = nPma,
+    pPmaInit = pPmaInit,
+    nPmaLowBit = nPmaLowBit,
+    nPmaPort = nPmaPort
+  )
+
   def pHpm: HpmParams = new HpmConfig (
     isSim = isSim,
 
@@ -105,13 +130,23 @@ trait IOCoreParams extends MilkMemParams
     nL2Port = nL2Port
   )
 
-  def pScratch: ScratchParams = new ScratchConfig (
+  def pMemReg: MemRegParams = new MemRegConfig (
     isSim = isSim,
 
     nHart = nHart, 
     nDataByte = nDataByte,
 
-    nReg = nScratchReg
+    nReg = nMemReg
+  )
+
+  def pIhc: IhcParams = new IhcConfig (
+    isSim = isSim,
+
+    nHartId = nHartId,
+    nDataByte = nDataByte,
+
+    hasIn = hasIhcIn,
+    hasOut = hasIhcOut
   )
 
   def nPeriphRange: Array[Array[BigInt]] = {
@@ -121,8 +156,10 @@ trait IOCoreParams extends MilkMemParams
     for (ct <- 0 until nCTimer) {
       pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
     }
+    pr = pr :+ Array(BigInt(nPmaOffset.substring(1), 16), BigInt(pPma.nMMapByte))
     pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
-    pr = pr :+ Array(BigInt(nScratchOffset.substring(1), 16), BigInt(pScratch.nMMapByte))
+    pr = pr :+ Array(BigInt(nMemRegOffset.substring(1), 16), BigInt(pMemReg.nMMapByte))
+    pr = pr :+ Array(BigInt(nIhcOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
     
     return pr
   } 
@@ -134,8 +171,10 @@ trait IOCoreParams extends MilkMemParams
     for (ct <- 0 until nCTimer) {
       pr = pr :+ ("Core Timer " + ct)
     }
+    pr = pr :+ "PMA"
     pr = pr :+ "HPM"
-    pr = pr :+ "Scratch registers"
+    pr = pr :+ "Memory registers"
+    pr = pr :+ "IHC"
     
     return pr
   } 
@@ -157,7 +196,7 @@ case class IOCoreConfig (
 
   isSim: Boolean,
   
-  nHart: Int,
+  nHartId: Array[String],
   nAddrBit: Int,
   nAddrBase: String,
   
@@ -176,11 +215,19 @@ case class IOCoreConfig (
   nMTimerOffset: String,
   nCTimerOffset: Array[String],
   nCTimerIrqMap: Array[Int],
+  nPmaOffset: String,
+  nPma: Int,
+  pPmaInit: Array[PmaInitParams],
+  nPmaLowBit: Int,
+  nPmaPort: Int,
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nScratchOffset: String,
-  nScratchReg: Int,
+  nMemRegOffset: String,
+  nMemReg: Int,
+  nIhcOffset: String,
+  hasIhcIn: Array[Array[IhcLinkParams]],
+  hasIhcOut: Array[Array[IhcLinkParams]],
   nIrqBusBit: Int,
   nIrqBusMap: Array[Int]
 ) extends IOCoreParams

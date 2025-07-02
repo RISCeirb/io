@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:58:46 am                                       *
+ * Last Modified: 2025-06-25 06:23:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -91,47 +91,47 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   val m_mmap = Module(new MMap(p))
   val m_plic = if (p.usePlic) Some(Module(new Plic(p.pPlic))) else None
-  val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None
-  val m_padvtimer = for (pat <- p.pPAdvTimer) yield {
-    val m_padvtimer = Module(new AdvTimer(pat))
+  val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None 
+  val m_padvtimer = Seq.tabulate(p.nPAdvTimer) { at =>
+    val m_padvtimer = Module(new AdvTimer(p.pPAdvTimer(at)))
     m_padvtimer
-  } 
-  val m_ptimer = for (ppt <- p.pPTimer) yield {
-    val m_ptimer = Module(new Timer(ppt))
+  }
+  val m_ptimer = Seq.tabulate(p.nPTimer) { t =>
+    val m_ptimer = Module(new Timer(p.pPTimer(t)))
     m_ptimer
   } 
-  val m_gpio32 = for (pg32 <- p.pGpio32) yield {
-    val m_gpio32 = Module(new Gpio32(pg32))
+  val m_gpio32 = Seq.tabulate(p.nGpio32) { g32 =>
+    val m_gpio32 = Module(new Gpio32(p.pGpio32(g32)))
     m_gpio32
-  } 
-  val m_spi = for (ps <- p.pSpi) yield {
-    val m_spi = Module(new Spi(ps))
+  }
+  val m_spi = Seq.tabulate(p.nSpi) { s =>
+    val m_spi = Module(new Spi(p.pSpi(s)))
     m_spi
   } 
-  val m_uart = for (pu <- p.pUart) yield {
-    val m_uart = Module(new Uart(pu))
+  val m_uart = Seq.tabulate(p.nUart) { u =>
+    val m_uart = Module(new Uart(p.pUart(u)))
     m_uart
-  } 
-  val m_i2c = for (pi <- p.pI2c) yield {
-    val m_i2c = Module(new I2c(pi))
+  }
+  val m_i2c = Seq.tabulate(p.nI2c) { i =>
+    val m_i2c = Module(new I2c(p.pI2c(i)))
     m_i2c
-  } 
-  val m_scan7s = for (ps7 <- p.pScan7s) yield {
-    val m_scan7s = Module(new Scan7s(ps7))
+  }
+  val m_scan7s = Seq.tabulate(p.nScan7s) { s7 =>
+    val m_scan7s = Module(new Scan7s(p.pScan7s(s7)))
     m_scan7s
-  } 
-  val m_ps2_kb = for (ppk <- p.pPs2Keyboard) yield {
-    val m_ps2_kb = Module(new Ps2Keyboard(ppk))
+  }
+  val m_ps2_kb = Seq.tabulate(p.nPs2Keyboard) { pk =>
+    val m_ps2_kb = Module(new Ps2Keyboard(p.pPs2Keyboard(pk)))
     m_ps2_kb
-  } 
-  val m_eth_mac = for (pem <- p.pEthMac) yield {
-    val m_eth_mac = Module(new EthMac(pem))
+  }
+  val m_eth_mac = Seq.tabulate(p.nEthMac) { em =>
+    val m_eth_mac = Module(new EthMac(p.pEthMac(em)))
     m_eth_mac
-  } 
-  val m_d32 = for (pd32 <- p.pD32) yield {
-    val m_d32 = Module(new D32(pd32))
+  }
+  val m_d32 = Seq.tabulate(p.nD32) { d32 =>
+    val m_d32 = Module(new D32(p.pD32(d32)))
     m_d32
-  } 
+  }
 
   io.o_irq_bus := 0.U.asTypeOf(io.o_irq_bus)
 
@@ -172,31 +172,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer(pt)
   }
-
-  // ******************************
-  //              GPIO
-  // ******************************
-//  val w_gpio_eno = Wire(Vec(p.nGpio, Bool()))
-//  val w_gpio_out = Wire(Vec(p.nGpio, Bool()))
-//
-//  var g: Int = 0
-//  for (g32 <- 0 until p.nGpio32) {
-//    m_gpio32(g32).io.b_mmap <> m_mmap.io.b_gpio32(g32)
-//
-//    for (g32_g <- 0 until 32) {
-//      w_gpio_eno(g + g32_g) := (m_gpio32(g32).io.b_gpio.mode(g32_g) === GPIO32MODE.OUT)
-//      w_gpio_out(g + g32_g) := m_gpio32(g32).io.b_gpio.dout(g32_g)
-//    }
-//
-//    m_gpio32(g32).io.b_gpio.din := io.b_gpio.in((g32 + 1) * 32 - 1, g32 * 32)
-//
-//    g = g +32    
-//  }
-//
-//  io.b_gpio.eno := w_gpio_eno.asUInt
-//  io.b_gpio.out := w_gpio_out.asUInt
   
-
   // ******************************
   //            GPIO 32
   // ******************************

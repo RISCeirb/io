@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:32:30 am                                       *
+ * Last Modified: 2025-02-20 12:18:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -95,6 +95,7 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   io.b_req.ctrl.op := (r_fsm === s2WRITE)
   io.b_req.ctrl.size := io.i_status.size
   io.b_req.ctrl.addr := r_addr
+  io.b_req.ctrl.cache := true.B
 
   // ******************************
   //        ACK, SLAVE & I/Os

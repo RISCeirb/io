@@ -1,19 +1,19 @@
 /*
- * File: scratch.scala                                                         *
+ * File: memreg.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-10-10 07:42:52 pm                                       *
+ * Last Modified: 2025-03-03 11:07:22 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.scratch
+package herd.io.periph.memreg
 
 import chisel3._
 import chisel3.util._
@@ -22,7 +22,7 @@ import herd.common.gen._
 import herd.io.periph._
 
 
-class Scratch (p: ScratchParams) extends Module {  
+class MemReg (p: MemRegParams) extends Module {  
   val io = IO(new Bundle {
     val b_mmap = new PeriphMMapIO(p)
 
@@ -62,9 +62,9 @@ class Scratch (p: ScratchParams) extends Module {
   }
 }
 
-object Scratch extends App {
+object MemReg extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Scratch(ScratchConfigBase),
+    new MemReg(MemRegConfigBase),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
