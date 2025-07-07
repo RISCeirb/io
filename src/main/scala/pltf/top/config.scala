@@ -19,6 +19,7 @@ import chisel3._
 import chisel3.util._
 
 import herd.common.mem.milk._
+import herd.io.periph.uart._
 
 
 object IOPltfConfigBase extends IOPltfConfig (
@@ -40,6 +41,12 @@ object IOPltfConfigBase extends IOPltfConfig (
 
   useReqReg = false,
   nIrqBusBit = 32,
+  pPeriph = Array(
+    new UartList(
+      nMMapOffset = "h04011200",
+      nBufferDepth = 8
+    )
+  ),
   nPlicOffset = "h00000000",
   nPlicPrio = 8,
   nSwIrqOffset = "h04013000",
@@ -66,10 +73,6 @@ object IOPltfConfigBase extends IOPltfConfig (
     1, 4
   ),
   nSpiFifoDepth = 8,
-  nUartOffset = Array(
-    "h04011200"
-  ),
-  nUartFifoDepth = 8,
   nI2cOffset = Array(
     "h04011400"
   ),

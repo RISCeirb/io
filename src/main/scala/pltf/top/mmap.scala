@@ -129,6 +129,17 @@ class MMap (p: IOPltfParams) extends Module {
     }
   }
 
+  def doReqArray2[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+    for (s <- 0 until pp.size) {
+      val w_addr = Wire(UInt(p.nAddrBit.W))
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
+
+      when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
+        mmapio(s).read.en := w_req_mask
+      }      
+    }
+  }
+
   def doAck(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
     w_addr := p.nAddrBase.U + offset.U
@@ -148,6 +159,23 @@ class MMap (p: IOPltfParams) extends Module {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
       w_addr := p.nAddrBase.U + offset(s).U
+
+      when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
+        w_rdata := mmapio(s).read.data
+
+        if (!p.readOnly) {
+          when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
+            mmapio(s).write.en := w_ack_mask
+          }
+        }
+      }      
+    }
+  }
+
+  def doAckArray2[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+    for (s <- 0 until pp.size) {
+      val w_addr = Wire(UInt(p.nAddrBit.W))
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
 
       when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
         w_rdata := mmapio(s).read.data
@@ -238,7 +266,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
   doReqArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
-  doReqArray  [UartParams     ] (p.pUart,         p.nUartOffset,        io.b_uart       )
+  doReqArray2 [UartParams     ] (p.pUart,         io.b_uart )
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doReqArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
   doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
@@ -322,7 +350,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doAckArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
   doAckArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
-  doAckArray  [UartParams     ] (p.pUart,         p.nUartOffset,        io.b_uart       )
+  doAckArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doAckArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
   doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )

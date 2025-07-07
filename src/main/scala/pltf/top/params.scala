@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.pltf.plic._
 import herd.io.pltf.swirq._
+import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
 import herd.io.periph.gpio32._
@@ -52,6 +53,7 @@ trait IOPltfParams extends GenParams
   def useReqReg: Boolean  
   
   def nIrqBusBit: Int
+  def pPeriph: Array[PeriphList]
   def nPlicOffset: String
   def usePlic: Boolean = (nPlicOffset != "")
   def nPlicSource: Int = nIrqBusBit
@@ -70,9 +72,37 @@ trait IOPltfParams extends GenParams
   def nSpi: Int = nSpiOffset.size
   def nSpiSlave: Array[Int]
   def nSpiFifoDepth: Int
-  def nUartOffset: Array[String]
-  def nUart: Int = nUartOffset.size
-  def nUartFifoDepth: Int
+
+  def lUart: Array[UartList] = {
+    var v_lu = Array[UartList]()
+
+    for (pp <- pPeriph) {
+      if (pp.name == "Uart") {
+        v_lu = v_lu :+ pp.asInstanceOf[UartList]
+      }
+    }
+
+    return v_lu
+  }
+  def pUart: Array[UartParams] = {
+    var v_pu: Array[UartParams] = Array()
+    
+    for (u <- 0 until nUart) {
+      v_pu = v_pu :+ UartConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        useMMap = true,
+
+        pList = lUart(u),
+      )
+    }
+
+    return v_pu
+  }
+  def nUart: Int = lUart.size
+
   def nI2cOffset: Array[String]
   def nI2c: Int = nI2cOffset.size
   def nI2cFifoDepth: Int
@@ -174,23 +204,6 @@ trait IOPltfParams extends GenParams
     }
 
     return ps
-  }
-
-  def pUart: Array[UartParams] = {
-    var pu: Array[UartParams] = Array()
-    
-    for (u <- 0 until nUart) {
-      pu = pu :+ new UartConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        useMMap = true,
-        nBufferDepth = nUartFifoDepth
-      )
-    }
-
-    return pu
   }
 
   def pI2c: Array[I2cParams] = {
@@ -312,7 +325,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(nSpiOffset(s).substring(1), 16), BigInt(pSpi(s).nMMapByte))
     }
     for (u <- 0 until nUart) {
-      pr = pr :+ Array(BigInt(nUartOffset(u).substring(1), 16), BigInt(pUart(u).nMMapByte))
+      pr = pr :+ Array(BigInt(pUart(u).nMMapOffset.substring(1), 16), BigInt(pUart(u).nMMapByte))
     }
     for (i <- 0 until nI2c) {
       pr = pr :+ Array(BigInt(nI2cOffset(i).substring(1), 16), BigInt(pI2c(i).nMMapByte))
@@ -401,6 +414,7 @@ case class IOPltfConfig (
 
   useReqReg: Boolean,
   nIrqBusBit: Int,
+  pPeriph: Array[PeriphList],
   nPlicOffset: String,
   nPlicPrio: Int,
   nSwIrqOffset: String,
@@ -411,8 +425,6 @@ case class IOPltfConfig (
   nSpiOffset: Array[String],
   nSpiSlave: Array[Int],
   nSpiFifoDepth: Int,
-  nUartOffset: Array[String],
-  nUartFifoDepth: Int,
   nI2cOffset: Array[String],
   nI2cFifoDepth: Int,
   nI2cChannel: Array[Int],

@@ -31,7 +31,7 @@ trait UartParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
   
   def nBufferDepth: Int
@@ -46,13 +46,19 @@ case class UartConfig (
   
   nDataByte: Int,
   
-  useMMap: Boolean,  
+  useMMap: Boolean,
+  nMMapOffset: String,
+
   nBufferDepth: Int
 ) extends UartParams
 
 case class UartList (
+  name: String = "Uart",
+
+  nMMapOffset: String,
+
   nBufferDepth: Int
-)
+) extends PeriphList
 
 // ******************************
 //             OBJECT
@@ -64,6 +70,8 @@ object UartConfig {
     nDataByte: Int = 4,
 
     useMMap: Boolean = true,
+    nMMapOffset: String = "h00001000",
+
     nBufferDepth: Int = 6
   ): UartConfig = new UartConfig(
     isSim,
@@ -71,6 +79,8 @@ object UartConfig {
     nDataByte,
 
     useMMap,
+    nMMapOffset,
+
     nBufferDepth
   )
 
@@ -80,6 +90,7 @@ object UartConfig {
     nDataByte: Int,
 
     useMMap: Boolean,
+    
     pList: UartList
   ): UartConfig = new UartConfig(
     isSim,
@@ -87,6 +98,8 @@ object UartConfig {
     nDataByte,
 
     useMMap,
+    pList.nMMapOffset,
+
     pList.nBufferDepth
   )
 

@@ -23,6 +23,7 @@ import herd.common.gen._
 
 
 trait PeriphParams extends GenParams {
+  def name: String = ""
   def isSim: Boolean
 
   def nHart: Int
@@ -33,4 +34,8 @@ trait PeriphParams extends GenParams {
   def nMMapOffset: String
   def nMMapByte: Int
   def nMMapAddrBit: Int = log2Ceil(nMMapByte)
+}
+
+trait PeriphList {
+  def name: String
 }
