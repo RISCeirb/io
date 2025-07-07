@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:58:46 am                                       *
+ * Last Modified: 2025-03-16 08:07:13 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -32,6 +32,7 @@ import herd.io.periph.uart._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -123,6 +124,10 @@ class IOPltf (p: IOPltfParams) extends Module {
   val m_ps2_kb = for (ppk <- p.pPs2Keyboard) yield {
     val m_ps2_kb = Module(new Ps2Keyboard(ppk))
     m_ps2_kb
+  } 
+  val m_rorng = for (po <- p.pRORng) yield {
+    val m_rorng = Module(new RORng(po))
+    m_rorng
   } 
   val m_eth_mac = for (pem <- p.pEthMac) yield {
     val m_eth_mac = Module(new EthMac(pem))
@@ -253,6 +258,13 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_ps2_kb(pk).io.b_mmap.get <> m_mmap.io.b_ps2_kb(pk)
     m_ps2_kb(pk).io.b_ps2 <> io.b_ps2_kb(pk)
   }  
+
+  // ******************************
+  //             RO RNG
+  // ******************************
+  for (ro <- 0 until p.nRORng) {
+    m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
+  } 
 
   // ******************************
   //         ETHERNET MAC

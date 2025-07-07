@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:59:16 am                                       *
+ * Last Modified: 2025-03-16 08:09:02 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -30,6 +30,7 @@ import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -81,6 +82,8 @@ trait IOPltfParams extends MilkMemParams
   def nPs2KeyboardOffset: Array[String]
   def nPs2Keyboard: Int = nPs2KeyboardOffset.size
   def nPs2KeyboardFifoDepth: Int
+  def nRORngOffset: Array[String] = Array("h04014000")
+  def nRORng: Int = nRORngOffset.size
   def nEthMacOffset: Array[String]
   def nEthMac: Int = nEthMacOffset.size
   def hasEthMacFormat: Array[String]
@@ -239,6 +242,20 @@ trait IOPltfParams extends MilkMemParams
     return ppk
   }
 
+  def pRORng: Array[RORngParams] = {
+    var pro: Array[RORngParams] = Array()
+    
+    for (ro <- 0 until nRORng) {
+      pro = pro :+ new RORngConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte
+      )
+    }
+
+    return pro
+  }
+
   def pEthMac: Array[EthMacParams] = {
     var pem: Array[EthMacParams] = Array()
     
@@ -306,6 +323,9 @@ trait IOPltfParams extends MilkMemParams
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
     }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ Array(BigInt(nRORngOffset(ro).substring(1), 16), BigInt(pRORng(ro).nMMapByte))
+    }
     for (em <- 0 until nEthMac) {
       pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
     }
@@ -344,6 +364,9 @@ trait IOPltfParams extends MilkMemParams
     }
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ ("PS/2 Keyboard " + pk)
+    }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ ("RO RNG " + ro)
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)
