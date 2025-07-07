@@ -21,7 +21,9 @@ import chisel3.util._
 import herd.common.gen._
 import herd.io.periph._
 
-
+// ******************************
+//           PARAMETERS
+// ******************************
 trait UartParams extends PeriphParams {
   def isSim: Boolean
 
@@ -29,11 +31,16 @@ trait UartParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
+  
   def nBufferDepth: Int
-  def nFilter: Int = 8
+  def nFilter: Int = 0
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class UartConfig (
   isSim: Boolean,
   
@@ -42,3 +49,46 @@ case class UartConfig (
   useMMap: Boolean,  
   nBufferDepth: Int
 ) extends UartParams
+
+case class UartList (
+  nBufferDepth: Int
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object UartConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    useMMap: Boolean = true,
+    nBufferDepth: Int = 6
+  ): UartConfig = new UartConfig(
+    isSim,
+
+    nDataByte,
+
+    useMMap,
+    nBufferDepth
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    useMMap: Boolean,
+    pList: UartList
+  ): UartConfig = new UartConfig(
+    isSim,
+
+    nDataByte,
+
+    useMMap,
+    pList.nBufferDepth
+  )
+
+  def Base: UartParams = UartConfig()
+}

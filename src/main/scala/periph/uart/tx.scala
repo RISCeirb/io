@@ -189,7 +189,7 @@ class UartTx (p: UartParams) extends Module {
 
 object UartTx extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new UartTx(UartConfigBase),
+    new UartTx(UartConfig.Base),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
