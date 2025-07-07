@@ -30,6 +30,7 @@ import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -81,6 +82,8 @@ trait IOPltfParams extends GenParams
   def nPs2KeyboardOffset: Array[String]
   def nPs2Keyboard: Int = nPs2KeyboardOffset.size
   def nPs2KeyboardFifoDepth: Int
+  def nRORngOffset: Array[String] = Array("h04014000")
+  def nRORng: Int = nRORngOffset.size
   def nEthMacOffset: Array[String]
   def nEthMac: Int = nEthMacOffset.size
   def hasEthMacFormat: Array[String]
@@ -239,6 +242,20 @@ trait IOPltfParams extends GenParams
     return ppk
   }
 
+  def pRORng: Array[RORngParams] = {
+    var pro: Array[RORngParams] = Array()
+    
+    for (ro <- 0 until nRORng) {
+      pro = pro :+ new RORngConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte
+      )
+    }
+
+    return pro
+  }
+
   def pEthMac: Array[EthMacParams] = {
     var pem: Array[EthMacParams] = Array()
     
@@ -306,6 +323,9 @@ trait IOPltfParams extends GenParams
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
     }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ Array(BigInt(nRORngOffset(ro).substring(1), 16), BigInt(pRORng(ro).nMMapByte))
+    }
     for (em <- 0 until nEthMac) {
       pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
     }
@@ -344,6 +364,9 @@ trait IOPltfParams extends GenParams
     }
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ ("PS/2 Keyboard " + pk)
+    }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ ("RO RNG " + ro)
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)

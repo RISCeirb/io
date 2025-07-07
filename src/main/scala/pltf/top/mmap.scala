@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-23 11:16:12 am                                       *
+ * Last Modified: 2025-03-16 07:59:10 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -33,6 +33,7 @@ import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -69,6 +70,9 @@ class MMap (p: IOPltfParams) extends Module {
     })
     val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
       Flipped(new PeriphMMapIO(ppk))
+    })
+    val b_rorng = MixedVec(for (pro <- p.pRORng) yield {
+      Flipped(new PeriphMMapIO(pro))
     })
     val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
       Flipped(new PeriphMMapIO(pem))
@@ -183,6 +187,7 @@ class MMap (p: IOPltfParams) extends Module {
   doDefaultArray  [I2cParams      ] (p.pI2c,          io.b_i2c        )
   doDefaultArray  [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
   doDefaultArray  [Ps2Params      ] (p.pPs2Keyboard,  io.b_ps2_kb     )
+  doDefaultArray  [RORngParams    ] (p.pRORng,        io.b_rorng      )
   doDefaultArray  [EthMacParams   ] (p.pEthMac,       io.b_eth_mac    )
   doDefaultArray  [D32Params      ] (p.pD32,          io.b_d32        )
 
@@ -237,6 +242,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doReqArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
   doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
+  doReqArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doReqArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
   doReqArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
 
@@ -320,6 +326,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doAckArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
   doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
+  doAckArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doAckArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
   doAckArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
 

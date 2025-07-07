@@ -32,6 +32,7 @@ import herd.io.periph.uart._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -128,6 +129,10 @@ class IOPltf (p: IOPltfParams) extends Module {
     val m_eth_mac = Module(new EthMac(p.pEthMac(em)))
     m_eth_mac
   }
+  val m_rorng = Seq.tabulate(p.nRORng) { ro =>
+    val m_rorng = Module(new RORng(p.pRORng(ro)))
+    m_rorng
+  } 
   val m_d32 = Seq.tabulate(p.nD32) { d32 =>
     val m_d32 = Module(new D32(p.pD32(d32)))
     m_d32
@@ -229,6 +234,13 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_ps2_kb(pk).io.b_mmap.get <> m_mmap.io.b_ps2_kb(pk)
     m_ps2_kb(pk).io.b_ps2 <> io.b_ps2_kb(pk)
   }  
+
+  // ******************************
+  //             RO RNG
+  // ******************************
+  for (ro <- 0 until p.nRORng) {
+    m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
+  } 
 
   // ******************************
   //         ETHERNET MAC
