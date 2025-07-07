@@ -38,6 +38,7 @@ class UartConfigBus extends Bundle {
   val d8 = Bool()
   val parity = Bool()
   val stop = UInt(2.W)
+  val loop = Bool()
   val filter_en = Bool()
   val filter_size = UInt(4.W)
   val irq_rx = UInt(IRQ.NBIT.W)

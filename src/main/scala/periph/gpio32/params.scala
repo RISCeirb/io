@@ -28,6 +28,7 @@ trait Gpio32Params extends PeriphParams {
   def nDataByte: Int
   
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
 }
 

@@ -86,7 +86,7 @@ class Uart(p: UartParams) extends Module {
         r_rdata := Cat( 0.U(2.W), w_config.irq_filter, r_config.irq_tx, 0.U(1.W), r_config.irq_rx,
                         w_config.filter_size, 0.U(3.W), w_config.filter_en,
                         0.U(8.W),
-                        0.U(3.W), r_config.stop, r_config.parity, r_config.d8, r_config.en)
+                        0.U(2.W), r_config.loop, r_config.stop, r_config.parity, r_config.d8, r_config.en)
       }
       is (ADDR.CYCLE.U) {
         r_rdata := r_config.cycle
@@ -126,6 +126,7 @@ class Uart(p: UartParams) extends Module {
           w_config.d8 := io.b_mmap.get.write.data(1)
           w_config.parity := io.b_mmap.get.write.data(2)
           w_config.stop := io.b_mmap.get.write.data(4, 3)
+          w_config.loop := io.b_mmap.get.write.data(5)
           if (p.nFilter > 0) {
             w_config.filter_en := io.b_mmap.get.write.data(16)
             w_config.filter_size := io.b_mmap.get.write.data(23, 20)
@@ -225,7 +226,13 @@ class Uart(p: UartParams) extends Module {
   // ******************************
   //              I/O
   // ******************************
-  m_ctrl.io.b_uart <> io.b_uart
+  when (r_config.loop) {
+    m_ctrl.io.b_uart.rx := m_ctrl.io.b_uart.tx
+    io.b_uart.tx := BIT.IDLE.U
+  }.otherwise {
+    m_ctrl.io.b_uart.rx := io.b_uart.rx
+    io.b_uart.tx := m_ctrl.io.b_uart.tx
+  }
 
   // ******************************
   //           SIMULATION

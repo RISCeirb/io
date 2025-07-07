@@ -29,6 +29,7 @@ trait Ps2Params extends PeriphParams {
   def nDataByte: Int
   
   def useMMap: Boolean
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
   def nBufferDepth: Int
 }

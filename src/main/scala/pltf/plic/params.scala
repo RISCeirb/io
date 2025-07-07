@@ -28,6 +28,7 @@ trait PlicParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt

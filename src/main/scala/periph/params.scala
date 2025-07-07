@@ -30,6 +30,7 @@ trait PeriphParams extends GenParams {
   def nDataBit: Int = nDataByte * 8
 
   def useMMap: Boolean
+  def nMMapOffset: String
   def nMMapByte: Int
   def nMMapAddrBit: Int = log2Ceil(nMMapByte)
 }

@@ -43,6 +43,7 @@ trait PmaParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
   def nPma: Int
   def pPmaInit: Array[PmaInitParams]

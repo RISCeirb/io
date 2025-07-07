@@ -30,6 +30,7 @@ trait MemRegParams extends PeriphParams {
 
   def nReg: Int
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
 }
 

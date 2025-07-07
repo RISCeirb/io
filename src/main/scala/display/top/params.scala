@@ -41,6 +41,7 @@ trait DisplayParams extends PeriphParams
   def readOnly: Boolean = pMilk.readOnly
 
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
   def useReqReg: Boolean
 
