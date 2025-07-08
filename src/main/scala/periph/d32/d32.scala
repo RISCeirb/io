@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:23:50 pm                                       *
+ * Last Modified: 2025-07-07 08:35:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -76,7 +76,7 @@ class D32 (p: D32Params) extends Module {
 
 object D32 extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new D32(D32ConfigBase),
+    new D32(D32Config.Base),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

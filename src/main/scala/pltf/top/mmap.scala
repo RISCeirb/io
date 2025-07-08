@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-16 07:59:10 am                                       *
+ * Last Modified: 2025-07-07 08:41:42 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -266,13 +266,13 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
   doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
   doReqArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
-  doReqArray2 [UartParams     ] (p.pUart,         io.b_uart )
+  doReqArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doReqArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
   doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
   doReqArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doReqArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
-  doReqArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
+  doReqArray2 [D32Params      ] (p.pD32,          io.b_d32        )
 
   // ******************************
   //             ACK
@@ -356,7 +356,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
   doAckArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doAckArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
-  doAckArray  [D32Params      ] (p.pD32,          p.nD32Offset,         io.b_d32        )
+  doAckArray2 [D32Params      ] (p.pD32,          io.b_d32        )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait

@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-15 11:31:32 am                                       *
+ * Last Modified: 2025-07-07 08:56:19 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -52,13 +52,13 @@ case class UartConfig (
   nBufferDepth: Int
 ) extends UartParams
 
-case class UartList (
+case class UartAbs (
   name: String = "Uart",
 
   nMMapOffset: String,
 
   nBufferDepth: Int
-) extends PeriphList
+) extends PeriphAbs
 
 // ******************************
 //             OBJECT
@@ -91,16 +91,16 @@ object UartConfig {
 
     useMMap: Boolean,
     
-    pList: UartList
+    pAbs: UartAbs
   ): UartConfig = new UartConfig(
     isSim,
 
     nDataByte,
 
     useMMap,
-    pList.nMMapOffset,
+    pAbs.nMMapOffset,
 
-    pList.nBufferDepth
+    pAbs.nBufferDepth
   )
 
   def Base: UartParams = UartConfig()

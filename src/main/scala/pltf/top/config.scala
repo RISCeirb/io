@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-08 08:58:43 am                                       *
+ * Last Modified: 2025-07-07 09:01:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -20,6 +20,7 @@ import chisel3.util._
 
 import herd.common.mem.milk._
 import herd.io.periph.uart._
+import herd.io.periph.d32._
 
 
 object IOPltfConfigBase extends IOPltfConfig (
@@ -41,9 +42,17 @@ object IOPltfConfigBase extends IOPltfConfig (
 
   useReqReg = false,
   nIrqBusBit = 32,
-  pPeriph = Array(
-    new UartList(
+  aPeriph = Array(
+    new UartAbs(
       nMMapOffset = "h04011200",
+      nBufferDepth = 8
+    ),
+    new D32Abs(
+      nMMapOffset = "h04800000",
+      nBufferDepth = 8
+    ),
+    new D32Abs(
+      nMMapOffset = "h04800010",
       nBufferDepth = 8
     )
   ),
@@ -96,12 +105,5 @@ object IOPltfConfigBase extends IOPltfConfig (
   nEthMacTxBufferDepth = 256,
   nEthMacRxFlowDepth = 32,
   nEthMacRxBuffer = 2,
-  nEthMacRxBufferDepth = 256,
-  nD32Offset = Array(
-    "h04800000",
-    "h04800010",
-    "h04800020",
-    "h04800030"
-  ),
-  nD32FifoDepth = 8
+  nEthMacRxBufferDepth = 256
 )

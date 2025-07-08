@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-06-16 01:38:25 pm                                       *
+ * Last Modified: 2025-07-07 09:01:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,7 +53,7 @@ trait IOPltfParams extends GenParams
   def useReqReg: Boolean  
   
   def nIrqBusBit: Int
-  def pPeriph: Array[PeriphList]
+  def aPeriph: Array[PeriphAbs]
   def nPlicOffset: String
   def usePlic: Boolean = (nPlicOffset != "")
   def nPlicSource: Int = nIrqBusBit
@@ -73,16 +73,16 @@ trait IOPltfParams extends GenParams
   def nSpiSlave: Array[Int]
   def nSpiFifoDepth: Int
 
-  def lUart: Array[UartList] = {
-    var v_lu = Array[UartList]()
+  def aUart: Array[UartAbs] = {
+    var v_au = Array[UartAbs]()
 
-    for (pp <- pPeriph) {
-      if (pp.name == "Uart") {
-        v_lu = v_lu :+ pp.asInstanceOf[UartList]
+    for (ap <- aPeriph) {
+      if (ap.name == "Uart") {
+        v_au = v_au :+ ap.asInstanceOf[UartAbs]
       }
     }
 
-    return v_lu
+    return v_au
   }
   def pUart: Array[UartParams] = {
     var v_pu: Array[UartParams] = Array()
@@ -95,13 +95,13 @@ trait IOPltfParams extends GenParams
 
         useMMap = true,
 
-        pList = lUart(u),
+        pAbs = aUart(u),
       )
     }
 
     return v_pu
   }
-  def nUart: Int = lUart.size
+  def nUart: Int = aUart.size
 
   def nI2cOffset: Array[String]
   def nI2c: Int = nI2cOffset.size
@@ -123,9 +123,34 @@ trait IOPltfParams extends GenParams
   def nEthMacRxFlowDepth: Int
   def nEthMacRxBuffer : Int
   def nEthMacRxBufferDepth: Int
-  def nD32Offset: Array[String]
-  def nD32: Int = nD32Offset.size
-  def nD32FifoDepth: Int
+
+  def aD32: Array[D32Abs] = {
+    var v_ad32 = Array[D32Abs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "D32") {
+        v_ad32 = v_ad32 :+ ap.asInstanceOf[D32Abs]
+      }
+    }
+
+    return v_ad32
+  }
+  def pD32: Array[D32Params] = {
+    var v_pd32: Array[D32Params] = Array()
+
+    for (d32 <- 0 until nD32) {
+      v_pd32 = v_pd32 :+ D32Config (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aD32(d32),
+      )
+    }
+
+    return v_pd32
+  }
+  def nD32: Int = aD32.size
 
   def pPlic: PlicParams = new PlicConfig (
     isSim = isSim,
@@ -291,22 +316,6 @@ trait IOPltfParams extends GenParams
     return pem
   }
 
-  def pD32: Array[D32Params] = {
-    var pd32: Array[D32Params] = Array()
-    
-    for (d32 <- 0 until nD32) {
-      pd32 = pd32 :+ new D32Config (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        nBufferDepth = nD32FifoDepth
-      )
-    }
-
-    return pd32
-  }
-
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
@@ -343,7 +352,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
     }
     for (d32 <- 0 until nD32) {
-      pr = pr :+ Array(BigInt(nD32Offset(d32).substring(1), 16), BigInt(pD32(d32).nMMapByte))
+      pr = pr :+ Array(BigInt(pD32(d32).nMMapOffset.substring(1), 16), BigInt(pD32(d32).nMMapByte))
     }
     
     return pr
@@ -414,7 +423,7 @@ case class IOPltfConfig (
 
   useReqReg: Boolean,
   nIrqBusBit: Int,
-  pPeriph: Array[PeriphList],
+  aPeriph: Array[PeriphAbs],
   nPlicOffset: String,
   nPlicPrio: Int,
   nSwIrqOffset: String,
@@ -438,7 +447,5 @@ case class IOPltfConfig (
   nEthMacTxBufferDepth: Int,
   nEthMacRxFlowDepth: Int,
   nEthMacRxBuffer: Int,
-  nEthMacRxBufferDepth: Int,
-  nD32Offset: Array[String],
-  nD32FifoDepth: Int
+  nEthMacRxBufferDepth: Int
 ) extends IOPltfParams
