@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-07 08:56:19 pm                                       *
+ * Last Modified: 2025-07-08 05:34:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -70,7 +70,7 @@ object UartConfig {
     nDataByte: Int = 4,
 
     useMMap: Boolean = true,
-    nMMapOffset: String = "h00001000",
+    nMMapOffset: String = "h00000000",
 
     nBufferDepth: Int = 6
   ): UartConfig = new UartConfig(

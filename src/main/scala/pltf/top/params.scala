@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-07 09:01:25 pm                                       *
+ * Last Modified: 2025-07-08 05:27:35 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,6 +36,9 @@ import herd.io.periph.eth._
 import herd.io.periph.d32._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait IOPltfParams extends GenParams
                     with MilkMemParams {
   def pPort: Array[MilkParams]
@@ -65,9 +68,35 @@ trait IOPltfParams extends GenParams
   def nPAdvTimerIrqBus: Array[Int]
   def nPTimerOffset: Array[String]
   def nPTimer: Int = nPTimerOffset.size
-  def nGpio32Offset: Array[String]
-  def nGpio32: Int = nGpio32Offset.size
-  def nGpio: Int = nGpio32 * 32
+
+  def aGpio32: Array[Gpio32Abs] = {
+    var v_ag32 = Array[Gpio32Abs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Gpio32") {
+        v_ag32 = v_ag32 :+ ap.asInstanceOf[Gpio32Abs]
+      }
+    }
+
+    return v_ag32
+  }
+  def nGpio32: Int = aGpio32.size
+  def pGpio32: Array[Gpio32Params] = {
+    var v_pg32: Array[Gpio32Params] = Array()
+    
+    for (g32 <- 0 until nGpio32) {
+      v_pg32 = v_pg32 :+ Gpio32Config (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aGpio32(g32)
+      )
+    }
+
+    return v_pg32
+  }
+
   def nSpiOffset: Array[String]
   def nSpi: Int = nSpiOffset.size
   def nSpiSlave: Array[Int]
@@ -84,6 +113,7 @@ trait IOPltfParams extends GenParams
 
     return v_au
   }
+  def nUart: Int = aUart.size
   def pUart: Array[UartParams] = {
     var v_pu: Array[UartParams] = Array()
     
@@ -101,7 +131,6 @@ trait IOPltfParams extends GenParams
 
     return v_pu
   }
-  def nUart: Int = aUart.size
 
   def nI2cOffset: Array[String]
   def nI2c: Int = nI2cOffset.size
@@ -135,6 +164,7 @@ trait IOPltfParams extends GenParams
 
     return v_ad32
   }
+  def nD32: Int = aD32.size
   def pD32: Array[D32Params] = {
     var v_pd32: Array[D32Params] = Array()
 
@@ -150,7 +180,6 @@ trait IOPltfParams extends GenParams
 
     return v_pd32
   }
-  def nD32: Int = aD32.size
 
   def pPlic: PlicParams = new PlicConfig (
     isSim = isSim,
@@ -197,20 +226,6 @@ trait IOPltfParams extends GenParams
     }
 
     return ppt
-  }
-
-  def pGpio32: Array[Gpio32Params] = {
-    var pg32: Array[Gpio32Params] = Array()
-    
-    for (g32 <- 0 until nGpio32) {
-      pg32 = pg32 :+ new Gpio32Config (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return pg32
   }
 
   def pSpi: Array[SpiParams] = {
@@ -328,7 +343,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(nPTimerOffset(pt).substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
     }
     for (g32 <- 0 until nGpio32) {
-      pr = pr :+ Array(BigInt(nGpio32Offset(g32).substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
+      pr = pr :+ Array(BigInt(pGpio32(g32).nMMapOffset.substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
     }
     for (s <- 0 until nSpi) {
       pr = pr :+ Array(BigInt(nSpiOffset(s).substring(1), 16), BigInt(pSpi(s).nMMapByte))
@@ -412,6 +427,9 @@ trait IOPltfParams extends GenParams
   }
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class IOPltfConfig (
   pPort: Array[MilkParams],
 
@@ -430,7 +448,6 @@ case class IOPltfConfig (
   nPAdvTimerOffset: Array[String],
   nPAdvTimerIrqBus: Array[Int],
   nPTimerOffset: Array[String],
-  nGpio32Offset: Array[String],
   nSpiOffset: Array[String],
   nSpiSlave: Array[Int],
   nSpiFifoDepth: Int,
@@ -449,3 +466,209 @@ case class IOPltfConfig (
   nEthMacRxBuffer: Int,
   nEthMacRxBufferDepth: Int
 ) extends IOPltfParams
+
+case class IOPltfAbs (
+  nAddrBase: String,
+
+  useReqReg: Boolean,
+  nIrqBusBit: Int,
+  aPeriph: Array[PeriphAbs],
+  nPlicOffset: String,
+  nPlicPrio: Int,
+  nSwIrqOffset: String,
+  nPAdvTimerOffset: Array[String],
+  nPAdvTimerIrqBus: Array[Int],
+  nPTimerOffset: Array[String],
+  nSpiOffset: Array[String],
+  nSpiSlave: Array[Int],
+  nSpiFifoDepth: Int,
+  nI2cOffset: Array[String],
+  nI2cFifoDepth: Int,
+  nI2cChannel: Array[Int],
+  nScan7sOffset: Array[String],
+  nPs2KeyboardOffset: Array[String],
+  nPs2KeyboardFifoDepth: Int,
+  nEthMacOffset: Array[String],
+  hasEthMacFormat: Array[String],
+  nEthMacTxFlowDepth: Int,
+  nEthMacTxBuffer: Int,
+  nEthMacTxBufferDepth: Int,
+  nEthMacRxFlowDepth: Int,
+  nEthMacRxBuffer: Int,
+  nEthMacRxBufferDepth: Int
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object IOPltfConfig {
+  def apply (
+    pPort: Array[MilkParams] = Array(new MilkConfig (
+      isSim = true,
+
+      readOnly = false,
+      nHart = 2,
+      nAddrBit = 32,
+      useAmo = false,
+      nDataByte = 4
+    )),
+
+    isSim: Boolean = true,
+
+    nContext: Int = 1,
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h18000000",
+
+    useReqReg: Boolean = false,
+    nIrqBusBit: Int = 32,
+    aPeriph: Array[PeriphAbs] = Array(
+      new Gpio32Abs(
+        nMMapOffset = "h04011000"
+      ),
+      new Gpio32Abs(
+        nMMapOffset = "h04011080"
+      ),
+      new UartAbs(
+        nMMapOffset = "h04011200",
+        nBufferDepth = 8
+      ),
+      new D32Abs(
+        nMMapOffset = "h04800000",
+        nBufferDepth = 8
+      ),
+      new D32Abs(
+        nMMapOffset = "h04800010",
+        nBufferDepth = 8
+      )
+    ),
+    nPlicOffset: String = "h00000000",
+    nPlicPrio: Int = 8,
+    nSwIrqOffset: String = "h04000000",
+    nPAdvTimerOffset: Array[String] = Array(
+      "h04010000",
+      "h04010080"
+    ),
+    nPAdvTimerIrqBus: Array[Int] = Array(1, 2),
+    nPTimerOffset: Array[String] = Array(
+      "h04010c00",
+      "h04010c40"
+    ),
+    nSpiOffset: Array[String] = Array(
+      "h04012000"
+    ),
+    nSpiSlave: Array[Int] = Array(
+      1, 4
+    ),
+    nSpiFifoDepth: Int = 8,
+    nI2cOffset: Array[String] = Array(
+      "h04012800",
+      "h04012880"
+    ),
+    nI2cFifoDepth: Int = 8,
+    nI2cChannel: Array[Int] = Array(
+      1, 2
+    ),
+    nScan7sOffset: Array[String] = Array(
+      "h04013000"
+    ),
+    nPs2KeyboardOffset: Array[String] = Array(
+      "h04013400"
+    ),
+    nPs2KeyboardFifoDepth: Int = 8,
+    nEthMacOffset: Array[String] = Array(
+      "h04080000"
+    ),
+    hasEthMacFormat: Array[String] = Array(
+      "MII"
+    ),
+    nEthMacTxFlowDepth: Int = 32,
+    nEthMacTxBuffer: Int = 2,
+    nEthMacTxBufferDepth: Int = 256,
+    nEthMacRxFlowDepth: Int = 32,
+    nEthMacRxBuffer: Int = 2,
+    nEthMacRxBufferDepth: Int = 256
+  ): IOPltfConfig = new IOPltfConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nContext = nContext,
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    useReqReg = useReqReg,
+    nIrqBusBit = nIrqBusBit,
+    aPeriph = aPeriph,
+    nPlicOffset = nPlicOffset,
+    nPlicPrio = nPlicPrio,
+    nSwIrqOffset = nSwIrqOffset,
+    nPAdvTimerOffset = nPAdvTimerOffset,
+    nPAdvTimerIrqBus = nPAdvTimerIrqBus,
+    nPTimerOffset = nPTimerOffset,
+    nSpiOffset = nSpiOffset,
+    nSpiSlave = nSpiSlave,
+    nSpiFifoDepth = nSpiFifoDepth,
+    nI2cOffset = nI2cOffset,
+    nI2cFifoDepth = nI2cFifoDepth,
+    nI2cChannel = nI2cChannel,
+    nScan7sOffset = nScan7sOffset,
+    nPs2KeyboardOffset = nPs2KeyboardOffset,
+    nPs2KeyboardFifoDepth = nPs2KeyboardFifoDepth,
+    nEthMacOffset = nEthMacOffset,
+    hasEthMacFormat = hasEthMacFormat,
+    nEthMacTxFlowDepth = nEthMacTxFlowDepth,
+    nEthMacTxBuffer = nEthMacTxBuffer,
+    nEthMacTxBufferDepth = nEthMacTxBufferDepth,
+    nEthMacRxFlowDepth = nEthMacRxFlowDepth,
+    nEthMacRxBuffer = nEthMacRxBuffer,
+    nEthMacRxBufferDepth = nEthMacRxBufferDepth
+  )
+
+  def apply (
+    pPort: Array[MilkParams],
+
+    isSim: Boolean,
+
+    nContext: Int,
+    nAddrBit: Int,
+
+    pAbs: IOPltfAbs
+  ): IOPltfConfig = new IOPltfConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nContext = nContext,
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    useReqReg = pAbs.useReqReg,
+    nIrqBusBit = pAbs.nIrqBusBit,
+    aPeriph = pAbs.aPeriph,
+    nPlicOffset = pAbs.nPlicOffset,
+    nPlicPrio = pAbs.nPlicPrio,
+    nSwIrqOffset = pAbs.nSwIrqOffset,
+    nPAdvTimerOffset = pAbs.nPAdvTimerOffset,
+    nPAdvTimerIrqBus = pAbs.nPAdvTimerIrqBus,
+    nPTimerOffset = pAbs.nPTimerOffset,
+    nSpiOffset = pAbs.nSpiOffset,
+    nSpiSlave = pAbs.nSpiSlave,
+    nSpiFifoDepth = pAbs.nSpiFifoDepth,
+    nI2cOffset = pAbs.nI2cOffset,
+    nI2cFifoDepth = pAbs.nI2cFifoDepth,
+    nI2cChannel = pAbs.nI2cChannel,
+    nScan7sOffset = pAbs.nScan7sOffset,
+    nPs2KeyboardOffset = pAbs.nPs2KeyboardOffset,
+    nPs2KeyboardFifoDepth = pAbs.nPs2KeyboardFifoDepth,
+    nEthMacOffset = pAbs.nEthMacOffset,
+    hasEthMacFormat = pAbs.hasEthMacFormat,
+    nEthMacTxFlowDepth = pAbs.nEthMacTxFlowDepth,
+    nEthMacTxBuffer = pAbs.nEthMacTxBuffer,
+    nEthMacTxBufferDepth = pAbs.nEthMacTxBufferDepth,
+    nEthMacRxFlowDepth = pAbs.nEthMacRxFlowDepth,
+    nEthMacRxBuffer = pAbs.nEthMacRxBuffer,
+    nEthMacRxBufferDepth = pAbs.nEthMacRxBufferDepth
+  )
+
+  def Base: IOPltfParams = IOPltfConfig()
+}

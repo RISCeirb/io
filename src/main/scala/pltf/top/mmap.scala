@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-07 08:41:42 pm                                       *
+ * Last Modified: 2025-07-08 07:34:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,11 +53,11 @@ class MMap (p: IOPltfParams) extends Module {
     val b_ptimer = MixedVec(for (ppt <- p.pPTimer) yield {
       Flipped(new PeriphMMapIO(ppt))
     })
-    val b_gpio32 = MixedVec(for (pg32 <- p.pGpio32) yield {
-      Flipped(new PeriphMMapIO(pg32))
+    val b_gpio32 = MixedVec((0 until p.nGpio32) map {
+      g32 => Flipped(new PeriphMMapIO(p.pGpio32(g32)))
     })
-    val b_uart = MixedVec(for (pu <- p.pUart) yield {
-      Flipped(new PeriphMMapIO(pu))
+    val b_uart = MixedVec((0 until p.nUart) map {
+      u => Flipped(new PeriphMMapIO(p.pUart(u)))
     })
     val b_spi = MixedVec(for (ps <- p.pSpi) yield {
       Flipped(new PeriphMMapIO(ps))
@@ -77,8 +77,8 @@ class MMap (p: IOPltfParams) extends Module {
     val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
       Flipped(new PeriphMMapIO(pem))
     })
-    val b_d32 = MixedVec(for (pd32 <- p.pD32) yield {
-      Flipped(new PeriphMMapIO(pd32))
+    val b_d32 = MixedVec((0 until p.nD32) map {
+      d32 => Flipped(new PeriphMMapIO(p.pD32(d32)))
     })
   })
 
@@ -264,7 +264,7 @@ class MMap (p: IOPltfParams) extends Module {
   }
   doReqArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doReqArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
-  doReqArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
+  doReqArray2 [Gpio32Params   ] (p.pGpio32,       io.b_gpio32     )
   doReqArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
   doReqArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
@@ -348,7 +348,7 @@ class MMap (p: IOPltfParams) extends Module {
   }
   doAckArray  [AdvTimerParams ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
   doAckArray  [TimerParams    ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
-  doAckArray  [Gpio32Params   ] (p.pGpio32,       p.nGpio32Offset,      io.b_gpio32     )
+  doAckArray2 [Gpio32Params   ] (p.pGpio32,       io.b_gpio32     )
   doAckArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
   doAckArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
@@ -381,7 +381,7 @@ class MMap (p: IOPltfParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(IOPltfConfigBase),
+    new MMap(IOPltfConfig.Base),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-06-25 06:23:17 pm                                       *
+ * Last Modified: 2025-07-08 07:32:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -308,7 +308,7 @@ class IOPltf (p: IOPltfParams) extends Module {
 
 object IOPltf extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new IOPltf(IOPltfConfigBase),
+    new IOPltf(IOPltfConfig.Base),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
