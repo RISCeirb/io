@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-08 05:34:37 pm                                       *
+ * Last Modified: 2025-07-09 09:11:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -72,13 +72,13 @@ object D32Config {
 
     nBufferDepth: Int = 8
   ): D32Config = new D32Config(
-    isSim,
+    isSim = isSim,
 
-    nDataByte,
+    nDataByte = nDataByte,
 
-    nMMapOffset,
+    nMMapOffset = nMMapOffset,
 
-    nBufferDepth
+    nBufferDepth = nBufferDepth
   )
 
   def apply(
@@ -88,13 +88,13 @@ object D32Config {
     
     pAbs: D32Abs
   ): D32Config = new D32Config(
-    isSim,
+    isSim = isSim,
 
-    nDataByte,
+    nDataByte = nDataByte,
 
-    pAbs.nMMapOffset,
+    nMMapOffset = pAbs.nMMapOffset,
 
-    pAbs.nBufferDepth
+    nBufferDepth = pAbs.nBufferDepth
   )
 
   def Base: D32Params = D32Config()

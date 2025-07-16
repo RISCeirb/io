@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-08 05:27:35 pm                                       *
+ * Last Modified: 2025-07-09 09:16:50 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -136,8 +136,34 @@ trait IOPltfParams extends GenParams
   def nI2c: Int = nI2cOffset.size
   def nI2cFifoDepth: Int
   def nI2cChannel: Array[Int]
-  def nScan7sOffset: Array[String]
-  def nScan7s: Int = nScan7sOffset.size
+  def aScan7s: Array[Scan7sAbs] = {
+    var v_as7 = Array[Scan7sAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Scan7s") {
+        v_as7 = v_as7 :+ ap.asInstanceOf[Scan7sAbs]
+      }
+    }
+
+    return v_as7
+  }
+  def nScan7s: Int = aScan7s.size
+  def pScan7s: Array[Scan7sParams] = {
+    var v_ps7: Array[Scan7sParams] = Array()
+    
+    for (s7 <- 0 until nScan7s) {
+      v_ps7 = v_ps7 :+ Scan7sConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aScan7s(s7)
+      )
+    }
+
+    return v_ps7
+  }
+
   def nPs2KeyboardOffset: Array[String]
   def nPs2Keyboard: Int = nPs2KeyboardOffset.size
   def nPs2KeyboardFifoDepth: Int
@@ -264,20 +290,6 @@ trait IOPltfParams extends GenParams
     return pi
   }
 
-  def pScan7s: Array[Scan7sParams] = {
-    var ps7: Array[Scan7sParams] = Array()
-    
-    for (s7 <- 0 until nScan7s) {
-      ps7 = ps7 :+ new Scan7sConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return ps7
-  }
-
   def pPs2Keyboard: Array[Ps2Params] = {
     var ppk: Array[Ps2Params] = Array()
     
@@ -355,7 +367,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(nI2cOffset(i).substring(1), 16), BigInt(pI2c(i).nMMapByte))
     }
     for (s7 <- 0 until nScan7s) {
-      pr = pr :+ Array(BigInt(nScan7sOffset(s7).substring(1), 16), BigInt(pScan7s(s7).nMMapByte))
+      pr = pr :+ Array(BigInt(pScan7s(s7).nMMapOffset.substring(1), 16), BigInt(pScan7s(s7).nMMapByte))
     }
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
@@ -454,7 +466,6 @@ case class IOPltfConfig (
   nI2cOffset: Array[String],
   nI2cFifoDepth: Int,
   nI2cChannel: Array[Int],
-  nScan7sOffset: Array[String],
   nPs2KeyboardOffset: Array[String],
   nPs2KeyboardFifoDepth: Int,
   nEthMacOffset: Array[String],
@@ -485,7 +496,6 @@ case class IOPltfAbs (
   nI2cOffset: Array[String],
   nI2cFifoDepth: Int,
   nI2cChannel: Array[Int],
-  nScan7sOffset: Array[String],
   nPs2KeyboardOffset: Array[String],
   nPs2KeyboardFifoDepth: Int,
   nEthMacOffset: Array[String],
@@ -532,6 +542,9 @@ object IOPltfConfig {
         nMMapOffset = "h04011200",
         nBufferDepth = 8
       ),
+      new Scan7sAbs(
+        nMMapOffset = "h04013000"
+      ),
       new D32Abs(
         nMMapOffset = "h04800000",
         nBufferDepth = 8
@@ -567,9 +580,6 @@ object IOPltfConfig {
     nI2cFifoDepth: Int = 8,
     nI2cChannel: Array[Int] = Array(
       1, 2
-    ),
-    nScan7sOffset: Array[String] = Array(
-      "h04013000"
     ),
     nPs2KeyboardOffset: Array[String] = Array(
       "h04013400"
@@ -611,7 +621,6 @@ object IOPltfConfig {
     nI2cOffset = nI2cOffset,
     nI2cFifoDepth = nI2cFifoDepth,
     nI2cChannel = nI2cChannel,
-    nScan7sOffset = nScan7sOffset,
     nPs2KeyboardOffset = nPs2KeyboardOffset,
     nPs2KeyboardFifoDepth = nPs2KeyboardFifoDepth,
     nEthMacOffset = nEthMacOffset,
@@ -657,7 +666,6 @@ object IOPltfConfig {
     nI2cOffset = pAbs.nI2cOffset,
     nI2cFifoDepth = pAbs.nI2cFifoDepth,
     nI2cChannel = pAbs.nI2cChannel,
-    nScan7sOffset = pAbs.nScan7sOffset,
     nPs2KeyboardOffset = pAbs.nPs2KeyboardOffset,
     nPs2KeyboardFifoDepth = pAbs.nPs2KeyboardFifoDepth,
     nEthMacOffset = pAbs.nEthMacOffset,

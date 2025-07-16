@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-08 05:34:27 pm                                       *
+ * Last Modified: 2025-07-09 09:11:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -74,14 +74,14 @@ object UartConfig {
 
     nBufferDepth: Int = 6
   ): UartConfig = new UartConfig(
-    isSim,
+    isSim = isSim,
 
-    nDataByte,
+    nDataByte = nDataByte,
 
-    useMMap,
-    nMMapOffset,
+    useMMap = useMMap,
+    nMMapOffset = nMMapOffset,
 
-    nBufferDepth
+    nBufferDepth = nBufferDepth
   )
 
   def apply(
@@ -93,14 +93,14 @@ object UartConfig {
     
     pAbs: UartAbs
   ): UartConfig = new UartConfig(
-    isSim,
+    isSim = isSim,
 
-    nDataByte,
+    nDataByte = nDataByte,
 
-    useMMap,
-    pAbs.nMMapOffset,
+    useMMap = useMMap,
+    nMMapOffset = pAbs.nMMapOffset,
 
-    pAbs.nBufferDepth
+    nBufferDepth = pAbs.nBufferDepth
   )
 
   def Base: UartParams = UartConfig()

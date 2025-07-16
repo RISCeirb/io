@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-08 07:34:59 pm                                       *
+ * Last Modified: 2025-07-09 09:18:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -65,8 +65,8 @@ class MMap (p: IOPltfParams) extends Module {
     val b_i2c = MixedVec(for (pi <- p.pI2c) yield {
       Flipped(new PeriphMMapIO(pi))
     })
-    val b_scan7s = MixedVec(for (ps7 <- p.pScan7s) yield {
-      Flipped(new PeriphMMapIO(ps7))
+    val b_scan7s = MixedVec((0 until p.nScan7s) map {
+      s7 => Flipped(new PeriphMMapIO(p.pScan7s(s7)))
     })
     val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
       Flipped(new PeriphMMapIO(ppk))
@@ -268,7 +268,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
   doReqArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
-  doReqArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
+  doReqArray2 [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
   doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
   doReqArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doReqArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
@@ -352,7 +352,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [SpiParams      ] (p.pSpi,          p.nSpiOffset,         io.b_spi        )
   doAckArray2 [UartParams     ] (p.pUart,         io.b_uart       )
   doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
-  doAckArray  [Scan7sParams   ] (p.pScan7s,       p.nScan7sOffset,      io.b_scan7s     )
+  doAckArray2 [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
   doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
   doAckArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
   doAckArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )

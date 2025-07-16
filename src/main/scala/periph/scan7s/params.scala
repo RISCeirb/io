@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:36:19 am                                       *
+ * Last Modified: 2025-07-09 09:13:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait Scan7sParams extends PeriphParams {
   def isSim: Boolean
 
@@ -29,12 +32,58 @@ trait Scan7sParams extends PeriphParams {
   def nDataByte: Int
   
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class Scan7sConfig (
   isSim: Boolean,
 
-  nDataByte: Int
+  nDataByte: Int,
+
+  nMMapOffset: String
 ) extends Scan7sParams
+
+case class Scan7sAbs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "Scan7s"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object Scan7sConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "0x00000000"
+  ): Scan7sConfig = new Scan7sConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: Scan7sAbs
+  ): Scan7sConfig = new Scan7sConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Base: Scan7sParams = Scan7sConfig()
+}
