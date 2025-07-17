@@ -167,7 +167,8 @@ trait IOPltfParams extends GenParams
   def nPs2KeyboardOffset: Array[String]
   def nPs2Keyboard: Int = nPs2KeyboardOffset.size
   def nPs2KeyboardFifoDepth: Int
-  def nRORngOffset: Array[String] = Array("h04014000")
+//  def nRORngOffset: Array[String] = Array("h04014000")
+  def nRORngOffset: Array[String] = Array()
   def nRORng: Int = nRORngOffset.size
   def nEthMacOffset: Array[String]
   def nEthMac: Int = nEthMacOffset.size
