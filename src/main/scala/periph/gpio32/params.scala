@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:24:51 am                                       *
+ * Last Modified: 2025-07-20 10:37:10 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -47,10 +47,10 @@ case class Gpio32Config (
 ) extends Gpio32Params
 
 case class Gpio32Abs (
-  name: String = "Gpio32",
-
   nMMapOffset: String
-) extends PeriphAbs
+) extends PeriphAbs {
+  def name: String = "Gpio32"
+}
 
 // ******************************
 //             OBJECT

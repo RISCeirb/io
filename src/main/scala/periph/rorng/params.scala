@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-15 07:00:03 pm                                       *
+ * Last Modified: 2025-07-20 10:38:12 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait RORngParams extends PeriphParams {
   def isSim: Boolean
 
@@ -29,12 +32,58 @@ trait RORngParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class RORngConfig (
   isSim: Boolean,
-  
-  nDataByte: Int
+
+  nDataByte: Int,
+
+  nMMapOffset: String
 ) extends RORngParams
+
+case class RORngAbs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "RORng"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object RORngConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000"
+  ): RORngConfig = new RORngConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )  
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: RORngAbs
+  ): RORngConfig = new RORngConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Default: RORngParams = RORngConfig()
+}

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-16 09:29:40 am                                       *
+ * Last Modified: 2025-07-20 10:38:31 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -78,8 +78,7 @@ class RORng (p: RORngParams) extends Module {
   // ******************************
   //             RANDOM
   // ******************************
-//  m_rnd.io.i_en := r_config.en
-  m_rnd.io.i_en := 1.B
+  m_rnd.io.i_en := r_config.en
 
   w_status.av := (~(io.b_mmap.read.en(0) & (io.b_mmap.read.addr === ADDR.RANDOM.U)) & r_status.av) | m_rnd.io.o_valid
 
@@ -88,46 +87,6 @@ class RORng (p: RORngParams) extends Module {
   }.elsewhen (io.b_mmap.read.en(0) & (io.b_mmap.read.addr === ADDR.RANDOM.U)) {
     r_rnd := 0.U
   }
-
-
-//   def nRORngInv: Int = 5
-//   def nRORngCell: Int = 3
-//   val m_ro = Seq.tabulate(nRORngCell) { s =>
-//     val m_ro = Module(new ROSv(nRORngInv + s * 2))
-//     m_ro
-//   }
-// 
-//   val w_cell = Wire(Vec(nRORngCell, Bool()))
-//   val w_bit = Wire(Bool())
-// 
-//   for (c <- 0 until nRORngCell) {
-//     m_ro(c).io.clock := clock
-//     m_ro(c).io.reset := reset
-// 
-//     m_ro(c).io.i_en := 1.B
-//     w_cell(c) := m_ro(c).io.o_bit
-//   }
-// 
-//   w_bit := w_cell.asUInt.xorR 
-// 
-// //  val m_ro = Module(new ROSv(3))
-// //
-// //  dontTouch(m_ro.io)
-// //
-// //  m_ro.io.clock := clock
-// //  m_ro.io.reset := reset
-// //
-// //  m_ro.io.i_en := 1.B
-// //  
-// //  val w_bit = Wire(Bool())
-// //
-// //  w_bit := m_ro.io.o_bit
-// 
-//   dontTouch(w_bit)
-// 
-//   when (r_config.en) {
-// 
-//   }
 
   // ******************************
   //             WRITE
@@ -143,7 +102,7 @@ class RORng (p: RORngParams) extends Module {
 
 object RORng extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new RORng(RORngConfigBase),
+    new RORng(RORngConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

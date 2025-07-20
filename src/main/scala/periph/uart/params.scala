@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:30 am                                       *
+ * Last Modified: 2025-07-20 10:36:53 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,12 +53,12 @@ case class UartConfig (
 ) extends UartParams
 
 case class UartAbs (
-  name: String = "Uart",
-
   nMMapOffset: String,
 
   nBufferDepth: Int
-) extends PeriphAbs
+) extends PeriphAbs {
+  def name: String = "Uart"
+}
 
 // ******************************
 //             OBJECT

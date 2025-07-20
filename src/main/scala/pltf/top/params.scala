@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:24:25 am                                       *
+ * Last Modified: 2025-07-20 10:51:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -167,8 +167,34 @@ trait IOPltfParams extends GenParams
   def nPs2KeyboardOffset: Array[String]
   def nPs2Keyboard: Int = nPs2KeyboardOffset.size
   def nPs2KeyboardFifoDepth: Int
-  def nRORngOffset: Array[String] = Array("h04014000")
-  def nRORng: Int = nRORngOffset.size
+
+  def aRORng: Array[RORngAbs] = {
+    var v_aro = Array[RORngAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "RORng") {
+        v_aro = v_aro :+ ap.asInstanceOf[RORngAbs]
+      }
+    }
+
+    return v_aro
+  }
+  def nRORng: Int = aRORng.size
+  def pRORng: Array[RORngParams] = {
+    var pro: Array[RORngParams] = Array()
+    
+    for (ro <- 0 until nRORng) {
+      pro = pro :+ RORngConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aRORng(ro)
+      )
+    }
+
+    return pro
+  }
   def nEthMacOffset: Array[String]
   def nEthMac: Int = nEthMacOffset.size
   def hasEthMacFormat: Array[String]
@@ -307,20 +333,6 @@ trait IOPltfParams extends GenParams
     return ppk
   }
 
-  def pRORng: Array[RORngParams] = {
-    var pro: Array[RORngParams] = Array()
-    
-    for (ro <- 0 until nRORng) {
-      pro = pro :+ new RORngConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return pro
-  }
-
   def pEthMac: Array[EthMacParams] = {
     var pem: Array[EthMacParams] = Array()
     
@@ -373,7 +385,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
     }
     for (ro <- 0 until nRORng) {
-      pr = pr :+ Array(BigInt(nRORngOffset(ro).substring(1), 16), BigInt(pRORng(ro).nMMapByte))
+      pr = pr :+ Array(BigInt(pRORng(ro).nMMapOffset.substring(1), 16), BigInt(pRORng(ro).nMMapByte))
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))

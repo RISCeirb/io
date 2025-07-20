@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:18:25 pm                                       *
+ * Last Modified: 2025-07-20 10:45:32 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -71,8 +71,8 @@ class MMap (p: IOPltfParams) extends Module {
     val b_ps2_kb = MixedVec(for (ppk <- p.pPs2Keyboard) yield {
       Flipped(new PeriphMMapIO(ppk))
     })
-    val b_rorng = MixedVec(for (pro <- p.pRORng) yield {
-      Flipped(new PeriphMMapIO(pro))
+    val b_rorng = MixedVec((0 until p.nRORng) map {
+      ro => Flipped(new PeriphMMapIO(p.pRORng(ro)))
     })
     val b_eth_mac = MixedVec(for (pem <- p.pEthMac) yield {
       Flipped(new PeriphMMapIO(pem))
@@ -270,7 +270,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doReqArray2 [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
   doReqArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
-  doReqArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
+  doReqArray2 [RORngParams    ] (p.pRORng,        io.b_rorng      )
   doReqArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
   doReqArray2 [D32Params      ] (p.pD32,          io.b_d32        )
 
@@ -354,7 +354,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [I2cParams      ] (p.pI2c,          p.nI2cOffset,         io.b_i2c        )
   doAckArray2 [Scan7sParams   ] (p.pScan7s,       io.b_scan7s     )
   doAckArray  [Ps2Params      ] (p.pPs2Keyboard,  p.nPs2KeyboardOffset, io.b_ps2_kb     )
-  doAckArray  [RORngParams    ] (p.pRORng,        p.nRORngOffset,       io.b_rorng      )
+  doAckArray2 [RORngParams    ] (p.pRORng,        io.b_rorng      )
   doAckArray  [EthMacParams   ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
   doAckArray2 [D32Params      ] (p.pD32,          io.b_d32        )
 
@@ -381,7 +381,7 @@ class MMap (p: IOPltfParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(IOPltfConfig.Base),
+    new MMap(IOPltfConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
