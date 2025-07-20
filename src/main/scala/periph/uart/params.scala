@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:11:56 pm                                       *
+ * Last Modified: 2025-07-20 10:25:30 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -103,5 +103,5 @@ object UartConfig {
     nBufferDepth = pAbs.nBufferDepth
   )
 
-  def Base: UartParams = UartConfig()
+  def Default: UartParams = UartConfig()
 }

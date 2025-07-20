@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-08 05:19:37 pm                                       *
+ * Last Modified: 2025-07-20 10:24:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -84,5 +84,5 @@ object Gpio32Config {
     nMMapOffset = pAbs.nMMapOffset
   )
 
-  def Base: Gpio32Params = Gpio32Config()
+  def Default: Gpio32Params = Gpio32Config()
 }

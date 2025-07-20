@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:16:50 pm                                       *
+ * Last Modified: 2025-07-20 10:24:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -678,5 +678,5 @@ object IOPltfConfig {
     nEthMacRxBufferDepth = pAbs.nEthMacRxBufferDepth
   )
 
-  def Base: IOPltfParams = IOPltfConfig()
+  def Default: IOPltfParams = IOPltfConfig()
 }

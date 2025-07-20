@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:11:26 pm                                       *
+ * Last Modified: 2025-07-20 10:25:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -97,5 +97,5 @@ object D32Config {
     nBufferDepth = pAbs.nBufferDepth
   )
 
-  def Base: D32Params = D32Config()
+  def Default: D32Params = D32Config()
 }

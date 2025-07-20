@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:13:23 pm                                       *
+ * Last Modified: 2025-07-20 10:22:03 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -85,5 +85,5 @@ object Scan7sConfig {
     nMMapOffset = pAbs.nMMapOffset
   )
 
-  def Base: Scan7sParams = Scan7sConfig()
+  def Default: Scan7sParams = Scan7sConfig()
 }

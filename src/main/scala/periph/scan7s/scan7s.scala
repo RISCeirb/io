@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 09:13:34 pm                                       *
+ * Last Modified: 2025-07-20 10:21:58 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -252,7 +252,7 @@ class Scan7s (p: Scan7sParams) extends Module {
 
 object Scan7s extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Scan7s(Scan7sConfig.Base),
+    new Scan7s(Scan7sConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
