@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 02:15:35 pm                                       *
+ * Last Modified: 2025-07-25 05:53:21 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,6 +32,7 @@ import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
+import herd.io.periph.memreg._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -97,10 +98,35 @@ trait IOPltfParams extends GenParams
     return v_pg32
   }
 
-  def nSpiOffset: Array[String]
-  def nSpi: Int = nSpiOffset.size
-  def nSpiSlave: Array[Int]
-  def nSpiFifoDepth: Int
+  def aSpi: Array[SpiAbs] = {
+    var v_as = Array[SpiAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Spi") {
+        v_as = v_as :+ ap.asInstanceOf[SpiAbs]
+      }
+    }
+
+    return v_as
+  }
+  def nSpi: Int = aSpi.size
+  def pSpi: Array[SpiParams] = {
+    var v_ps: Array[SpiParams] = Array()
+
+    for (s <- 0 until nSpi) {
+      v_ps = v_ps :+ SpiConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        useMMap = true,
+
+        pAbs = aSpi(s)
+      )
+    }
+
+    return v_ps
+  }
 
   def aUart: Array[UartAbs] = {
     var v_au = Array[UartAbs]()
@@ -132,10 +158,35 @@ trait IOPltfParams extends GenParams
     return v_pu
   }
 
-  def nI2cOffset: Array[String]
-  def nI2c: Int = nI2cOffset.size
-  def nI2cFifoDepth: Int
-  def nI2cChannel: Array[Int]
+  def aI2c: Array[I2cAbs] = {
+    var v_ai = Array[I2cAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "I2c") {
+        v_ai = v_ai :+ ap.asInstanceOf[I2cAbs]
+      }
+    }
+
+    return v_ai
+  }
+  def nI2c: Int = aI2c.size
+  def pI2c: Array[I2cParams] = {
+    var v_pi: Array[I2cParams] = Array()
+    
+    for (i <- 0 until nI2c) {
+      v_pi = v_pi :+ I2cConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        useMMap = true,
+
+        pAbs = aI2c(i)
+      )
+    }
+
+    return v_pi
+  }
   def aScan7s: Array[Scan7sAbs] = {
     var v_as7 = Array[Scan7sAbs]()
 
@@ -164,9 +215,35 @@ trait IOPltfParams extends GenParams
     return v_ps7
   }
 
-  def nPs2KeyboardOffset: Array[String]
-  def nPs2Keyboard: Int = nPs2KeyboardOffset.size
-  def nPs2KeyboardFifoDepth: Int
+  def aPs2Keyboard: Array[Ps2KeyboardAbs] = {
+    var v_apk = Array[Ps2KeyboardAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Ps2Keyboard") {
+        v_apk = v_apk :+ ap.asInstanceOf[Ps2KeyboardAbs]
+      }
+    }
+
+    return v_apk
+  }
+  def nPs2Keyboard: Int = aPs2Keyboard.size
+  def pPs2Keyboard: Array[Ps2KeyboardParams] = {
+    var v_ppk: Array[Ps2KeyboardParams] = Array()
+
+    for (pk <- 0 until nPs2Keyboard) {
+      v_ppk = v_ppk :+ Ps2KeyboardConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        useMMap = true,
+
+        pAbs = aPs2Keyboard(pk)
+      )
+    }
+
+    return v_ppk
+  }
 
   def aRORng: Array[RORngAbs] = {
     var v_aro = Array[RORngAbs]()
@@ -181,10 +258,10 @@ trait IOPltfParams extends GenParams
   }
   def nRORng: Int = aRORng.size
   def pRORng: Array[RORngParams] = {
-    var pro: Array[RORngParams] = Array()
+    var v_pro: Array[RORngParams] = Array()
     
     for (ro <- 0 until nRORng) {
-      pro = pro :+ RORngConfig (
+      v_pro = v_pro :+ RORngConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
@@ -193,8 +270,37 @@ trait IOPltfParams extends GenParams
       )
     }
 
-    return pro
+    return v_pro
   }
+
+  def aMemReg: Array[MemRegAbs] = {
+    var v_amr = Array[MemRegAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "MemReg") {
+        v_amr = v_amr :+ ap.asInstanceOf[MemRegAbs]
+      }
+    }
+
+    return v_amr
+  }
+  def nMemReg: Int = aMemReg.size
+  def pMemReg: Array[MemRegParams] = {
+    var v_pmr: Array[MemRegParams] = Array()
+
+    for (mr <- 0 until nMemReg) {
+      v_pmr = v_pmr :+ MemRegConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aMemReg(mr)
+      )
+    }
+
+    return v_pmr
+  }
+
   def nEthMacOffset: Array[String]
   def nEthMac: Int = nEthMacOffset.size
   def hasEthMacFormat: Array[String]
@@ -280,59 +386,6 @@ trait IOPltfParams extends GenParams
     return ppt
   }
 
-  def pSpi: Array[SpiParams] = {
-    var ps: Array[SpiParams] = Array()
-    
-    for (s <- 0 until nSpi) {
-      ps = ps :+ new SpiConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        nSlave = nSpiSlave(s),
-        useMMap = true,
-        nBufferDepth = nSpiFifoDepth
-      )
-    }
-
-    return ps
-  }
-
-  def pI2c: Array[I2cParams] = {
-    var pi: Array[I2cParams] = Array()
-    
-    for (i <- 0 until nI2c) {
-      pi = pi :+ new I2cConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        useMMap = true,
-        nBufferDepth = nI2cFifoDepth,
-        nChannel = nI2cChannel(i)
-      )
-    }
-
-    return pi
-  }
-
-  def pPs2Keyboard: Array[Ps2Params] = {
-    var ppk: Array[Ps2Params] = Array()
-    
-    for (pk <- 0 until nPs2Keyboard) {
-      ppk = ppk :+ new Ps2Config (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        useMMap = true,
-        nBufferDepth = nPs2KeyboardFifoDepth
-      )
-    }
-
-    return ppk
-  }
-
   def pEthMac: Array[EthMacParams] = {
     var pem: Array[EthMacParams] = Array()
     
@@ -370,22 +423,25 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(pGpio32(g32).nMMapOffset.substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
     }
     for (s <- 0 until nSpi) {
-      pr = pr :+ Array(BigInt(nSpiOffset(s).substring(1), 16), BigInt(pSpi(s).nMMapByte))
+      pr = pr :+ Array(BigInt(pSpi(s).nMMapOffset.substring(1), 16), BigInt(pSpi(s).nMMapByte))
     }
     for (u <- 0 until nUart) {
       pr = pr :+ Array(BigInt(pUart(u).nMMapOffset.substring(1), 16), BigInt(pUart(u).nMMapByte))
     }
     for (i <- 0 until nI2c) {
-      pr = pr :+ Array(BigInt(nI2cOffset(i).substring(1), 16), BigInt(pI2c(i).nMMapByte))
+      pr = pr :+ Array(BigInt(pI2c(i).nMMapOffset.substring(1), 16), BigInt(pI2c(i).nMMapByte))
     }
     for (s7 <- 0 until nScan7s) {
       pr = pr :+ Array(BigInt(pScan7s(s7).nMMapOffset.substring(1), 16), BigInt(pScan7s(s7).nMMapByte))
     }
     for (pk <- 0 until nPs2Keyboard) {
-      pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
+      pr = pr :+ Array(BigInt(pPs2Keyboard(pk).nMMapOffset.substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
     }
     for (ro <- 0 until nRORng) {
       pr = pr :+ Array(BigInt(pRORng(ro).nMMapOffset.substring(1), 16), BigInt(pRORng(ro).nMMapByte))
+    }
+    for (mr <- 0 until nMemReg) {
+      pr = pr :+ Array(BigInt(pMemReg(mr).nMMapOffset.substring(1), 16), BigInt(pMemReg(mr).nMMapByte))
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
@@ -428,6 +484,9 @@ trait IOPltfParams extends GenParams
     }
     for (ro <- 0 until nRORng) {
       pr = pr :+ ("RO RNG " + ro)
+    }
+    for (mr <- 0 until nMemReg) {
+      pr = pr :+ ("Memory Register " + mr)
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)
@@ -472,14 +531,6 @@ case class IOPltfConfig (
   nPAdvTimerOffset: Array[String],
   nPAdvTimerIrqBus: Array[Int],
   nPTimerOffset: Array[String],
-  nSpiOffset: Array[String],
-  nSpiSlave: Array[Int],
-  nSpiFifoDepth: Int,
-  nI2cOffset: Array[String],
-  nI2cFifoDepth: Int,
-  nI2cChannel: Array[Int],
-  nPs2KeyboardOffset: Array[String],
-  nPs2KeyboardFifoDepth: Int,
   nEthMacOffset: Array[String],
   hasEthMacFormat: Array[String],
   nEthMacTxFlowDepth: Int,
@@ -502,14 +553,6 @@ case class IOPltfAbs (
   nPAdvTimerOffset: Array[String],
   nPAdvTimerIrqBus: Array[Int],
   nPTimerOffset: Array[String],
-  nSpiOffset: Array[String],
-  nSpiSlave: Array[Int],
-  nSpiFifoDepth: Int,
-  nI2cOffset: Array[String],
-  nI2cFifoDepth: Int,
-  nI2cChannel: Array[Int],
-  nPs2KeyboardOffset: Array[String],
-  nPs2KeyboardFifoDepth: Int,
   nEthMacOffset: Array[String],
   hasEthMacFormat: Array[String],
   nEthMacTxFlowDepth: Int,
@@ -550,12 +593,32 @@ object IOPltfConfig {
       new Gpio32Abs(
         nMMapOffset = "h04011080"
       ),
+      new SpiAbs(
+        nMMapOffset = "h04012000",
+        nBufferDepth = 8,
+        nSlave = 1
+      ),
       new UartAbs(
         nMMapOffset = "h04011200",
-        nBufferDepth = 8
+        nBufferDepth = 8,
+        nFilter = 0
+      ),
+      new I2cAbs(
+        nMMapOffset = "h04012800",
+        nBufferDepth = 8,
+        nChannel = 1
+      ),
+      new I2cAbs(
+        nMMapOffset = "h04012880",
+        nBufferDepth = 8,
+        nChannel = 2
       ),
       new Scan7sAbs(
         nMMapOffset = "h04013000"
+      ),
+      new Ps2KeyboardAbs(
+        nMMapOffset = "h04013400",
+        nBufferDepth = 8
       ),
       new D32Abs(
         nMMapOffset = "h04800000",
@@ -578,25 +641,6 @@ object IOPltfConfig {
       "h04010c00",
       "h04010c40"
     ),
-    nSpiOffset: Array[String] = Array(
-      "h04012000"
-    ),
-    nSpiSlave: Array[Int] = Array(
-      1, 4
-    ),
-    nSpiFifoDepth: Int = 8,
-    nI2cOffset: Array[String] = Array(
-      "h04012800",
-      "h04012880"
-    ),
-    nI2cFifoDepth: Int = 8,
-    nI2cChannel: Array[Int] = Array(
-      1, 2
-    ),
-    nPs2KeyboardOffset: Array[String] = Array(
-      "h04013400"
-    ),
-    nPs2KeyboardFifoDepth: Int = 8,
     nEthMacOffset: Array[String] = Array(
       "h04080000"
     ),
@@ -627,14 +671,6 @@ object IOPltfConfig {
     nPAdvTimerOffset = nPAdvTimerOffset,
     nPAdvTimerIrqBus = nPAdvTimerIrqBus,
     nPTimerOffset = nPTimerOffset,
-    nSpiOffset = nSpiOffset,
-    nSpiSlave = nSpiSlave,
-    nSpiFifoDepth = nSpiFifoDepth,
-    nI2cOffset = nI2cOffset,
-    nI2cFifoDepth = nI2cFifoDepth,
-    nI2cChannel = nI2cChannel,
-    nPs2KeyboardOffset = nPs2KeyboardOffset,
-    nPs2KeyboardFifoDepth = nPs2KeyboardFifoDepth,
     nEthMacOffset = nEthMacOffset,
     hasEthMacFormat = hasEthMacFormat,
     nEthMacTxFlowDepth = nEthMacTxFlowDepth,
@@ -672,14 +708,6 @@ object IOPltfConfig {
     nPAdvTimerOffset = pAbs.nPAdvTimerOffset,
     nPAdvTimerIrqBus = pAbs.nPAdvTimerIrqBus,
     nPTimerOffset = pAbs.nPTimerOffset,
-    nSpiOffset = pAbs.nSpiOffset,
-    nSpiSlave = pAbs.nSpiSlave,
-    nSpiFifoDepth = pAbs.nSpiFifoDepth,
-    nI2cOffset = pAbs.nI2cOffset,
-    nI2cFifoDepth = pAbs.nI2cFifoDepth,
-    nI2cChannel = pAbs.nI2cChannel,
-    nPs2KeyboardOffset = pAbs.nPs2KeyboardOffset,
-    nPs2KeyboardFifoDepth = pAbs.nPs2KeyboardFifoDepth,
     nEthMacOffset = pAbs.nEthMacOffset,
     hasEthMacFormat = pAbs.hasEthMacFormat,
     nEthMacTxFlowDepth = pAbs.nEthMacTxFlowDepth,

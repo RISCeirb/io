@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-15 06:59:15 pm                                       *
+ * Last Modified: 2025-07-24 08:19:09 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -210,7 +210,7 @@ class RClock (p: RClockParams) extends Module {
 
 object RClock extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new RClock(RClockConfigBase),
+    new RClock(RClockConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

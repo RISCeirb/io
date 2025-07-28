@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-29 05:08:14 pm                                       *
+ * Last Modified: 2025-07-24 08:18:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait RClockParams extends PeriphParams {
   def isSim: Boolean
 
@@ -29,12 +32,58 @@ trait RClockParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class RClockConfig (
   isSim: Boolean,
   
-  nDataByte: Int
+  nDataByte: Int,
+
+  nMMapOffset: String
 ) extends RClockParams
+
+case class RClockAbs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "RClock"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object RClockConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000"
+  ): RClockConfig = new RClockConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )
+  
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: RClockAbs
+  ): RClockConfig = new RClockConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Default: RClockParams = RClockConfig()
+}

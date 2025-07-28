@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-09 07:29:36 am                                       *
+ * Last Modified: 2025-07-20 02:25:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -609,7 +609,7 @@ class I2c (p: I2cParams) extends Module {
 
 object I2cCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new I2cCtrl(I2cConfigBase),
+    new I2cCtrl(I2cConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -623,7 +623,7 @@ object I2cCtrl extends App {
 
 object I2c extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new I2c(I2cConfigBase),
+    new I2c(I2cConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

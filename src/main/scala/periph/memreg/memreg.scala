@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-03 11:07:22 am                                       *
+ * Last Modified: 2025-07-25 05:43:13 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -64,7 +64,7 @@ class MemReg (p: MemRegParams) extends Module {
 
 object MemReg extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MemReg(MemRegConfigBase),
+    new MemReg(MemRegConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

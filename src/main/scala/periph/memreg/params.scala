@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-03 11:07:28 am                                       *
+ * Last Modified: 2025-07-25 05:42:38 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,23 +22,79 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait MemRegParams extends PeriphParams {
   def isSim: Boolean
 
-  def nHart: Int
+  def nHart: Int = 1
   def nDataByte: Int
 
   def nReg: Int
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class MemRegConfig (
   isSim: Boolean,
   
-  nHart: Int,
   nDataByte: Int,
+
+  nMMapOffset: String,
   
   nReg: Int
 ) extends MemRegParams
+
+case class MemRegAbs (
+  nMMapOffset: String,
+
+  nReg: Int
+) extends PeriphAbs {
+  def name: String = "MemReg"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object MemRegConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+
+    nReg: Int = 4
+  ): MemRegConfig = new MemRegConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+
+    nReg = nReg
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: MemRegAbs
+  ): MemRegConfig = new MemRegConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+
+    nReg = pAbs.nReg
+  )
+
+  def Default: MemRegParams = MemRegConfig()
+}

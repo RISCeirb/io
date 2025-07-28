@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:36:53 am                                       *
+ * Last Modified: 2025-07-22 07:13:05 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,7 +35,7 @@ trait UartParams extends PeriphParams {
   def nMMapByte: Int = ADDR.RANGE
   
   def nBufferDepth: Int
-  def nFilter: Int = 0
+  def nFilter: Int
 }
 
 // ******************************
@@ -49,13 +49,15 @@ case class UartConfig (
   useMMap: Boolean,
   nMMapOffset: String,
 
-  nBufferDepth: Int
+  nBufferDepth: Int,
+  nFilter: Int
 ) extends UartParams
 
 case class UartAbs (
   nMMapOffset: String,
 
-  nBufferDepth: Int
+  nBufferDepth: Int,
+  nFilter: Int
 ) extends PeriphAbs {
   def name: String = "Uart"
 }
@@ -72,7 +74,8 @@ object UartConfig {
     useMMap: Boolean = true,
     nMMapOffset: String = "h00000000",
 
-    nBufferDepth: Int = 6
+    nBufferDepth: Int = 8,
+    nFilter: Int = 0
   ): UartConfig = new UartConfig(
     isSim = isSim,
 
@@ -81,7 +84,8 @@ object UartConfig {
     useMMap = useMMap,
     nMMapOffset = nMMapOffset,
 
-    nBufferDepth = nBufferDepth
+    nBufferDepth = nBufferDepth,
+    nFilter = nFilter
   )
 
   def apply(
@@ -100,7 +104,8 @@ object UartConfig {
     useMMap = useMMap,
     nMMapOffset = pAbs.nMMapOffset,
 
-    nBufferDepth = pAbs.nBufferDepth
+    nBufferDepth = pAbs.nBufferDepth,
+    nFilter = pAbs.nFilter
   )
 
   def Default: UartParams = UartConfig()

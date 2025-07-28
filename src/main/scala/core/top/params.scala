@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-18 02:30:40 pm                                       *
+ * Last Modified: 2025-07-25 05:43:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -133,8 +133,9 @@ trait IOCoreParams extends MilkMemParams
   def pMemReg: MemRegParams = new MemRegConfig (
     isSim = isSim,
 
-    nHart = nHart, 
     nDataByte = nDataByte,
+
+    nMMapOffset = nMemRegOffset,
 
     nReg = nMemReg
   )

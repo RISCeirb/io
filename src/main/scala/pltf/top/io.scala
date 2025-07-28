@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:24:34 am                                       *
+ * Last Modified: 2025-07-25 05:53:24 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -33,6 +33,7 @@ import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
+import herd.io.periph.memreg._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -59,18 +60,13 @@ class IOPltf (p: IOPltfParams) extends Module {
 
     val o_pwm = Vec(p.nPAdvTimer, Output(Bool()))
     val b_gpio32 = Vec(p.nGpio32, new BiDirectIO(UInt(32.W)))
-//    val b_gpio = new BiDirectIO(UInt(p.nGpio.W))
-    val b_spi = MixedVec(
-      for (ps <- p.pSpi) yield {
-        new SpiIO(ps.nSlave)
-      }
-    )
+    val b_spi = MixedVec((0 until p.nSpi) map {
+      s => new SpiIO(p.pSpi(s).nSlave)
+    })
     val b_uart = Vec(p.nUart, new UartIO())
-    val b_i2c = MixedVec(
-      for (pi <- p.pI2c) yield {
-        Vec(pi.nChannel, new I2cIO())
-      }
-    )
+    val b_i2c = MixedVec((0 until p.nI2c) map {
+      i => Vec(p.pI2c(i).nChannel, new I2cIO())
+    })
     val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
     val b_ps2_kb = Vec(p.nPs2Keyboard, new Ps2IO())
 
