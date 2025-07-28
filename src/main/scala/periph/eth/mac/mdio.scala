@@ -3,11 +3,11 @@
  * Created Date: 2023-06-18 10:27:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-09-11 08:36:16 am                                       *
+ * Last Modified: 2025-07-28 09:15:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----
  * Description: 
  */
@@ -334,7 +334,7 @@ class EthMacMdio (p: EthMacParams) extends Module {
 
 object EthMacMdioCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMacMdioCtrl(EthMacConfigBase),
+    new EthMacMdioCtrl(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -348,7 +348,7 @@ object EthMacMdioCtrl extends App {
 
 object EthMacMdio extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMacMdio(EthMacConfigBase),
+    new EthMacMdio(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,11 +3,11 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-09-11 08:51:01 am                                       *
+ * Last Modified: 2025-07-28 09:15:44 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----
  * Description: 
  */
@@ -624,7 +624,7 @@ class EthMac (p: EthMacParams) extends Module {
 
 object EthMac extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMac(EthMacConfigBase),
+    new EthMac(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

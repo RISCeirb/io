@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-25 05:53:21 pm                                       *
+ * Last Modified: 2025-07-28 09:40:10 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -301,15 +301,33 @@ trait IOPltfParams extends GenParams
     return v_pmr
   }
 
-  def nEthMacOffset: Array[String]
-  def nEthMac: Int = nEthMacOffset.size
-  def hasEthMacFormat: Array[String]
-  def nEthMacTxFlowDepth: Int
-  def nEthMacTxBuffer : Int
-  def nEthMacTxBufferDepth: Int
-  def nEthMacRxFlowDepth: Int
-  def nEthMacRxBuffer : Int
-  def nEthMacRxBufferDepth: Int
+  def aEthMac: Array[EthMacAbs] = {
+    var v_aem = Array[EthMacAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "EthMac") {
+        v_aem = v_aem :+ ap.asInstanceOf[EthMacAbs]
+      }
+    }
+
+    return v_aem
+  }
+  def nEthMac: Int = aEthMac.size
+  def pEthMac: Array[EthMacParams] = {
+    var v_pem: Array[EthMacParams] = Array()
+
+    for (em <- 0 until nEthMac) {
+      v_pem = v_pem :+ EthMacConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aEthMac(em)
+      )
+    }
+
+    return v_pem
+  }
 
   def aD32: Array[D32Abs] = {
     var v_ad32 = Array[D32Abs]()
@@ -386,28 +404,6 @@ trait IOPltfParams extends GenParams
     return ppt
   }
 
-  def pEthMac: Array[EthMacParams] = {
-    var pem: Array[EthMacParams] = Array()
-    
-    for (em <- 0 until nEthMac) {
-      pem = pem :+ new EthMacConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte,
-
-        hasFormat = hasEthMacFormat,
-        nTxFlowDepth = nEthMacTxFlowDepth,
-        nTxBuffer = nEthMacTxBuffer,
-        nTxBufferDepth = nEthMacTxBufferDepth,
-        nRxFlowDepth = nEthMacRxFlowDepth,
-        nRxBuffer = nEthMacRxBuffer,
-        nRxBufferDepth = nEthMacRxBufferDepth
-      )
-    }
-
-    return pem
-  }
-
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
@@ -444,7 +440,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ Array(BigInt(pMemReg(mr).nMMapOffset.substring(1), 16), BigInt(pMemReg(mr).nMMapByte))
     }
     for (em <- 0 until nEthMac) {
-      pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
+      pr = pr :+ Array(BigInt(pEthMac(em).nMMapOffset.substring(1), 16), BigInt(pEthMac(em).nMMapByte))
     }
     for (d32 <- 0 until nD32) {
       pr = pr :+ Array(BigInt(pD32(d32).nMMapOffset.substring(1), 16), BigInt(pD32(d32).nMMapByte))
@@ -530,15 +526,7 @@ case class IOPltfConfig (
   nSwIrqOffset: String,
   nPAdvTimerOffset: Array[String],
   nPAdvTimerIrqBus: Array[Int],
-  nPTimerOffset: Array[String],
-  nEthMacOffset: Array[String],
-  hasEthMacFormat: Array[String],
-  nEthMacTxFlowDepth: Int,
-  nEthMacTxBuffer: Int,
-  nEthMacTxBufferDepth: Int,
-  nEthMacRxFlowDepth: Int,
-  nEthMacRxBuffer: Int,
-  nEthMacRxBufferDepth: Int
+  nPTimerOffset: Array[String]
 ) extends IOPltfParams
 
 case class IOPltfAbs (
@@ -552,15 +540,7 @@ case class IOPltfAbs (
   nSwIrqOffset: String,
   nPAdvTimerOffset: Array[String],
   nPAdvTimerIrqBus: Array[Int],
-  nPTimerOffset: Array[String],
-  nEthMacOffset: Array[String],
-  hasEthMacFormat: Array[String],
-  nEthMacTxFlowDepth: Int,
-  nEthMacTxBuffer: Int,
-  nEthMacTxBufferDepth: Int,
-  nEthMacRxFlowDepth: Int,
-  nEthMacRxBuffer: Int,
-  nEthMacRxBufferDepth: Int
+  nPTimerOffset: Array[String]
 )
 
 // ******************************
@@ -620,6 +600,16 @@ object IOPltfConfig {
         nMMapOffset = "h04013400",
         nBufferDepth = 8
       ),
+      new EthMacAbs(
+        nMMapOffset = "h04080000",
+        hasFormat = Array("MII"),
+        nTxFlowDepth = 32,
+        nTxBuffer = 2,
+        nTxBufferDepth = 256,
+        nRxFlowDepth = 32,
+        nRxBuffer = 2,
+        nRxBufferDepth = 256
+      ),
       new D32Abs(
         nMMapOffset = "h04800000",
         nBufferDepth = 8
@@ -640,19 +630,7 @@ object IOPltfConfig {
     nPTimerOffset: Array[String] = Array(
       "h04010c00",
       "h04010c40"
-    ),
-    nEthMacOffset: Array[String] = Array(
-      "h04080000"
-    ),
-    hasEthMacFormat: Array[String] = Array(
-      "MII"
-    ),
-    nEthMacTxFlowDepth: Int = 32,
-    nEthMacTxBuffer: Int = 2,
-    nEthMacTxBufferDepth: Int = 256,
-    nEthMacRxFlowDepth: Int = 32,
-    nEthMacRxBuffer: Int = 2,
-    nEthMacRxBufferDepth: Int = 256
+    )
   ): IOPltfConfig = new IOPltfConfig(
     pPort = pPort,
 
@@ -670,15 +648,7 @@ object IOPltfConfig {
     nSwIrqOffset = nSwIrqOffset,
     nPAdvTimerOffset = nPAdvTimerOffset,
     nPAdvTimerIrqBus = nPAdvTimerIrqBus,
-    nPTimerOffset = nPTimerOffset,
-    nEthMacOffset = nEthMacOffset,
-    hasEthMacFormat = hasEthMacFormat,
-    nEthMacTxFlowDepth = nEthMacTxFlowDepth,
-    nEthMacTxBuffer = nEthMacTxBuffer,
-    nEthMacTxBufferDepth = nEthMacTxBufferDepth,
-    nEthMacRxFlowDepth = nEthMacRxFlowDepth,
-    nEthMacRxBuffer = nEthMacRxBuffer,
-    nEthMacRxBufferDepth = nEthMacRxBufferDepth
+    nPTimerOffset = nPTimerOffset
   )
 
   def apply (
@@ -707,15 +677,7 @@ object IOPltfConfig {
     nSwIrqOffset = pAbs.nSwIrqOffset,
     nPAdvTimerOffset = pAbs.nPAdvTimerOffset,
     nPAdvTimerIrqBus = pAbs.nPAdvTimerIrqBus,
-    nPTimerOffset = pAbs.nPTimerOffset,
-    nEthMacOffset = pAbs.nEthMacOffset,
-    hasEthMacFormat = pAbs.hasEthMacFormat,
-    nEthMacTxFlowDepth = pAbs.nEthMacTxFlowDepth,
-    nEthMacTxBuffer = pAbs.nEthMacTxBuffer,
-    nEthMacTxBufferDepth = pAbs.nEthMacTxBufferDepth,
-    nEthMacRxFlowDepth = pAbs.nEthMacRxFlowDepth,
-    nEthMacRxBuffer = pAbs.nEthMacRxBuffer,
-    nEthMacRxBufferDepth = pAbs.nEthMacRxBufferDepth
+    nPTimerOffset = pAbs.nPTimerOffset
   )
 
   def Default: IOPltfParams = IOPltfConfig()

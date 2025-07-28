@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-25 05:53:24 pm                                       *
+ * Last Modified: 2025-07-28 09:09:20 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -129,6 +129,10 @@ class IOPltf (p: IOPltfParams) extends Module {
     val m_rorng = Module(new RORng(p.pRORng(ro)))
     m_rorng
   } 
+  val m_memreg = Seq.tabulate(p.nMemReg) { mr =>
+    val m_memreg = Module(new MemReg(p.pMemReg(mr)))
+    m_memreg
+  }
   val m_d32 = Seq.tabulate(p.nD32) { d32 =>
     val m_d32 = Module(new D32(p.pD32(d32)))
     m_d32
@@ -237,6 +241,13 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (ro <- 0 until p.nRORng) {
     m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
   } 
+
+  // ******************************
+  //        MEMORY REGISTER
+  // ******************************
+  for (mr <- 0 until p.nMemReg) {
+    m_memreg(mr).io.b_mmap <> m_mmap.io.b_memreg(mr)
+  }
 
   // ******************************
   //         ETHERNET MAC

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-25 05:54:42 pm                                       *
+ * Last Modified: 2025-07-28 09:18:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -277,7 +277,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray2 [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doReqArray2 [RORngParams        ] (p.pRORng,        io.b_rorng      )
   doReqArray2 [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
-  doReqArray  [EthMacParams       ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
+  doReqArray2 [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
   doReqArray2 [D32Params          ] (p.pD32,          io.b_d32        )
 
   // ******************************
@@ -362,7 +362,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray2 [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doAckArray2 [RORngParams        ] (p.pRORng,        io.b_rorng      )
   doAckArray2 [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
-  doAckArray  [EthMacParams       ] (p.pEthMac,       p.nEthMacOffset,      io.b_eth_mac    )
+  doAckArray2 [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
   doAckArray2 [D32Params          ] (p.pD32,          io.b_d32        )
 
   when (r_ack_rdata_av) {
