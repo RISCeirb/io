@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 09:18:26 am                                       *
+ * Last Modified: 2025-07-28 01:42:40 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -122,18 +122,7 @@ class MMap (p: IOPltfParams) extends Module {
     }       
   }
 
-  def doReqArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
-    for (s <- 0 until pp.size) {
-      val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
-
-      when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
-        mmapio(s).read.en := w_req_mask
-      }      
-    }
-  }
-
-  def doReqArray2[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doReqArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
       w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
@@ -159,24 +148,7 @@ class MMap (p: IOPltfParams) extends Module {
     }   
   }
 
-  def doAckArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
-    for (s <- 0 until pp.size) {
-      val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
-
-      when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
-        w_rdata := mmapio(s).read.data
-
-        if (!p.readOnly) {
-          when (w_ack.valid & ~w_ack_pwait & w_ack.ctrl.get.wa) {
-            mmapio(s).write.en := w_ack_mask
-          }
-        }
-      }      
-    }
-  }
-
-  def doAckArray2[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doAckArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
       w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
@@ -267,18 +239,18 @@ class MMap (p: IOPltfParams) extends Module {
   if (p.useSwIrq) {
     doReq                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
   }
-  doReqArray  [AdvTimerParams     ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
-  doReqArray  [TimerParams        ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
-  doReqArray2 [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
-  doReqArray2 [SpiParams          ] (p.pSpi,          io.b_spi        )
-  doReqArray2 [UartParams         ] (p.pUart,         io.b_uart       )
-  doReqArray2 [I2cParams          ] (p.pI2c,          io.b_i2c        )
-  doReqArray2 [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
-  doReqArray2 [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
-  doReqArray2 [RORngParams        ] (p.pRORng,        io.b_rorng      )
-  doReqArray2 [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
-  doReqArray2 [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
-  doReqArray2 [D32Params          ] (p.pD32,          io.b_d32        )
+  doReqArray  [AdvTimerParams     ] (p.pPAdvTimer,    io.b_padvtimer  )
+  doReqArray  [TimerParams        ] (p.pPTimer,       io.b_ptimer     )
+  doReqArray  [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
+  doReqArray  [SpiParams          ] (p.pSpi,          io.b_spi        )
+  doReqArray  [UartParams         ] (p.pUart,         io.b_uart       )
+  doReqArray  [I2cParams          ] (p.pI2c,          io.b_i2c        )
+  doReqArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
+  doReqArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
+  doReqArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
+  doReqArray  [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
+  doReqArray  [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
+  doReqArray  [D32Params          ] (p.pD32,          io.b_d32        )
 
   // ******************************
   //             ACK
@@ -352,18 +324,18 @@ class MMap (p: IOPltfParams) extends Module {
   if (p.useSwIrq) {
     doAck                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
   }
-  doAckArray  [AdvTimerParams     ] (p.pPAdvTimer,    p.nPAdvTimerOffset,   io.b_padvtimer  )
-  doAckArray  [TimerParams        ] (p.pPTimer,       p.nPTimerOffset,      io.b_ptimer     )
-  doAckArray2 [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
-  doAckArray2 [SpiParams          ] (p.pSpi,          io.b_spi        )
-  doAckArray2 [UartParams         ] (p.pUart,         io.b_uart       )
-  doAckArray2 [I2cParams          ] (p.pI2c,          io.b_i2c        )
-  doAckArray2 [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
-  doAckArray2 [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
-  doAckArray2 [RORngParams        ] (p.pRORng,        io.b_rorng      )
-  doAckArray2 [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
-  doAckArray2 [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
-  doAckArray2 [D32Params          ] (p.pD32,          io.b_d32        )
+  doAckArray  [AdvTimerParams     ] (p.pPAdvTimer,    io.b_padvtimer  )
+  doAckArray  [TimerParams        ] (p.pPTimer,       io.b_ptimer     )
+  doAckArray  [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
+  doAckArray  [SpiParams          ] (p.pSpi,          io.b_spi        )
+  doAckArray  [UartParams         ] (p.pUart,         io.b_uart       )
+  doAckArray  [I2cParams          ] (p.pI2c,          io.b_i2c        )
+  doAckArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
+  doAckArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
+  doAckArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
+  doAckArray  [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
+  doAckArray  [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
+  doAckArray  [D32Params          ] (p.pD32,          io.b_d32        )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait

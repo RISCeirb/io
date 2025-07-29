@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 09:09:20 am                                       *
+ * Last Modified: 2025-07-28 01:40:15 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -169,13 +169,17 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_padvtimer(pat).io.b_mmap <> m_mmap.io.b_padvtimer(pat)
     io.o_pwm(pat) := m_padvtimer(pat).io.o_out
 
-    if (pat < p.nPAdvTimerIrqBus.size) {
-      io.o_irq_bus(p.nPAdvTimerIrqBus(pat)) := m_padvtimer(pat).io.o_irq
+    if ((p.pPAdvTimer(pat).nIrqBusBit > 0) && (p.pPAdvTimer(pat).nIrqBusBit < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPAdvTimer(pat).nIrqBusBit) := m_padvtimer(pat).io.o_irq
     }
   }
 
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer(pt)
+
+    if ((p.pPTimer(pt).nIrqBusBit > 0) && (p.pPTimer(pt).nIrqBusBit < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPTimer(pt).nIrqBusBit) := m_ptimer(pt).io.o_irq
+    }
   }
   
   // ******************************

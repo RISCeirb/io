@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 09:40:10 am                                       *
+ * Last Modified: 2025-07-28 02:10:00 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -64,11 +64,62 @@ trait IOPltfParams extends GenParams
   def nPlicPrio: Int
   def nSwIrqOffset: String
   def useSwIrq: Boolean  = (nSwIrqOffset != "")
-  def nPAdvTimerOffset: Array[String]
-  def nPAdvTimer: Int = nPAdvTimerOffset.size
-  def nPAdvTimerIrqBus: Array[Int]
-  def nPTimerOffset: Array[String]
-  def nPTimer: Int = nPTimerOffset.size
+
+  def aPAdvTimer: Array[AdvTimerAbs] = {
+    var v_apat = Array[AdvTimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "AdvTimer") {
+        v_apat = v_apat :+ ap.asInstanceOf[AdvTimerAbs]
+      }
+    }
+
+    return v_apat
+  }
+  def nPAdvTimer: Int = aPAdvTimer.size
+  def pPAdvTimer: Array[AdvTimerParams] = {
+    var v_ppat: Array[AdvTimerParams] = Array()
+
+    for (pat <- 0 until nPAdvTimer) {
+      v_ppat = v_ppat :+ AdvTimerConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aPAdvTimer(pat)
+      )
+    }
+
+    return v_ppat
+  }
+
+  def aPTimer: Array[TimerAbs] = {
+    var v_apt = Array[TimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Timer") {
+        v_apt = v_apt :+ ap.asInstanceOf[TimerAbs]
+      }
+    }
+
+    return v_apt
+  }
+  def nPTimer: Int = aPTimer.size
+  def pPTimer: Array[TimerParams] = {
+    var v_ppt: Array[TimerParams] = Array()
+
+    for (pt <- 0 until nPTimer) {
+      v_ppt = v_ppt :+ TimerConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aPTimer(pt)
+      )
+    }
+
+    return v_ppt
+  }
 
   def aGpio32: Array[Gpio32Abs] = {
     var v_ag32 = Array[Gpio32Abs]()
@@ -376,44 +427,16 @@ trait IOPltfParams extends GenParams
     nDataByte = nDataByte
   )
 
-  def pPAdvTimer: Array[AdvTimerParams] = {
-    var pat: Array[AdvTimerParams] = Array()
-    
-    for (at <- 0 until nPAdvTimer) {
-      pat = pat :+ new AdvTimerConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return pat
-  }
-
-  def pPTimer: Array[TimerParams] = {
-    var ppt: Array[TimerParams] = Array()
-    
-    for (pt <- 0 until nPTimer) {
-      ppt = ppt :+ new TimerConfig (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return ppt
-  }
-
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
     if (usePlic) pr = pr :+ Array(BigInt(nPlicOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
     if (useSwIrq) pr = pr :+ Array(BigInt(nSwIrqOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
     for (at <- 0 until nPAdvTimer) {
-      pr = pr :+ Array(BigInt(nPAdvTimerOffset(at).substring(1), 16), BigInt(pPAdvTimer(at).nMMapByte))
+      pr = pr :+ Array(BigInt(pPAdvTimer(at).nMMapOffset.substring(1), 16), BigInt(pPAdvTimer(at).nMMapByte))
     }
     for (pt <- 0 until nPTimer) {
-      pr = pr :+ Array(BigInt(nPTimerOffset(pt).substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
+      pr = pr :+ Array(BigInt(pPTimer(pt).nMMapOffset.substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
     }
     for (g32 <- 0 until nGpio32) {
       pr = pr :+ Array(BigInt(pGpio32(g32).nMMapOffset.substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
@@ -523,10 +546,7 @@ case class IOPltfConfig (
   aPeriph: Array[PeriphAbs],
   nPlicOffset: String,
   nPlicPrio: Int,
-  nSwIrqOffset: String,
-  nPAdvTimerOffset: Array[String],
-  nPAdvTimerIrqBus: Array[Int],
-  nPTimerOffset: Array[String]
+  nSwIrqOffset: String
 ) extends IOPltfParams
 
 case class IOPltfAbs (
@@ -537,10 +557,7 @@ case class IOPltfAbs (
   aPeriph: Array[PeriphAbs],
   nPlicOffset: String,
   nPlicPrio: Int,
-  nSwIrqOffset: String,
-  nPAdvTimerOffset: Array[String],
-  nPAdvTimerIrqBus: Array[Int],
-  nPTimerOffset: Array[String]
+  nSwIrqOffset: String
 )
 
 // ******************************
@@ -567,6 +584,22 @@ object IOPltfConfig {
     useReqReg: Boolean = false,
     nIrqBusBit: Int = 32,
     aPeriph: Array[PeriphAbs] = Array(
+      new AdvTimerAbs(
+        nMMapOffset = "h04010000",
+        nIrqBusBit = 1
+      ),
+      new AdvTimerAbs(
+        nMMapOffset = "h04010080",
+        nIrqBusBit = 2
+      ),
+      new TimerAbs(
+        nMMapOffset = "h04010c00",
+        nIrqBusBit = 0
+      ),
+      new TimerAbs(
+        nMMapOffset = "h04010c40",
+        nIrqBusBit = 0
+      ),
       new Gpio32Abs(
         nMMapOffset = "h04011000"
       ),
@@ -621,16 +654,7 @@ object IOPltfConfig {
     ),
     nPlicOffset: String = "h00000000",
     nPlicPrio: Int = 8,
-    nSwIrqOffset: String = "h04000000",
-    nPAdvTimerOffset: Array[String] = Array(
-      "h04010000",
-      "h04010080"
-    ),
-    nPAdvTimerIrqBus: Array[Int] = Array(1, 2),
-    nPTimerOffset: Array[String] = Array(
-      "h04010c00",
-      "h04010c40"
-    )
+    nSwIrqOffset: String = "h04000000"
   ): IOPltfConfig = new IOPltfConfig(
     pPort = pPort,
 
@@ -645,10 +669,7 @@ object IOPltfConfig {
     aPeriph = aPeriph,
     nPlicOffset = nPlicOffset,
     nPlicPrio = nPlicPrio,
-    nSwIrqOffset = nSwIrqOffset,
-    nPAdvTimerOffset = nPAdvTimerOffset,
-    nPAdvTimerIrqBus = nPAdvTimerIrqBus,
-    nPTimerOffset = nPTimerOffset
+    nSwIrqOffset = nSwIrqOffset
   )
 
   def apply (
@@ -674,10 +695,7 @@ object IOPltfConfig {
     aPeriph = pAbs.aPeriph,
     nPlicOffset = pAbs.nPlicOffset,
     nPlicPrio = pAbs.nPlicPrio,
-    nSwIrqOffset = pAbs.nSwIrqOffset,
-    nPAdvTimerOffset = pAbs.nPAdvTimerOffset,
-    nPAdvTimerIrqBus = pAbs.nPAdvTimerIrqBus,
-    nPTimerOffset = pAbs.nPTimerOffset
+    nSwIrqOffset = pAbs.nSwIrqOffset
   )
 
   def Default: IOPltfParams = IOPltfConfig()

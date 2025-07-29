@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-03 11:08:46 am                                       *
+ * Last Modified: 2025-07-28 02:11:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,8 +34,8 @@ class MMap (p: IOCoreParams) extends Module {
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_mtimer = Flipped(new PeriphMMapIO(p.pMTimer))
-    val b_ctimer = MixedVec(for (pct <- p.pCTimer) yield {
-        Flipped(new PeriphMMapIO(pct))
+    val b_ctimer = MixedVec((0 until p.nCTimer) map {
+      ct => Flipped(new PeriphMMapIO(p.pCTimer(ct)))
     })
     val b_pma = Flipped(new PeriphMMapIO(p.pPma))
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))

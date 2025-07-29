@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-25 05:43:59 pm                                       *
+ * Last Modified: 2025-07-28 02:08:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -79,7 +79,11 @@ trait IOCoreParams extends MilkMemParams
   def pMTimer: TimerParams = new TimerConfig (
     isSim = isSim,
 
-    nDataByte = nDataByte
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMTimerOffset,
+
+    nIrqBusBit = 0
   )
 
   def pCTimer: Array[TimerParams] = {
@@ -89,7 +93,11 @@ trait IOCoreParams extends MilkMemParams
       pct = pct :+ new TimerConfig (
         isSim = isSim,
 
-        nDataByte = nDataByte
+        nDataByte = nDataByte,
+
+        nMMapOffset = nCTimerOffset(ct),
+
+        nIrqBusBit = 0
       )
     }
 

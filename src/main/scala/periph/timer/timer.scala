@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-02 01:12:32 pm                                       *
+ * Last Modified: 2025-07-28 01:27:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -166,7 +166,7 @@ class Timer(p: TimerParams) extends Module {
 
 object Timer extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Timer(TimerConfigBase),
+    new Timer(TimerConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

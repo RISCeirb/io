@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:35:39 am                                       *
+ * Last Modified: 2025-07-28 02:08:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,19 +22,80 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait AdvTimerParams extends PeriphParams {
   def isSim: Boolean
 
   def nHart: Int = 1
   def nDataByte: Int
-
+  
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+
+  def nIrqBusBit: Int 
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class AdvTimerConfig (
   isSim: Boolean,
+  
+  nDataByte: Int,
 
-  nDataByte: Int
+  nMMapOffset: String,
+
+  nIrqBusBit: Int
 ) extends AdvTimerParams
+
+case class AdvTimerAbs (
+  nMMapOffset: String,
+
+  nIrqBusBit: Int
+) extends PeriphAbs {
+  def name: String = "AdvTimer"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object AdvTimerConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+
+    nIrqBusBit: Int = 0
+  ): AdvTimerConfig = new AdvTimerConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+
+    nIrqBusBit = nIrqBusBit
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: AdvTimerAbs
+  ): AdvTimerConfig = new AdvTimerConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+
+    nIrqBusBit = pAbs.nIrqBusBit
+  )
+
+  def Default: AdvTimerParams = AdvTimerConfig()
+}
