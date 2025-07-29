@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-06-25 08:05:22 pm                                       *
+ * Last Modified: 2025-07-29 08:36:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -74,13 +74,20 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_mmap = Module(new MMap(p))
   val m_clint = Module(new Clint(p))
   val m_mtimer = Module(new Timer(p.pMTimer))
+  val m_cadvtimer = Seq.tabulate(p.nCAdvTimer) { at =>
+    val m_cadvtimer = Module(new Timer(p.pCAdvTimer(t)))
+    m_cadvtimer
+  }
   val m_ctimer = Seq.tabulate(p.nCTimer) { t =>
     val m_ctimer = Module(new Timer(p.pCTimer(t)))
     m_ctimer
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_pma = Module(new Pma(p.pPma))
-  val m_memreg = Module(new MemReg(p.pMemReg))
+  val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { mr =>
+    val m_cmemreg = Module(new MemReg(p.aCMemReg(mr)))
+    m_cmemreg
+  }
   val m_ihc = Module(new Ihc(p.pIhc))
 
   // ******************************
@@ -119,6 +126,10 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   m_mtimer.io.b_mmap <> m_mmap.io.b_mtimer  
 
+  for (cat <- 0 until p.nCAdvTimer) {
+    m_cadvtimer(cat).io.b_mmap <> m_mmap.io.b_cadvtimer(cat)
+  }
+
   for (ct <- 0 until p.nCTimer) {
     m_ctimer(ct).io.b_mmap <> m_mmap.io.b_ctimer(ct)
   }
@@ -142,7 +153,9 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //             MEMREG
   // ******************************
-  m_memreg.io.b_mmap <> m_mmap.io.b_memreg  
+  for (cmr <- 0 until p.nCMemReg) {
+    m_cmemreg(cmr).io.b_mmap <> m_mmap.io.b_cmemreg(cmr)
+  }
 
   // ******************************
   //              IHC
@@ -197,7 +210,14 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   if (p.isSim) {
     io.o_sim.get.hpc := m_hpm.io.o_sim.get
-    io.o_sim.get.memreg := m_memreg.io.o_sim.get
+
+    var v_mr: Int = 0
+    for (mr0 <- 0 until p.aCMemReg.size) {
+      for (mr1 <- 0 until p.aCMemReg(mr0).nReg) {
+        io.o_sim.get.memreg(v_mr) := m_cmemreg(mr0).io.o_sim.get(mr1)
+        v_mr = v_mr + 1
+      }
+    }    
   } 
 }
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 02:10:00 pm                                       *
+ * Last Modified: 2025-07-29 08:09:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -432,8 +432,8 @@ trait IOPltfParams extends GenParams
 
     if (usePlic) pr = pr :+ Array(BigInt(nPlicOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
     if (useSwIrq) pr = pr :+ Array(BigInt(nSwIrqOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
-    for (at <- 0 until nPAdvTimer) {
-      pr = pr :+ Array(BigInt(pPAdvTimer(at).nMMapOffset.substring(1), 16), BigInt(pPAdvTimer(at).nMMapByte))
+    for (pat <- 0 until nPAdvTimer) {
+      pr = pr :+ Array(BigInt(pPAdvTimer(pat).nMMapOffset.substring(1), 16), BigInt(pPAdvTimer(pat).nMMapByte))
     }
     for (pt <- 0 until nPTimer) {
       pr = pr :+ Array(BigInt(pPTimer(pt).nMMapOffset.substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
@@ -478,10 +478,10 @@ trait IOPltfParams extends GenParams
     if (usePlic) pr = pr :+ ("PLIC ")
     if (useSwIrq) pr = pr :+ ("Software IRQ ")
     for (pat <- 0 until nPAdvTimer) {
-      pr = pr :+ ("Advanced Timer " + pat)
+      pr = pr :+ ("Platform Advanced Timer " + pat)
     }
     for (pt <- 0 until nPTimer) {
-      pr = pr :+ ("Simple Timer " + pt)
+      pr = pr :+ ("Platform Simple Timer " + pt)
     }
     for (g32 <- 0 until nGpio32) {
       pr = pr :+ ("GPIO32 " + g32)
@@ -505,7 +505,7 @@ trait IOPltfParams extends GenParams
       pr = pr :+ ("RO RNG " + ro)
     }
     for (mr <- 0 until nMemReg) {
-      pr = pr :+ ("Memory Register " + mr)
+      pr = pr :+ ("Platform Memory Register " + mr)
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)

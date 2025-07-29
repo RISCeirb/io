@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 02:08:08 pm                                       *
+ * Last Modified: 2025-07-29 08:29:58 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,10 +25,15 @@ import herd.io.core.clint._
 import herd.io.core.hpm._
 import herd.io.core.ihc._
 import herd.io.core.pma._
+import herd.io.periph._
+import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait IOCoreParams extends MilkMemParams 
                     with GenParams
                     with ClintParams {
@@ -56,10 +61,8 @@ trait IOCoreParams extends MilkMemParams
   def nL2Port: Int
 
   def useReqReg: Boolean
+  def aPeriph: Array[PeriphAbs]
   def nMTimerOffset: String 
-  def nCTimerOffset: Array[String]
-  def nCTimer: Int = nCTimerOffset.size
-  def nCTimerIrqMap: Array[Int]
   def nPmaOffset: String
   def nPma: Int
   def pPmaInit: Array[PmaInitParams]
@@ -68,8 +71,6 @@ trait IOCoreParams extends MilkMemParams
   def nHpmOffset: String
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
-  def nMemRegOffset: String
-  def nMemReg: Int
   def nIhcOffset: String
   def hasIhcIn: Array[Array[IhcLinkParams]]
   def hasIhcOut: Array[Array[IhcLinkParams]]
@@ -86,22 +87,96 @@ trait IOCoreParams extends MilkMemParams
     nIrqBusBit = 0
   )
 
-  def pCTimer: Array[TimerParams] = {
-    var pct: Array[TimerParams] = Array()
-    
-    for (ct <- 0 until nCTimer) {
-      pct = pct :+ new TimerConfig (
+  def aCAdvTimer: Array[AdvTimerAbs] = {
+    var v_acat = Array[AdvTimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "AdvTimer") {
+        v_acat = v_acat :+ ap.asInstanceOf[AdvTimerAbs]
+      }
+    }
+
+    return v_acat
+  }
+  def nCAdvTimer: Int = aCAdvTimer.size
+  def pCAdvTimer: Array[AdvTimerParams] = {
+    var v_pcat: Array[AdvTimerParams] = Array()
+
+    for (cat <- 0 until nCAdvTimer) {
+      v_pcat = v_pcat :+ AdvTimerConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
-        nMMapOffset = nCTimerOffset(ct),
-
-        nIrqBusBit = 0
+        pAbs = aCAdvTimer(cat)
       )
     }
 
-    return pct
+    return v_pcat
+  }
+
+  def aCTimer: Array[TimerAbs] = {
+    var v_act = Array[TimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Timer") {
+        v_act = v_act :+ ap.asInstanceOf[TimerAbs]
+      }
+    }
+
+    return v_act
+  }
+  def nCTimer: Int = aCTimer.size
+  def pCTimer: Array[TimerParams] = {
+    var v_pct: Array[TimerParams] = Array()
+
+    for (ct <- 0 until nCTimer) {
+      v_pct = v_pct :+ TimerConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aCTimer(ct)
+      )
+    }
+
+    return v_pct
+  }
+
+  def aCMemReg: Array[MemRegAbs] = {
+    var v_amr = Array[MemRegAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "MemReg") {
+        v_amr = v_amr :+ ap.asInstanceOf[MemRegAbs]
+      }
+    }
+
+    return v_amr
+  }
+  def nCMemReg: Int = {
+    var v_mr: Int = 0
+
+    for (mr <- 0 until aCMemReg.size) {
+      v_mr = v_mr + aCMemReg(mr).nReg
+    }
+
+    return v_mr
+  }
+  def pCMemReg: Array[MemRegParams] = {
+    var v_pmr: Array[MemRegParams] = Array()
+
+    for (mr <- 0 until aCMemReg.size) {
+      v_pmr = v_pmr :+ MemRegConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aMemReg(mr)
+      )
+    }
+
+    return v_pmr
   }
 
   def pPma: PmaParams = new PmaConfig (
@@ -138,16 +213,6 @@ trait IOCoreParams extends MilkMemParams
     nL2Port = nL2Port
   )
 
-  def pMemReg: MemRegParams = new MemRegConfig (
-    isSim = isSim,
-
-    nDataByte = nDataByte,
-
-    nMMapOffset = nMemRegOffset,
-
-    nReg = nMemReg
-  )
-
   def pIhc: IhcParams = new IhcConfig (
     isSim = isSim,
 
@@ -162,11 +227,17 @@ trait IOCoreParams extends MilkMemParams
     var pr: Array[Array[BigInt]] = Array()
 
     pr = pr :+ Array(BigInt(nMTimerOffset.substring(1), 16), BigInt(pMTimer.nMMapByte))
+    for (cat <- 0 until nCAdvTimer) {
+      pr = pr :+ Array(BigInt(pCAdvTimer(cat).nMMapOffset.substring(1), 16), BigInt(pCAdvTimer(cat).nMMapByte))
+    }
     for (ct <- 0 until nCTimer) {
-      pr = pr :+ Array(BigInt(nCTimerOffset(ct).substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
+      pr = pr :+ Array(BigInt(pCTimer(ct).nMMapOffset.substring(1), 16), BigInt(pCTimer(ct).nMMapByte))
     }
     pr = pr :+ Array(BigInt(nPmaOffset.substring(1), 16), BigInt(pPma.nMMapByte))
     pr = pr :+ Array(BigInt(nHpmOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
+    for (cmr <- 0 until aCMemReg.size) {
+      pr = pr :+ Array(BigInt(pCMemReg(cmr).nMMapOffset.substring(1), 16), BigInt(pCMemReg(cmr).nMMapByte))
+    }
     pr = pr :+ Array(BigInt(nMemRegOffset.substring(1), 16), BigInt(pMemReg.nMMapByte))
     pr = pr :+ Array(BigInt(nIhcOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
     
@@ -177,11 +248,17 @@ trait IOCoreParams extends MilkMemParams
     var pr: Array[String] = Array()
 
     pr = pr :+ "Machine Timer"
+    for (cat <- 0 until nCAdvTimer) {
+      pr = pr :+ ("Core Advanced Timer " + cat)
+    }
     for (ct <- 0 until nCTimer) {
-      pr = pr :+ ("Core Timer " + ct)
+      pr = pr :+ ("Core Simple Timer " + ct)
     }
     pr = pr :+ "PMA"
     pr = pr :+ "HPM"
+    for (cmr <- 0 until aCMemReg.size) {
+      pr = pr :+ ("Core Memory Register " + cmr)
+    }
     pr = pr :+ "Memory registers"
     pr = pr :+ "IHC"
     
@@ -200,6 +277,9 @@ trait IOCoreParams extends MilkMemParams
   }
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class IOCoreConfig (
   pPort: Array[MilkParams],
 
@@ -221,9 +301,7 @@ case class IOCoreConfig (
   nL2Port: Int,
 
   useReqReg: Boolean,
-  nMTimerOffset: String,
-  nCTimerOffset: Array[String],
-  nCTimerIrqMap: Array[Int],
+  aPeriph: Array[PeriphAbs],
   nPmaOffset: String,
   nPma: Int,
   pPmaInit: Array[PmaInitParams],
@@ -232,11 +310,232 @@ case class IOCoreConfig (
   nHpmOffset: String,
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
-  nMemRegOffset: String,
-  nMemReg: Int,
   nIhcOffset: String,
   hasIhcIn: Array[Array[IhcLinkParams]],
   hasIhcOut: Array[Array[IhcLinkParams]],
   nIrqBusBit: Int,
   nIrqBusMap: Array[Int]
 ) extends IOCoreParams
+
+case IOCoreAbs (
+  nAddrBase: String,
+
+  useReqReg: Boolean,
+  aPeriph: Array[PeriphAbs],
+  nPmaOffset: String,
+  nPma: Int,
+  pPmaInit: Array[PmaInitParams],
+  nPmaLowBit: Int,
+  nPmaPort: Int,
+  nHpmOffset: String,
+  isHpmAct: Array[String],
+  hasHpmMap: Array[String],
+  nIhcOffset: String,
+  hasIhcIn: Array[Array[IhcLinkParams]],
+  hasIhcOut: Array[Array[IhcLinkParams]],
+  nIrqBusBit: Int,
+  nIrqBusMap: Array[Int]
+) extends PeriphAbs {
+  def name: String = "IOCore"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object IOCoreConfig {
+  def apply(
+    pPort: Array[MilkParams] = Array(new MilkConfig(
+      isSim = true,
+
+      readOnly = false,
+      nHart = 2,
+      nAddrBit = 32,
+      useAmo = false,
+      nDataByte = 4
+    )),
+
+    isSim: Boolean = true,
+
+    nHartId: Array[String] = Array("h00000000"),
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h10000000",
+
+    nBackPort: Int = 1,
+    nRrWait: Int = 1,
+    nMul: Int = 1,
+    nDiv: Int = 1,
+    nLsuPort: Int = 1,
+    nCommit: Int = 1,
+
+    nL1IPort: Int = 1,
+    nL1DPort: Int = 1,
+    nL2Port: Int = 1,
+
+    useReqReg: Boolean = false,
+    aPeriph: Array[PeriphAbs] = Array(
+      new TimerAbs(
+        nMMapOffset = "h00000200",
+        nIrqBusBit = 0
+      ),
+      new TimerAbs(
+        nMMapOffset = "h00000240",
+        nIrqBusBit = 0
+      ),
+      new MemRegAbs(
+        nMMapOffset = "h00018000",
+        nReg = 8
+      )
+    )
+    nPmaOffset: String = "h00000400",
+    nPma: Int = 4,
+    pPmaInit: Array[PmaInitParams] = Array[PmaInitParams](
+      new PmaInitConfig(
+        nBase = "h18000000",
+        nByte = "h08000000",
+        isFixed = true,
+        useCache = false
+      ),
+      new PmaInitConfig(
+        nBase = "h28000000",
+        nByte = "h08000000",
+        isFixed = false,
+        useCache = false
+      )
+    ),
+    nPmaLowBit: Int = 16,
+    nPmaPort: Int = 2,
+    
+    nHpmOffset: String = "h00010000",
+    isHpmAct: Array[String] = Array(),
+    hasHpmMap: Array[String] = Array(),
+
+    nIhcOffset: String = "h00000000",
+    hasIhcIn: Array[Array[IhcLinkParams]] = Array(Array(
+      IhcLinkConfig(
+        nDataByte = 4,
+        nHartId = "h00000001",
+        nDepth = 4
+      ),
+      IhcLinkConfig(
+        nDataByte = 1,
+        nHartId = "h00000002",
+        nDepth = 2
+      )
+    )),
+    hasIhcOut: Array[Array[IhcLinkParams]] = Array(Array(
+      IhcLinkConfig(
+        nDataByte = 8,
+        nHartId = "h00000001",
+        nDepth = 4
+      ),
+      IhcLinkConfig(
+        nDataByte = 8,
+        nHartId = "h00000003",
+        nDepth = 4
+      )
+    )),
+
+    nIrqBusBit: Int = 32,
+    nIrqBusMap: Array[Int] = Array()
+  ): IOCoreConfig = new IOCoreConfig (
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nHartId = nHartId,
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    nBackPort = nBackPort,
+    nRrWait = nRrWait,
+    nMul = nMul,
+    nDiv = nDiv,
+    nLsuPort = nLsuPort,
+    nCommit = nCommit,
+
+    nL1IPort = nL1IPort,
+    nL1DPort = nL1DPort,
+    nL2Port = nL2Port,
+
+    useReqReg = useReqReg,
+    aPeriph = aPeriph,
+    nPmaOffset = nPmaOffset,
+    nPma = nPma,
+    pPmaInit = pPmaInit,
+    nPmaLowBit = nPmaLowBit,
+    nPmaPort = nPmaPort,
+    
+    nHpmOffset = nHpmOffset,
+    isHpmAct = isHpmAct,
+    hasHpmMap = hasHpmMap,
+
+    nIhcOffset = nIhcOffset,
+    hasIhcIn = hasIhcIn,
+    hasIhcOut = hasIhcOut,
+
+    nIrqBusBit = nIrqBusBit,
+    nIrqBusMap = nIrqBusMap
+  )
+
+  def apply(
+    pPort: Array[MilkParams],
+
+    isSim: Boolean,
+
+    nHartId: Array[String],
+    nAddrBit: Int,
+
+    nBackPort: Int,
+    nRrWait: Int,
+    nMul: Int,
+    nDiv: Int,
+    nLsuPort: Int,
+    nCommit: Int,
+
+    nL1IPort: Int,
+    nL1DPort: Int,
+    nL2Port: Int,
+
+    pAbs: IOCoreAbs
+  ): IOCoreConfig = new IOCoreConfig (
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nHartId = nHartId,
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    nBackPort = nBackPort,
+    nRrWait = nRrWait,
+    nMul = nMul,
+    nDiv = nDiv,
+    nLsuPort = nLsuPort,
+    nCommit = nCommit,
+
+    nL1IPort = nL1IPort,
+    nL1DPort = nL1DPort,
+    nL2Port = nL2Port,
+
+    useReqReg = pAbs.useReqReg,
+    aPeriph = pAbs.aPeriph,
+    nPmaOffset = pAbs.nPmaOffset,
+    nPma = pAbs.nPma,
+    pPmaInit = pAbs.pPmaInit,
+    nPmaLowBit = pAbs.nPmaLowBit,
+    nPmaPort = pAbs.nPmaPort,
+
+    nHpmOffset = pAbs.nHpmOffset,
+    isHpmAct = pAbs.isHpmAct,
+    hasHpmMap = pAbs.hasHpmMap,
+
+    nIhcOffset = pAbs.nIhcOffset,
+    hasIhcIn = pAbs.hasIhcIn,
+    hasIhcOut = pAbs.hasIhcOut,
+
+    nIrqBusBit = pAbs.nIrqBusBit,
+    nIrqBusMap = pAbs.nIrqBusMap
+  )
+
+  def Default: IOCoreParams = IOCoreConfig()
+}

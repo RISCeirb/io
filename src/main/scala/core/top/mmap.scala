@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 02:11:03 pm                                       *
+ * Last Modified: 2025-07-29 08:41:08 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,12 +34,17 @@ class MMap (p: IOCoreParams) extends Module {
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
     val b_mtimer = Flipped(new PeriphMMapIO(p.pMTimer))
+    val b_cadvtimer = MixedVec((0 until p.nCAdvTimer) map {
+      cat => Flipped(new PeriphMMapIO(p.pCAdvTimer(cat)))
+    })
     val b_ctimer = MixedVec((0 until p.nCTimer) map {
       ct => Flipped(new PeriphMMapIO(p.pCTimer(ct)))
     })
     val b_pma = Flipped(new PeriphMMapIO(p.pPma))
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
-    val b_memreg = Flipped(new PeriphMMapIO(p.pMemReg))
+    val b_cmemreg = MixedVec((0 until p.nCMemReg) map {
+      cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
+    })
     val b_ihc = Flipped(new PeriphMMapIO(p.pIhc))
   })
 
@@ -79,10 +84,10 @@ class MMap (p: IOCoreParams) extends Module {
     }       
   }
 
-  def doReqArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doReqArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
 
       when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
         mmapio(s).read.en := w_req_mask
@@ -105,10 +110,10 @@ class MMap (p: IOCoreParams) extends Module {
     }   
   }
 
-  def doAckArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doAckArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
 
       when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
         w_rdata := mmapio(s).read.data
@@ -135,10 +140,11 @@ class MMap (p: IOCoreParams) extends Module {
   //          DEFAULT I/Os
   // ******************************
   doDefault                         (               io.b_mtimer )
-  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer )
+  doDefaultArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
+  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
   doDefault                         (               io.b_pma    )
   doDefault                         (               io.b_hpm    )
-  doDefault                         (               io.b_memreg )
+  doDefaultArray  [MemRegParams   ] (p.pMemReg,     io.b_cmemreg    )
   doDefault                         (               io.b_ihc    )
 
   // ******************************
@@ -178,12 +184,14 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
-  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
-  doReq                       (p.pPma,        p.nPmaOffset,         io.b_pma      )
-  doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
-  doReq                       (p.pMemReg,     p.nMemRegOffset,      io.b_memreg   )
-  doReq                       (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
+  doReq                         (p.pMTimer,       p.nMTimerOffset,      io.b_mtimer   )
+  doReqArray  [AdvTimerParams ] (p.pCAdvTimer,    io.b_cadvtimer  )
+  doReqArray  [TimerParams    ] (p.pCTimer,       io.b_ctimer     )
+  doReq                         (p.pPma,          p.nPmaOffset,         io.b_pma      )
+  doReq                         (p.pHpm,          p.nHpmOffset,         io.b_hpm      )
+  doReqArray  [MemRegParams   ] (p.pMemReg,       io.b_cmemreg    )
+  doReq                         (p.pMemReg,       p.nMemRegOffset,      io.b_memreg   )
+  doReq                         (p.pIhc,          p.nIhcOffset,         io.b_ihc      )
 
   // ******************************
   //             ACK
@@ -251,12 +259,13 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
-  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
-  doAck                       (p.pPma,        p.nPmaOffset,         io.b_pma      )
-  doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
-  doAck                       (p.pMemReg,     p.nMemRegOffset,      io.b_memreg   )
-  doAck                       (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
+  doAck                         (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  doAckArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
+  doAckArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
+  doAck                         (p.pPma,        p.nPmaOffset,         io.b_pma      )
+  doAck                         (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  doAckArray  [MemRegParams   ] (p.pMemReg,     io.b_cmemreg    )
+  doAck                         (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
