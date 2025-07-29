@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 08:41:08 am                                       *
+ * Last Modified: 2025-07-29 11:27:27 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,7 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.periph._
+import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
@@ -42,7 +43,7 @@ class MMap (p: IOCoreParams) extends Module {
     })
     val b_pma = Flipped(new PeriphMMapIO(p.pPma))
     val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
-    val b_cmemreg = MixedVec((0 until p.nCMemReg) map {
+    val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
     })
     val b_ihc = Flipped(new PeriphMMapIO(p.pIhc))
@@ -144,7 +145,7 @@ class MMap (p: IOCoreParams) extends Module {
   doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
   doDefault                         (               io.b_pma    )
   doDefault                         (               io.b_hpm    )
-  doDefaultArray  [MemRegParams   ] (p.pMemReg,     io.b_cmemreg    )
+  doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
   doDefault                         (               io.b_ihc    )
 
   // ******************************
@@ -189,8 +190,7 @@ class MMap (p: IOCoreParams) extends Module {
   doReqArray  [TimerParams    ] (p.pCTimer,       io.b_ctimer     )
   doReq                         (p.pPma,          p.nPmaOffset,         io.b_pma      )
   doReq                         (p.pHpm,          p.nHpmOffset,         io.b_hpm      )
-  doReqArray  [MemRegParams   ] (p.pMemReg,       io.b_cmemreg    )
-  doReq                         (p.pMemReg,       p.nMemRegOffset,      io.b_memreg   )
+  doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
   doReq                         (p.pIhc,          p.nIhcOffset,         io.b_ihc      )
 
   // ******************************
@@ -264,7 +264,7 @@ class MMap (p: IOCoreParams) extends Module {
   doAckArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
   doAck                         (p.pPma,        p.nPmaOffset,         io.b_pma      )
   doAck                         (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
-  doAckArray  [MemRegParams   ] (p.pMemReg,     io.b_cmemreg    )
+  doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
   doAck                         (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
 
   when (r_ack_rdata_av) {
@@ -290,7 +290,7 @@ class MMap (p: IOCoreParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(IOCoreConfigBase),
+    new MMap(IOCoreConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

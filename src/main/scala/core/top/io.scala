@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 08:36:26 am                                       *
+ * Last Modified: 2025-07-29 11:27:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,6 +26,7 @@ import herd.io.core.clint.{Clint,ClintIO}
 import herd.io.core.hpm.{Hpm}
 import herd.io.core.ihc.{Ihc}
 import herd.io.core.pma.{Pma, PmaIO}
+import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
 
@@ -75,7 +76,7 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_clint = Module(new Clint(p))
   val m_mtimer = Module(new Timer(p.pMTimer))
   val m_cadvtimer = Seq.tabulate(p.nCAdvTimer) { at =>
-    val m_cadvtimer = Module(new Timer(p.pCAdvTimer(t)))
+    val m_cadvtimer = Module(new AdvTimer(p.pCAdvTimer(at)))
     m_cadvtimer
   }
   val m_ctimer = Seq.tabulate(p.nCTimer) { t =>
@@ -85,7 +86,7 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_pma = Module(new Pma(p.pPma))
   val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { mr =>
-    val m_cmemreg = Module(new MemReg(p.aCMemReg(mr)))
+    val m_cmemreg = Module(new MemReg(p.pCMemReg(mr)))
     m_cmemreg
   }
   val m_ihc = Module(new Ihc(p.pIhc))
@@ -110,9 +111,15 @@ class IOCore (p: IOCoreParams) extends Module {
   m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.io.o_irq
 
   // Custom timers
+  for (cat <- 0 until p.nCAdvTimer) {
+    if (p.pCAdvTimer(cat).nIrqMap > 0) {
+      m_clint.io.i_irq(p.pCAdvTimer(cat).nIrqMap) := m_cadvtimer(cat).io.o_irq
+    }    
+  }
+
   for (ct <- 0 until p.nCTimer) {
-    if (ct < p.nCTimerIrqMap.size) {
-      m_clint.io.i_irq(p.nCTimerIrqMap(ct)) := m_ctimer(ct).io.o_irq
+    if (p.pCTimer(ct).nIrqMap > 0) {
+      m_clint.io.i_irq(p.pCTimer(ct).nIrqMap) := m_ctimer(ct).io.o_irq
     }    
   }
 
@@ -153,7 +160,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //             MEMREG
   // ******************************
-  for (cmr <- 0 until p.nCMemReg) {
+  for (cmr <- 0 until p.aCMemReg.size) {
     m_cmemreg(cmr).io.b_mmap <> m_mmap.io.b_cmemreg(cmr)
   }
 
@@ -223,7 +230,7 @@ class IOCore (p: IOCoreParams) extends Module {
 
 object IOCore extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new IOCore(IOCoreConfigBase),
+    new IOCore(IOCoreConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

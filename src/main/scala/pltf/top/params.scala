@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 08:09:50 am                                       *
+ * Last Modified: 2025-07-29 09:05:03 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -586,19 +586,19 @@ object IOPltfConfig {
     aPeriph: Array[PeriphAbs] = Array(
       new AdvTimerAbs(
         nMMapOffset = "h04010000",
-        nIrqBusBit = 1
+        nIrqMap = 1
       ),
       new AdvTimerAbs(
         nMMapOffset = "h04010080",
-        nIrqBusBit = 2
+        nIrqMap = 2
       ),
       new TimerAbs(
         nMMapOffset = "h04010c00",
-        nIrqBusBit = 0
+        nIrqMap = 0
       ),
       new TimerAbs(
         nMMapOffset = "h04010c40",
-        nIrqBusBit = 0
+        nIrqMap = 0
       ),
       new Gpio32Abs(
         nMMapOffset = "h04011000"

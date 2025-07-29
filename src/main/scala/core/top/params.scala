@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 08:29:58 am                                       *
+ * Last Modified: 2025-07-29 11:09:23 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -84,7 +84,7 @@ trait IOCoreParams extends MilkMemParams
 
     nMMapOffset = nMTimerOffset,
 
-    nIrqBusBit = 0
+    nIrqMap = 0
   )
 
   def aCAdvTimer: Array[AdvTimerAbs] = {
@@ -172,7 +172,7 @@ trait IOCoreParams extends MilkMemParams
 
         nDataByte = nDataByte,
 
-        pAbs = aMemReg(mr)
+        pAbs = aCMemReg(mr)
       )
     }
 
@@ -238,7 +238,6 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ Array(BigInt(pCMemReg(cmr).nMMapOffset.substring(1), 16), BigInt(pCMemReg(cmr).nMMapByte))
     }
-    pr = pr :+ Array(BigInt(nMemRegOffset.substring(1), 16), BigInt(pMemReg.nMMapByte))
     pr = pr :+ Array(BigInt(nIhcOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
     
     return pr
@@ -301,6 +300,7 @@ case class IOCoreConfig (
   nL2Port: Int,
 
   useReqReg: Boolean,
+  nMTimerOffset: String,
   aPeriph: Array[PeriphAbs],
   nPmaOffset: String,
   nPma: Int,
@@ -317,10 +317,11 @@ case class IOCoreConfig (
   nIrqBusMap: Array[Int]
 ) extends IOCoreParams
 
-case IOCoreAbs (
+case class IOCoreAbs (
   nAddrBase: String,
 
   useReqReg: Boolean,
+  nMTimerOffset: String,
   aPeriph: Array[PeriphAbs],
   nPmaOffset: String,
   nPma: Int,
@@ -335,9 +336,7 @@ case IOCoreAbs (
   hasIhcOut: Array[Array[IhcLinkParams]],
   nIrqBusBit: Int,
   nIrqBusMap: Array[Int]
-) extends PeriphAbs {
-  def name: String = "IOCore"
-}
+)
 
 // ******************************
 //             OBJECT
@@ -372,20 +371,21 @@ object IOCoreConfig {
     nL2Port: Int = 1,
 
     useReqReg: Boolean = false,
+    nMTimerOffset: String = "h00000000",
     aPeriph: Array[PeriphAbs] = Array(
       new TimerAbs(
         nMMapOffset = "h00000200",
-        nIrqBusBit = 0
+        nIrqMap = 0
       ),
       new TimerAbs(
         nMMapOffset = "h00000240",
-        nIrqBusBit = 0
+        nIrqMap = 0
       ),
       new MemRegAbs(
         nMMapOffset = "h00018000",
         nReg = 8
       )
-    )
+    ),
     nPmaOffset: String = "h00000400",
     nPma: Int = 4,
     pPmaInit: Array[PmaInitParams] = Array[PmaInitParams](
@@ -458,6 +458,7 @@ object IOCoreConfig {
     nL2Port = nL2Port,
 
     useReqReg = useReqReg,
+    nMTimerOffset = nMTimerOffset,
     aPeriph = aPeriph,
     nPmaOffset = nPmaOffset,
     nPma = nPma,
@@ -518,6 +519,7 @@ object IOCoreConfig {
     nL2Port = nL2Port,
 
     useReqReg = pAbs.useReqReg,
+    nMTimerOffset = pAbs.nMTimerOffset,
     aPeriph = pAbs.aPeriph,
     nPmaOffset = pAbs.nPmaOffset,
     nPma = pAbs.nPma,

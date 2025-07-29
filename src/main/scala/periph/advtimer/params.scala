@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 02:08:41 pm                                       *
+ * Last Modified: 2025-07-29 09:03:58 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,8 +34,7 @@ trait AdvTimerParams extends PeriphParams {
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
-
-  def nIrqBusBit: Int 
+  def nIrqMap: Int 
 }
 
 // ******************************
@@ -47,14 +46,12 @@ case class AdvTimerConfig (
   nDataByte: Int,
 
   nMMapOffset: String,
-
-  nIrqBusBit: Int
+  nIrqMap: Int
 ) extends AdvTimerParams
 
 case class AdvTimerAbs (
   nMMapOffset: String,
-
-  nIrqBusBit: Int
+  nIrqMap: Int
 ) extends PeriphAbs {
   def name: String = "AdvTimer"
 }
@@ -69,16 +66,14 @@ object AdvTimerConfig {
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
-
-    nIrqBusBit: Int = 0
+    nIrqMap: Int = 0
   ): AdvTimerConfig = new AdvTimerConfig(
     isSim = isSim,
 
     nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset,
-
-    nIrqBusBit = nIrqBusBit
+    nIrqMap = nIrqMap
   )
 
   def apply(
@@ -93,8 +88,7 @@ object AdvTimerConfig {
     nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset,
-
-    nIrqBusBit = pAbs.nIrqBusBit
+    nIrqMap = pAbs.nIrqMap
   )
 
   def Default: AdvTimerParams = AdvTimerConfig()

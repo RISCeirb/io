@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 01:40:15 pm                                       *
+ * Last Modified: 2025-07-29 09:05:31 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -169,16 +169,16 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_padvtimer(pat).io.b_mmap <> m_mmap.io.b_padvtimer(pat)
     io.o_pwm(pat) := m_padvtimer(pat).io.o_out
 
-    if ((p.pPAdvTimer(pat).nIrqBusBit > 0) && (p.pPAdvTimer(pat).nIrqBusBit < p.nIrqBusBit)) {
-      io.o_irq_bus(p.pPAdvTimer(pat).nIrqBusBit) := m_padvtimer(pat).io.o_irq
+    if ((p.pPAdvTimer(pat).nIrqMap > 0) && (p.pPAdvTimer(pat).nIrqMap < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPAdvTimer(pat).nIrqMap) := m_padvtimer(pat).io.o_irq
     }
   }
 
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer(pt)
 
-    if ((p.pPTimer(pt).nIrqBusBit > 0) && (p.pPTimer(pt).nIrqBusBit < p.nIrqBusBit)) {
-      io.o_irq_bus(p.pPTimer(pt).nIrqBusBit) := m_ptimer(pt).io.o_irq
+    if ((p.pPTimer(pt).nIrqMap > 0) && (p.pPTimer(pt).nIrqMap < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPTimer(pt).nIrqMap) := m_ptimer(pt).io.o_irq
     }
   }
   
