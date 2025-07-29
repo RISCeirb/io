@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 09:05:03 am                                       *
+ * Last Modified: 2025-07-29 04:26:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -324,7 +324,7 @@ trait IOPltfParams extends GenParams
     return v_pro
   }
 
-  def aMemReg: Array[MemRegAbs] = {
+  def aPMemReg: Array[MemRegAbs] = {
     var v_amr = Array[MemRegAbs]()
 
     for (ap <- aPeriph) {
@@ -335,17 +335,17 @@ trait IOPltfParams extends GenParams
 
     return v_amr
   }
-  def nMemReg: Int = aMemReg.size
-  def pMemReg: Array[MemRegParams] = {
+  def nPMemReg: Int = aPMemReg.size
+  def pPMemReg: Array[MemRegParams] = {
     var v_pmr: Array[MemRegParams] = Array()
 
-    for (mr <- 0 until nMemReg) {
+    for (mr <- 0 until aPMemReg.size) {
       v_pmr = v_pmr :+ MemRegConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
-        pAbs = aMemReg(mr)
+        pAbs = aPMemReg(mr)
       )
     }
 
@@ -459,8 +459,8 @@ trait IOPltfParams extends GenParams
     for (ro <- 0 until nRORng) {
       pr = pr :+ Array(BigInt(pRORng(ro).nMMapOffset.substring(1), 16), BigInt(pRORng(ro).nMMapByte))
     }
-    for (mr <- 0 until nMemReg) {
-      pr = pr :+ Array(BigInt(pMemReg(mr).nMMapOffset.substring(1), 16), BigInt(pMemReg(mr).nMMapByte))
+    for (pmr <- 0 until aPMemReg.size) {
+      pr = pr :+ Array(BigInt(pPMemReg(pmr).nMMapOffset.substring(1), 16), BigInt(pPMemReg(pmr).nMMapByte))
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ Array(BigInt(pEthMac(em).nMMapOffset.substring(1), 16), BigInt(pEthMac(em).nMMapByte))
@@ -478,10 +478,10 @@ trait IOPltfParams extends GenParams
     if (usePlic) pr = pr :+ ("PLIC ")
     if (useSwIrq) pr = pr :+ ("Software IRQ ")
     for (pat <- 0 until nPAdvTimer) {
-      pr = pr :+ ("Platform Advanced Timer " + pat)
+      pr = pr :+ ("Advanced Timer " + pat)
     }
     for (pt <- 0 until nPTimer) {
-      pr = pr :+ ("Platform Simple Timer " + pt)
+      pr = pr :+ ("Simple Timer " + pt)
     }
     for (g32 <- 0 until nGpio32) {
       pr = pr :+ ("GPIO32 " + g32)
@@ -504,8 +504,8 @@ trait IOPltfParams extends GenParams
     for (ro <- 0 until nRORng) {
       pr = pr :+ ("RO RNG " + ro)
     }
-    for (mr <- 0 until nMemReg) {
-      pr = pr :+ ("Platform Memory Register " + mr)
+    for (pmr <- 0 until aPMemReg.size) {
+      pr = pr :+ ("Memory Register " + pmr)
     }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)

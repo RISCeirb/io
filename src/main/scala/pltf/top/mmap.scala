@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 01:42:40 pm                                       *
+ * Last Modified: 2025-07-29 04:23:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -75,8 +75,8 @@ class MMap (p: IOPltfParams) extends Module {
     val b_rorng = MixedVec((0 until p.nRORng) map {
       ro => Flipped(new PeriphMMapIO(p.pRORng(ro)))
     })
-    val b_memreg = MixedVec((0 until p.nMemReg) map {
-      mr => Flipped(new PeriphMMapIO(p.pMemReg(mr)))
+    val b_pmemreg = MixedVec((0 until p.aPMemReg.size) map {
+      pmr => Flipped(new PeriphMMapIO(p.pPMemReg(pmr)))
     })
     val b_eth_mac = MixedVec((0 until p.nEthMac) map {
       em => Flipped(new PeriphMMapIO(p.pEthMac(em)))
@@ -192,7 +192,7 @@ class MMap (p: IOPltfParams) extends Module {
   doDefaultArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
   doDefaultArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doDefaultArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
-  doDefaultArray  [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
+  doDefaultArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )
   doDefaultArray  [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
   doDefaultArray  [D32Params          ] (p.pD32,          io.b_d32        )
 
@@ -248,7 +248,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
   doReqArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doReqArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
-  doReqArray  [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
+  doReqArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )
   doReqArray  [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
   doReqArray  [D32Params          ] (p.pD32,          io.b_d32        )
 
@@ -333,7 +333,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
   doAckArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doAckArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
-  doAckArray  [MemRegParams       ] (p.pMemReg,       io.b_memreg     )
+  doAckArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )
   doAckArray  [EthMacParams       ] (p.pEthMac,       io.b_eth_mac    )
   doAckArray  [D32Params          ] (p.pD32,          io.b_d32        )
 

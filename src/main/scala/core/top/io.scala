@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 11:27:45 am                                       *
+ * Last Modified: 2025-07-29 04:19:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -75,18 +75,18 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_mmap = Module(new MMap(p))
   val m_clint = Module(new Clint(p))
   val m_mtimer = Module(new Timer(p.pMTimer))
-  val m_cadvtimer = Seq.tabulate(p.nCAdvTimer) { at =>
-    val m_cadvtimer = Module(new AdvTimer(p.pCAdvTimer(at)))
+  val m_cadvtimer = Seq.tabulate(p.nCAdvTimer) { cat =>
+    val m_cadvtimer = Module(new AdvTimer(p.pCAdvTimer(cat)))
     m_cadvtimer
   }
-  val m_ctimer = Seq.tabulate(p.nCTimer) { t =>
-    val m_ctimer = Module(new Timer(p.pCTimer(t)))
+  val m_ctimer = Seq.tabulate(p.nCTimer) { ct =>
+    val m_ctimer = Module(new Timer(p.pCTimer(ct)))
     m_ctimer
   } 
   val m_hpm = Module(new Hpm(p.pHpm))
   val m_pma = Module(new Pma(p.pPma))
-  val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { mr =>
-    val m_cmemreg = Module(new MemReg(p.pCMemReg(mr)))
+  val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { cmr =>
+    val m_cmemreg = Module(new MemReg(p.pCMemReg(cmr)))
     m_cmemreg
   }
   val m_ihc = Module(new Ihc(p.pIhc))
@@ -218,11 +218,11 @@ class IOCore (p: IOCoreParams) extends Module {
   if (p.isSim) {
     io.o_sim.get.hpc := m_hpm.io.o_sim.get
 
-    var v_mr: Int = 0
-    for (mr0 <- 0 until p.aCMemReg.size) {
-      for (mr1 <- 0 until p.aCMemReg(mr0).nReg) {
-        io.o_sim.get.memreg(v_mr) := m_cmemreg(mr0).io.o_sim.get(mr1)
-        v_mr = v_mr + 1
+    var v_cmr: Int = 0
+    for (cmr0 <- 0 until p.aCMemReg.size) {
+      for (cmr1 <- 0 until p.aCMemReg(cmr0).nReg) {
+        io.o_sim.get.cmemreg(v_cmr) := m_cmemreg(cmr0).io.o_sim.get(cmr1)
+        v_cmr = v_cmr + 1
       }
     }    
   } 

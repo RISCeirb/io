@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 11:09:23 am                                       *
+ * Last Modified: 2025-07-29 04:26:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -248,15 +248,15 @@ trait IOCoreParams extends MilkMemParams
 
     pr = pr :+ "Machine Timer"
     for (cat <- 0 until nCAdvTimer) {
-      pr = pr :+ ("Core Advanced Timer " + cat)
+      pr = pr :+ ("Advanced Timer " + cat)
     }
     for (ct <- 0 until nCTimer) {
-      pr = pr :+ ("Core Simple Timer " + ct)
+      pr = pr :+ ("Simple Timer " + ct)
     }
     pr = pr :+ "PMA"
     pr = pr :+ "HPM"
     for (cmr <- 0 until aCMemReg.size) {
-      pr = pr :+ ("Core Memory Register " + cmr)
+      pr = pr :+ ("Memory Register " + cmr)
     }
     pr = pr :+ "Memory registers"
     pr = pr :+ "IHC"

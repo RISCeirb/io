@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 11:00:38 am                                       *
+ * Last Modified: 2025-07-29 04:31:06 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,5 +26,5 @@ import herd.common.core.{HpcBus}
 // ******************************
 class IOCoreSimBus(p: IOCoreParams)  extends Bundle {
   val hpc = Vec(p.nHart, new HpcBus())
-  val memreg = Vec(p.nCMemReg, UInt(32.W))
+  val cmemreg = Vec(p.nCMemReg, UInt(32.W))
 }

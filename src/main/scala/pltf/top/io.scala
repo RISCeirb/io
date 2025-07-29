@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 09:05:31 am                                       *
+ * Last Modified: 2025-07-29 04:22:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -89,12 +89,12 @@ class IOPltf (p: IOPltfParams) extends Module {
   val m_mmap = Module(new MMap(p))
   val m_plic = if (p.usePlic) Some(Module(new Plic(p.pPlic))) else None
   val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None 
-  val m_padvtimer = Seq.tabulate(p.nPAdvTimer) { at =>
-    val m_padvtimer = Module(new AdvTimer(p.pPAdvTimer(at)))
+  val m_padvtimer = Seq.tabulate(p.nPAdvTimer) { pat =>
+    val m_padvtimer = Module(new AdvTimer(p.pPAdvTimer(pat)))
     m_padvtimer
   }
-  val m_ptimer = Seq.tabulate(p.nPTimer) { t =>
-    val m_ptimer = Module(new Timer(p.pPTimer(t)))
+  val m_ptimer = Seq.tabulate(p.nPTimer) { pt =>
+    val m_ptimer = Module(new Timer(p.pPTimer(pt)))
     m_ptimer
   } 
   val m_gpio32 = Seq.tabulate(p.nGpio32) { g32 =>
@@ -129,9 +129,9 @@ class IOPltf (p: IOPltfParams) extends Module {
     val m_rorng = Module(new RORng(p.pRORng(ro)))
     m_rorng
   } 
-  val m_memreg = Seq.tabulate(p.nMemReg) { mr =>
-    val m_memreg = Module(new MemReg(p.pMemReg(mr)))
-    m_memreg
+  val m_pmemreg = Seq.tabulate(p.aPMemReg.size) { pmr =>
+    val m_pmemreg = Module(new MemReg(p.pPMemReg(pmr)))
+    m_pmemreg
   }
   val m_d32 = Seq.tabulate(p.nD32) { d32 =>
     val m_d32 = Module(new D32(p.pD32(d32)))
@@ -249,8 +249,8 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   //        MEMORY REGISTER
   // ******************************
-  for (mr <- 0 until p.nMemReg) {
-    m_memreg(mr).io.b_mmap <> m_mmap.io.b_memreg(mr)
+  for (pmr <- 0 until p.aPMemReg.size) {
+    m_pmemreg(pmr).io.b_mmap <> m_mmap.io.b_pmemreg(pmr)
   }
 
   // ******************************
