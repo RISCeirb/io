@@ -41,8 +41,8 @@ trait IOCoreParams extends MilkMemParams
 
   def isSim: Boolean  
 
-  def nHartId: Array[String] 
-  def nHart: Int = nHartId.size
+  def nIdHart: Array[String] 
+  def nHart: Int = nIdHart.size
   def nAddrBit: Int
   def nAddrBase: String
   def nDataByte: Int = pPort(0).nDataByte
@@ -216,7 +216,7 @@ trait IOCoreParams extends MilkMemParams
   def pIhc: IhcParams = new IhcConfig (
     isSim = isSim,
 
-    nHartId = nHartId,
+    nIdHart = nIdHart,
     nDataByte = nDataByte,
 
     hasIn = hasIhcIn,
@@ -284,7 +284,7 @@ case class IOCoreConfig (
 
   isSim: Boolean,
   
-  nHartId: Array[String],
+  nIdHart: Array[String],
   nAddrBit: Int,
   nAddrBase: String,
   
@@ -355,7 +355,7 @@ object IOCoreConfig {
 
     isSim: Boolean = true,
 
-    nHartId: Array[String] = Array("h00000000"),
+    nIdHart: Array[String] = Array("h00000000"),
     nAddrBit: Int = 32,
     nAddrBase: String = "h10000000",
 
@@ -413,24 +413,24 @@ object IOCoreConfig {
     hasIhcIn: Array[Array[IhcLinkParams]] = Array(Array(
       IhcLinkConfig(
         nDataByte = 4,
-        nHartId = "h00000001",
+        nIdHart = "h00000001",
         nDepth = 4
       ),
       IhcLinkConfig(
         nDataByte = 1,
-        nHartId = "h00000002",
+        nIdHart = "h00000002",
         nDepth = 2
       )
     )),
     hasIhcOut: Array[Array[IhcLinkParams]] = Array(Array(
       IhcLinkConfig(
         nDataByte = 8,
-        nHartId = "h00000001",
+        nIdHart = "h00000001",
         nDepth = 4
       ),
       IhcLinkConfig(
         nDataByte = 8,
-        nHartId = "h00000003",
+        nIdHart = "h00000003",
         nDepth = 4
       )
     )),
@@ -442,7 +442,7 @@ object IOCoreConfig {
 
     isSim = isSim,
 
-    nHartId = nHartId,
+    nIdHart = nIdHart,
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
 
@@ -483,7 +483,7 @@ object IOCoreConfig {
 
     isSim: Boolean,
 
-    nHartId: Array[String],
+    nIdHart: Array[String],
     nAddrBit: Int,
 
     nBackPort: Int,
@@ -503,7 +503,7 @@ object IOCoreConfig {
 
     isSim = isSim,
 
-    nHartId = nHartId,
+    nIdHart = nIdHart,
     nAddrBit = nAddrBit,
     nAddrBase = pAbs.nAddrBase,
 

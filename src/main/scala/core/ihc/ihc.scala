@@ -56,7 +56,7 @@ class Ihc (p: IhcParams) extends Module {
   // Input default
   for (h00 <- 0 until p.nHart) {
     for (h01 <- 0 until p.nInHart(h00)) {
-      if (h01 == BigInt(p.nHartId(h00).substring(1), 16).toInt) {
+      if (h01 == BigInt(p.nIdHart(h00).substring(1), 16).toInt) {
         m_in(h00)(h01).io.b_in := DontCare
         m_in(h00)(h01).io.b_in.valid := false.B
         io.b_in(h00)(h01).ready := false.B
@@ -70,7 +70,7 @@ class Ihc (p: IhcParams) extends Module {
   // Output default
   for (h00 <- 0 until p.nHart) {
     for (h01 <- 0 until p.nOutHart(h00)) {
-      if (h01 == BigInt(p.nHartId(h00).substring(1), 16).toInt) {
+      if (h01 == BigInt(p.nIdHart(h00).substring(1), 16).toInt) {
         m_out(h00)(h01).io.b_out.ready := false.B
         io.b_out(h00)(h01) := DontCare
         io.b_out(h00)(h01).valid := false.B
@@ -88,7 +88,7 @@ class Ihc (p: IhcParams) extends Module {
     for (h01 <- 0 until p.nInHart(h00)) {
       for (h10 <- 0 until p.nHart) {
         for (h11 <- 0 until p.nOutHart(h10)) {
-          if ((p.nHartId(h10) == p.pIn(h00)(h01).nHartId) && (p.nHartId(h00) == p.pOut(h10)(h11).nHartId)) {
+          if ((p.nIdHart(h10) == p.pIn(h00)(h01).nIdHart) && (p.nIdHart(h00) == p.pOut(h10)(h11).nIdHart)) {
             m_in(h00)(h01).io.b_in <> m_out(h10)(h11).io.b_out
           }
         }
@@ -104,9 +104,9 @@ class Ihc (p: IhcParams) extends Module {
   r_rdata := 0.U
   for (h <- 0 until p.nHart) {
     for (l <- 0 until p.hasIn(h).size) {
-      val i: Int = BigInt(p.hasIn(h)(l).nHartId.substring(1), 16).toInt
+      val i: Int = BigInt(p.hasIn(h)(l).nIdHart.substring(1), 16).toInt
 
-      if (p.nHartId(h) != p.hasIn(h)(l).nHartId) {
+      if (p.nIdHart(h) != p.hasIn(h)(l).nIdHart) {
         when (h.U === io.b_mmap.read.hart) {
           when (io.b_mmap.read.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.VALID.U(p.nMMapAddrBit.W)) {
             r_rdata := m_in(h)(i).io.b_out.valid
@@ -119,9 +119,9 @@ class Ihc (p: IhcParams) extends Module {
       }      
     }
     for (l <- 0 until p.hasOut(h).size) {
-      val i: Int = BigInt(p.hasOut(h)(l).nHartId.substring(1), 16).toInt
+      val i: Int = BigInt(p.hasOut(h)(l).nIdHart.substring(1), 16).toInt
 
-      if (p.nHartId(h) != p.hasOut(h)(l).nHartId) {
+      if (p.nIdHart(h) != p.hasOut(h)(l).nIdHart) {
         when (h.U === io.b_mmap.read.hart) {
           when (io.b_mmap.read.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.READY.U(p.nMMapAddrBit.W)) {
             r_rdata := m_out(h)(i).io.b_in.ready
@@ -136,9 +136,9 @@ class Ihc (p: IhcParams) extends Module {
   // ******************************
   for (h <- 0 until p.nHart) {
     for (l <- 0 until p.hasOut(h).size) {
-      val i: Int = BigInt(p.hasOut(h)(l).nHartId.substring(1), 16).toInt
+      val i: Int = BigInt(p.hasOut(h)(l).nIdHart.substring(1), 16).toInt
 
-      if (p.nHartId(h) != p.hasOut(h)(l).nHartId) {
+      if (p.nIdHart(h) != p.hasOut(h)(l).nIdHart) {
         when (h.U === io.b_mmap.write.hart) {
           when (io.b_mmap.write.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.DOUT.U(p.nMMapAddrBit.W)) {
             m_out(h)(i).io.b_in.valid := io.b_mmap.write.en(0)
@@ -155,7 +155,7 @@ class Ihc (p: IhcParams) extends Module {
   if (p.isSim) {
     val w_hart = Wire(Vec(p.nHart, UInt(32.W)))
     for (h <- 0 until p.nHart) {
-      w_hart(h) := p.nHartId(h).U
+      w_hart(h) := p.nIdHart(h).U
     }
 
     var v_con: Int = 0
@@ -169,19 +169,19 @@ class Ihc (p: IhcParams) extends Module {
       dontTouch(w_hart)
     }    
 
-//    println("Hart: " + p.nHartId(0))
+//    println("Hart: " + p.nIdHart(0))
 //    println("Input link size (real):" + p.hasIn(0).size)
 //    println("Input link size (full):" + p.pIn(0).size)
 //    for (lh <- p.pIn){
 //      for (l <- lh){
-//        println(l.nHartId)
+//        println(l.nIdHart)
 //      }
 //    }
 //    println("Output link size (real):" + p.hasOut(0).size)
 //    println("Output link size (full):" + p.pOut(0).size)
 //    for (lh <- p.pOut){
 //      for (l <- lh){
-//        println(l.nHartId)
+//        println(l.nIdHart)
 //      }
 //    }
   }

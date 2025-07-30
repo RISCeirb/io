@@ -26,8 +26,8 @@ import herd.io.periph._
 trait IhcParams extends PeriphParams {
   def isSim: Boolean
 
-  def nHartId: Array[String]
-  def nHart: Int = nHartId.size
+  def nIdHart: Array[String]
+  def nHart: Int = nIdHart.size
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -42,7 +42,7 @@ trait IhcParams extends PeriphParams {
     }
     n
   }
-  def nInHartId: Array[String] = {
+  def nInIdHart: Array[String] = {
     var id: Array[String] = Array() 
      
     for (h <- 0 until nHart) {
@@ -50,9 +50,9 @@ trait IhcParams extends PeriphParams {
       var num: Int = 0
 
       for (l <- hasIn(h)) {
-        if (BigInt(l.nHartId.substring(1), 16).toInt > num) {
-          num = BigInt(l.nHartId.substring(1), 16).toInt
-          id(h) = l.nHartId
+        if (BigInt(l.nIdHart.substring(1), 16).toInt > num) {
+          num = BigInt(l.nIdHart.substring(1), 16).toInt
+          id(h) = l.nIdHart
         }
       }
     }
@@ -63,7 +63,7 @@ trait IhcParams extends PeriphParams {
     var n: Array[Int] = Array()
 
     for (h <- 0 until nHart) {
-      n = n :+ BigInt(nInHartId(h).substring(1), 16).toInt + 1
+      n = n :+ BigInt(nInIdHart(h).substring(1), 16).toInt + 1
     }
 
     n
@@ -78,7 +78,7 @@ trait IhcParams extends PeriphParams {
         var has: Boolean = false
 
         for (l <- hasIn(h0)) {
-          if (!has && BigInt(l.nHartId.substring(1), 16).toInt == h1) {
+          if (!has && BigInt(l.nIdHart.substring(1), 16).toInt == h1) {
             has = true
             a1 = a1 :+ l
           }
@@ -87,7 +87,7 @@ trait IhcParams extends PeriphParams {
         if (!has) {
           a1 = a1 :+ IhcLinkConfig(
             nDataByte = nDataByte,
-            nHartId = "h" + h1.toString,
+            nIdHart = "h" + h1.toString,
             nDepth = 0
           )
         }
@@ -114,9 +114,9 @@ trait IhcParams extends PeriphParams {
       var num: Int = 0
 
       for (l <- hasOut(h)) {
-        if (BigInt(l.nHartId.substring(1), 16).toInt > num) {
-          num = BigInt(l.nHartId.substring(1), 16).toInt
-          id(h) = l.nHartId
+        if (BigInt(l.nIdHart.substring(1), 16).toInt > num) {
+          num = BigInt(l.nIdHart.substring(1), 16).toInt
+          id(h) = l.nIdHart
         }
       }
     }
@@ -142,7 +142,7 @@ trait IhcParams extends PeriphParams {
         var has: Boolean = false
 
         for (l <- hasOut(h0)) {
-          if (!has && BigInt(l.nHartId.substring(1), 16).toInt == h1) {
+          if (!has && BigInt(l.nIdHart.substring(1), 16).toInt == h1) {
             has = true
             a1 = a1 :+ l
           }
@@ -151,7 +151,7 @@ trait IhcParams extends PeriphParams {
         if (!has) {
           a1 = a1 :+ IhcLinkConfig(
             nDataByte = nDataByte,
-            nHartId = "h" + h1.toString,
+            nIdHart = "h" + h1.toString,
             nDepth = 0
           )
         }
@@ -166,7 +166,7 @@ trait IhcParams extends PeriphParams {
 case class IhcConfig (
   isSim: Boolean,
   
-  nHartId: Array[String],
+  nIdHart: Array[String],
   nDataByte: Int,
   
   hasIn: Array[Array[IhcLinkParams]],

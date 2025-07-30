@@ -203,10 +203,10 @@ class IOCore (p: IOCoreParams) extends Module {
     println("Inter Hart Connect (IHC):")
     for (h <- 0 until p.nHart) {
       for (i <- p.hasIhcIn(h)) {
-        println("  - (Hart " + h + " / ID 0x" + p.nHartId(h).substring(1) + ") IN:  0x" + i.nHartId.substring(1))
+        println("  - (Hart " + h + " / ID 0x" + p.nIdHart(h).substring(1) + ") IN:  0x" + i.nIdHart.substring(1))
       }
       for (i <- p.hasIhcOut(h)) {
-        println("  - (Hart " + h + " / ID 0x" + p.nHartId(h).substring(1) + ") OUT: 0x" + i.nHartId.substring(1))
+        println("  - (Hart " + h + " / ID 0x" + p.nIdHart(h).substring(1) + ") OUT: 0x" + i.nIdHart.substring(1))
       }
     }
     println("------------------------------")

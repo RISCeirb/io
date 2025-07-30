@@ -28,30 +28,30 @@ import herd.io.periph._
 object IhcConfigBase extends IhcConfig (
   isSim = true,
   
-  nHartId = Array("h00000000"),
+  nIdHart = Array("h00000000"),
   nDataByte = 4,
   
   hasIn = Array(Array(
     IhcLinkConfig(
       nDataByte = 4,
-      nHartId = "h00000001",
+      nIdHart = "h00000001",
       nDepth = 4
     ),
     IhcLinkConfig(
       nDataByte = 1,
-      nHartId = "h00000002",
+      nIdHart = "h00000002",
       nDepth = 2
     )
   )),  
   hasOut = Array(Array(
     IhcLinkConfig(
       nDataByte = 8,
-      nHartId = "h00000001",
+      nIdHart = "h00000001",
       nDepth = 4
     ),
     IhcLinkConfig(
       nDataByte = 8,
-      nHartId = "h00000003",
+      nIdHart = "h00000003",
       nDepth = 4
     )
   ))
