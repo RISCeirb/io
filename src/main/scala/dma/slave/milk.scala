@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-20 12:19:12 pm                                       *
+ * Last Modified: 2025-07-30 02:53:54 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -268,7 +268,7 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
 
 object DmaSlaveMilkReq extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaSlaveMilkReq(DmaConfigBase),
+    new DmaSlaveMilkReq(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -282,7 +282,7 @@ object DmaSlaveMilkReq extends App {
 
 object DmaSlaveMilkAck extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaSlaveMilkAck(DmaConfigBase),
+    new DmaSlaveMilkAck(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -296,7 +296,7 @@ object DmaSlaveMilkAck extends App {
 
 object DmaSlaveMilk extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaSlaveMilk(DmaConfigBase),
+    new DmaSlaveMilk(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

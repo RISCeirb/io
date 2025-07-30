@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:32:19 am                                       *
+ * Last Modified: 2025-07-30 02:54:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -116,7 +116,7 @@ class DmaMaster (p: DmaParams) extends Module {
 
 object DmaMaster extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaMaster(DmaConfigBase),
+    new DmaMaster(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

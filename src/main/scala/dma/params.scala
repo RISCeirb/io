@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-19 09:33:55 am                                       *
+ * Last Modified: 2025-07-30 03:08:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -24,38 +24,110 @@ import herd.common.mem.milk._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait DmaParams extends PeriphParams
                   with MilkMemParams {
+
+  def pPort: Array[MilkParams] = Array()
   
-  def pMilk: MilkParams
-  def pPort: Array[MilkParams]
-  
-  def isSim: Boolean = pMilk.isSim
+  def isSim: Boolean
   
   def nHart: Int = 1
-  def nAddrBit: Int = pMilk.nAddrBit
+  def nAddrBit: Int
   def nAddrBase: String
   def nByte: String = "h00000100"
-  def nDataByte: Int = pMilk.nDataByte
-  def readOnly: Boolean = pMilk.readOnly
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
+
   def useReqReg: Boolean
-  def nSpi: Int
+  def nMilkDataByte: Int
   def nMilkDepth: Int
   def nBufferDepth: Int
+
+  def nDataByte: Int = nMilkDataByte
+
+  def pMilk: MilkParams = new MilkConfig(
+    isSim = isSim,
+
+    readOnly = false,
+    nHart = nHart,
+    nAddrBit = nAddrBit,
+    useAmo = false,
+    nDataByte = nMilkDataByte
+  )
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class DmaConfig (
-  pMilk: MilkParams,
-  pPort: Array[MilkParams],
+  isSim: Boolean,
 
+  nAddrBit: Int,
   nAddrBase: String,
   
   useReqReg: Boolean,
-  nSpi: Int,
+  nMilkDataByte: Int,
   nMilkDepth: Int,
   nBufferDepth: Int
 ) extends DmaParams
+
+case class DmaAbs (
+  nAddrBase: String,
+
+  useReqReg: Boolean,
+  nMilkDataByte: Int,
+  nMilkDepth: Int,
+  nBufferDepth: Int
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object DmaConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h1f000000",
+
+    useReqReg: Boolean = true,
+    nMilkDataByte: Int = 8,
+    nMilkDepth: Int = 4,
+    nBufferDepth: Int = 8
+  ): DmaConfig = new DmaConfig(
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    useReqReg = useReqReg,
+    nMilkDataByte = nMilkDataByte,
+    nMilkDepth = nMilkDepth,
+    nBufferDepth = nBufferDepth
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nAddrBit: Int,
+
+    pAbs: DmaAbs
+  ): DmaConfig = new DmaConfig(
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    useReqReg = pAbs.useReqReg,
+    nMilkDataByte = pAbs.nMilkDataByte,
+    nMilkDepth = pAbs.nMilkDepth,
+    nBufferDepth = pAbs.nBufferDepth
+  )
+
+  def Default: DmaParams= DmaConfig()
+}
