@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-26 04:06:27 pm                                       *
+ * Last Modified: 2025-07-30 08:23:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -285,7 +285,7 @@ class Plic (p: PlicParams) extends Module {
 
 object PlicPriority extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new PlicPriority(PlicConfigBase),
+    new PlicPriority(PlicConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -299,7 +299,7 @@ object PlicPriority extends App {
 
 object Plic extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Plic(PlicConfigBase),
+    new Plic(PlicConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

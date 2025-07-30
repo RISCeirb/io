@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 04:26:03 pm                                       *
+ * Last Modified: 2025-07-30 09:56:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -57,13 +57,47 @@ trait IOPltfParams extends GenParams
   def useReqReg: Boolean  
   
   def nIrqBusBit: Int
+
+  def aPlic: PlicAbs
+  def usePlic: Boolean = (aPlic != null)
+  def pPlic: PlicParams = {
+    if (usePlic) {
+      PlicConfig(
+        isSim = isSim,
+
+        nHart = nHart,
+        nDataByte = nDataByte,
+        
+        nContext = nContext,
+        nSource = nIrqBusBit,
+
+        pAbs = aPlic
+      )
+    } else {
+      return null
+    }
+  }
+
+  def aSwIrq: SwIrqAbs
+  def useSwIrq: Boolean = (aSwIrq != null)
+  def pSwIrq: SwIrqParams = {
+    if (useSwIrq) {
+      SwIrqConfig(
+        isSim = isSim,
+
+        nHart = nHart,
+        nContext = nContext,
+        nDataByte = nDataByte,
+
+        pAbs = aSwIrq
+      )
+    } else {
+      return null
+    }
+  }
+
+
   def aPeriph: Array[PeriphAbs]
-  def nPlicOffset: String
-  def usePlic: Boolean = (nPlicOffset != "")
-  def nPlicSource: Int = nIrqBusBit
-  def nPlicPrio: Int
-  def nSwIrqOffset: String
-  def useSwIrq: Boolean  = (nSwIrqOffset != "")
 
   def aPAdvTimer: Array[AdvTimerAbs] = {
     var v_apat = Array[AdvTimerAbs]()
@@ -408,30 +442,11 @@ trait IOPltfParams extends GenParams
     return v_pd32
   }
 
-  def pPlic: PlicParams = new PlicConfig (
-    isSim = isSim,
-
-    nHart = nHart,
-    nDataByte = nDataByte,
-
-    nContext = nContext,
-    nSource = nPlicSource,
-    nPrio = nPlicPrio
-  )
-  
-  def pSwIrq: SwIrqParams = new SwIrqConfig (
-    isSim = isSim,
-
-    nHart = nHart,
-    nContext = nContext,
-    nDataByte = nDataByte
-  )
-
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
-    if (usePlic) pr = pr :+ Array(BigInt(nPlicOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
-    if (useSwIrq) pr = pr :+ Array(BigInt(nSwIrqOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
+    if (usePlic) pr = pr :+ Array(BigInt(pPlic.nMMapOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
+    if (useSwIrq) pr = pr :+ Array(BigInt(pSwIrq.nMMapOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
     for (pat <- 0 until nPAdvTimer) {
       pr = pr :+ Array(BigInt(pPAdvTimer(pat).nMMapOffset.substring(1), 16), BigInt(pPAdvTimer(pat).nMMapByte))
     }
@@ -543,10 +558,9 @@ case class IOPltfConfig (
 
   useReqReg: Boolean,
   nIrqBusBit: Int,
+  aPlic: PlicAbs,
+  aSwIrq: SwIrqAbs,
   aPeriph: Array[PeriphAbs],
-  nPlicOffset: String,
-  nPlicPrio: Int,
-  nSwIrqOffset: String
 ) extends IOPltfParams
 
 case class IOPltfAbs (
@@ -554,10 +568,9 @@ case class IOPltfAbs (
 
   useReqReg: Boolean,
   nIrqBusBit: Int,
-  aPeriph: Array[PeriphAbs],
-  nPlicOffset: String,
-  nPlicPrio: Int,
-  nSwIrqOffset: String
+  aPlic: PlicAbs,
+  aSwIrq: SwIrqAbs,
+  aPeriph: Array[PeriphAbs]
 )
 
 // ******************************
@@ -583,6 +596,14 @@ object IOPltfConfig {
 
     useReqReg: Boolean = false,
     nIrqBusBit: Int = 32,
+    aPlic: PlicAbs = new PlicAbs(
+      nMMapOffset = "h00000000",
+
+      nPrio = 8
+    ),
+    aSwIrq: SwIrqAbs = new SwIrqAbs(
+      nMMapOffset = "h04000000"
+    ),
     aPeriph: Array[PeriphAbs] = Array(
       new AdvTimerAbs(
         nMMapOffset = "h04010000",
@@ -651,10 +672,7 @@ object IOPltfConfig {
         nMMapOffset = "h04800010",
         nBufferDepth = 8
       )
-    ),
-    nPlicOffset: String = "h00000000",
-    nPlicPrio: Int = 8,
-    nSwIrqOffset: String = "h04000000"
+    )
   ): IOPltfConfig = new IOPltfConfig(
     pPort = pPort,
 
@@ -666,10 +684,9 @@ object IOPltfConfig {
 
     useReqReg = useReqReg,
     nIrqBusBit = nIrqBusBit,
-    aPeriph = aPeriph,
-    nPlicOffset = nPlicOffset,
-    nPlicPrio = nPlicPrio,
-    nSwIrqOffset = nSwIrqOffset
+    aPlic = aPlic,
+    aSwIrq = aSwIrq,
+    aPeriph = aPeriph
   )
 
   def apply (
@@ -692,10 +709,9 @@ object IOPltfConfig {
 
     useReqReg = pAbs.useReqReg,
     nIrqBusBit = pAbs.nIrqBusBit,
-    aPeriph = pAbs.aPeriph,
-    nPlicOffset = pAbs.nPlicOffset,
-    nPlicPrio = pAbs.nPlicPrio,
-    nSwIrqOffset = pAbs.nSwIrqOffset
+    aPlic = pAbs.aPlic,
+    aSwIrq = pAbs.aSwIrq,
+    aPeriph = pAbs.aPeriph
   )
 
   def Default: IOPltfParams = IOPltfConfig()

@@ -1,13 +1,13 @@
 /*
- * File: params.scala
+ * File: params.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-19 10:08:28 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2025-07-30 08:23:23 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -20,7 +20,9 @@ import chisel3.util._
 
 import herd.io.periph._
 
-
+// ******************************
+//           PARAMETERS
+// ******************************
 trait PlicParams extends PeriphParams {  
   def isSim: Boolean
 
@@ -28,7 +30,7 @@ trait PlicParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
@@ -37,13 +39,80 @@ trait PlicParams extends PeriphParams {
   def nPrio: Int
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class PlicConfig (
   isSim: Boolean,
 
   nHart: Int,
   nDataByte: Int,
 
+  nMMapOffset: String,
+
   nContext: Int,
   nSource: Int,
   nPrio: Int
 ) extends PlicParams
+
+case class PlicAbs (
+  nMMapOffset: String,
+
+  nPrio: Int
+) extends PeriphAbs {
+  def name: String = "PLIC"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object PlicConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nHart: Int = 1,
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+
+    nContext: Int = 2,
+    nSource: Int = 32,
+    nPrio: Int = 16
+  ): PlicConfig = new PlicConfig(
+    isSim = isSim,
+
+    nHart = nHart,
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+
+    nContext = nContext,
+    nSource = nSource,
+    nPrio = nPrio
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nHart: Int,
+    nDataByte: Int,
+
+    nContext: Int,
+    nSource: Int,
+
+    pAbs: PlicAbs
+  ): PlicConfig = new PlicConfig(
+    isSim = isSim,
+
+    nHart = nHart,
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+
+    nContext = nContext,
+    nSource = nSource,
+    nPrio = pAbs.nPrio
+  )
+
+  def Default: PlicParams = PlicConfig()
+}

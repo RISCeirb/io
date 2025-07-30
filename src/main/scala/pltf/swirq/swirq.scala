@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-25 06:51:03 pm                                       *
+ * Last Modified: 2025-07-30 08:29:13 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -70,7 +70,7 @@ class SwIrq (p: SwIrqParams) extends Module {
 
 object SwIrq extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new SwIrq(SwIrqConfigBase),
+    new SwIrq(SwIrqConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

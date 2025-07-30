@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 04:23:59 pm                                       *
+ * Last Modified: 2025-07-30 08:49:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -113,9 +113,9 @@ class MMap (p: IOPltfParams) extends Module {
     }
   }
 
-  def doReq(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doReq(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       mmapio.read.en := w_req_mask
@@ -133,9 +133,9 @@ class MMap (p: IOPltfParams) extends Module {
     }
   }
 
-  def doAck(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doAck(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       w_rdata := mmapio.read.data
@@ -177,12 +177,8 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  if (p.usePlic) {
-    doDefault                       (                 io.b_plic.get   )
-  }  
-  if (p.useSwIrq) {
-    doDefault                       (                 io.b_swirq.get   )
-  }  
+  if (p.usePlic) doDefault              (                 io.b_plic.get   )
+  if (p.useSwIrq) doDefault             (                 io.b_swirq.get  )
   doDefaultArray  [AdvTimerParams     ] (p.pPAdvTimer,    io.b_padvtimer  )
   doDefaultArray  [TimerParams        ] (p.pPTimer,       io.b_ptimer     )
   doDefaultArray  [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
@@ -233,12 +229,8 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  if (p.usePlic) {
-    doReq                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
-  }
-  if (p.useSwIrq) {
-    doReq                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
-  }
+  if (p.usePlic) doReq              (p.pPlic,         io.b_plic.get   )
+  if (p.useSwIrq) doReq             (p.pSwIrq,        io.b_swirq.get  )
   doReqArray  [AdvTimerParams     ] (p.pPAdvTimer,    io.b_padvtimer  )
   doReqArray  [TimerParams        ] (p.pPTimer,       io.b_ptimer     )
   doReqArray  [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
@@ -318,12 +310,8 @@ class MMap (p: IOPltfParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  if (p.usePlic) {
-    doAck                       (p.pPlic,         p.nPlicOffset,        io.b_plic.get   )
-  }
-  if (p.useSwIrq) {
-    doAck                       (p.pSwIrq,        p.nSwIrqOffset,       io.b_swirq.get   )
-  }
+  if (p.usePlic) doAck              (p.pPlic,         io.b_plic.get   )
+  if (p.useSwIrq) doAck             (p.pSwIrq,        io.b_swirq.get  )
   doAckArray  [AdvTimerParams     ] (p.pPAdvTimer,    io.b_padvtimer  )
   doAckArray  [TimerParams        ] (p.pPTimer,       io.b_ptimer     )
   doAckArray  [Gpio32Params       ] (p.pGpio32,       io.b_gpio32     )
