@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-07 08:54:49 pm                                       *
+ * Last Modified: 2025-07-31 07:23:04 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -22,6 +22,9 @@ import scala.math._
 import herd.common.gen._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait PeriphParams extends GenParams {
   def name: String = ""
   def isSim: Boolean
@@ -36,6 +39,9 @@ trait PeriphParams extends GenParams {
   def nMMapAddrBit: Int = log2Ceil(nMMapByte)
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 trait PeriphAbs {
   def name: String
   
