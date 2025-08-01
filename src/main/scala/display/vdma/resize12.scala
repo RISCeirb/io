@@ -3,11 +3,11 @@
  * Created Date: 2023-09-12 12:03:05 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-12 09:59:54 am                                       *
+ * Last Modified: 2025-07-31 02:14:59 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -143,7 +143,7 @@ class Resize12 (p: VdmaParams) extends Module {
 
 object Resize12 extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Resize12(VdmaConfigBase),
+    new Resize12(VdmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

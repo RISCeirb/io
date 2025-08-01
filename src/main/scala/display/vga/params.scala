@@ -3,11 +3,11 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-28 02:51:02 pm                                       *
+ * Last Modified: 2025-07-31 02:14:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -21,7 +21,9 @@ import scala.math._
 
 import herd.common.gen._
 
-
+// ******************************
+//           PARAMETERS
+// ******************************
 trait VgaParams extends GenParams {
   def isSim: Boolean
 
@@ -42,6 +44,9 @@ trait VgaParams extends GenParams {
   }
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class VgaConfig (
   isSim: Boolean,
 
@@ -50,3 +55,30 @@ case class VgaConfig (
   nBufferDepth: Int,
   nBufferSync: Int
 ) extends VgaParams
+
+// ******************************
+//             OBJECT
+// ******************************
+object VgaConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    hasRes: Array[String] = Array(
+      "1920x1080p 60Hz",
+      "1280x720p 60Hz",
+      "800x600p 60Hz"
+    ),
+    nInPx: Int = 8,
+    nBufferDepth: Int = 8,
+    nBufferSync: Int = 2
+  ): VgaConfig = new VgaConfig(
+    isSim = isSim,
+
+    hasRes = hasRes,
+    nInPx = nInPx,
+    nBufferDepth = nBufferDepth,
+    nBufferSync = nBufferSync
+  )
+
+  def Default: VgaParams = VgaConfig()
+}

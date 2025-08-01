@@ -3,11 +3,11 @@
  * Created Date: 2023-09-14 07:57:29 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 10:44:53 am                                       *
+ * Last Modified: 2025-07-31 02:14:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -46,7 +46,7 @@ class Vdma (p: VdmaParams) extends Module {
 
 object Vdma extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Vdma(VdmaConfigBase),
+    new Vdma(VdmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

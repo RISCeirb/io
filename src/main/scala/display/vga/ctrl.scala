@@ -3,11 +3,11 @@
  * Created Date: 2023-09-12 08:26:45 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 08:28:45 am                                       *
+ * Last Modified: 2025-07-31 02:14:51 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -86,7 +86,7 @@ class Ctrl (p: VgaParams) extends Module {
 
 object Ctrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Ctrl(VgaConfigBase),
+    new Ctrl(VgaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

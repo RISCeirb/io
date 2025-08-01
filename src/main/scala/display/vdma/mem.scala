@@ -3,7 +3,7 @@
  * Created Date: 2023-09-14 08:00:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-02-20 12:20:30 pm                                       *
+ * Last Modified: 2025-07-31 02:15:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -118,7 +118,7 @@ class VdmaMem (p: VdmaParams) extends Module {
 
 object VdmaMem extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new VdmaMem(VdmaConfigBase),
+    new VdmaMem(VdmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

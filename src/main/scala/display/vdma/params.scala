@@ -3,11 +3,11 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 10:56:19 am                                       *
+ * Last Modified: 2025-07-31 02:17:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -22,7 +22,9 @@ import scala.math._
 import herd.common.gen._
 import herd.common.mem.milk._
 
-
+// ******************************
+//           PARAMETERS
+// ******************************
 trait VdmaParams extends GenParams {
   def pMilk: MilkParams
 
@@ -40,9 +42,39 @@ trait VdmaParams extends GenParams {
   def n16Data: Int = (nDataByte / 2)
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class VdmaConfig (
   pMilk: MilkParams, 
 
   nMemFifoDepth: Int,
   nPxMax: Int
 ) extends VdmaParams
+
+// ******************************
+//             OBJECT
+// ******************************
+object VdmaConfig {
+  def apply(
+    pMilk: MilkParams = new MilkConfig(
+      isSim = true,  
+
+      readOnly = false,
+      nHart = 1,
+      nAddrBit = 32,
+      useAmo = false,
+      nDataByte = 16
+    ),
+
+    nMemFifoDepth: Int = 4,
+    nPxMax: Int = 480000
+  ): VdmaConfig = new VdmaConfig(
+    pMilk = pMilk,
+
+    nMemFifoDepth = nMemFifoDepth,
+    nPxMax = nPxMax
+  )
+
+  def Default: VdmaConfig = VdmaConfig()
+}

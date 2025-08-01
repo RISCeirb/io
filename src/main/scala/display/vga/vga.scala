@@ -3,11 +3,11 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-28 03:10:25 pm                                       *
+ * Last Modified: 2025-07-31 02:14:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -78,7 +78,7 @@ class Vga (p: VgaParams) extends Module {
 
 object Vga extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Vga(VgaConfigBase),
+    new Vga(VgaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
