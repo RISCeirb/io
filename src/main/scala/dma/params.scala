@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-31 02:36:40 pm                                       *
+ * Last Modified: 2025-08-04 09:38:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,6 +37,7 @@ trait DmaParams extends PeriphParams
   def nHart: Int = 1
   def nAddrBit: Int
   def nAddrBase: String
+  def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
 
   def useMMap: Boolean = true

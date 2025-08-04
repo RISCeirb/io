@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 09:56:50 am                                       *
+ * Last Modified: 2025-08-04 09:38:28 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -50,6 +50,7 @@ trait IOPltfParams extends GenParams
   def nContext: Int
   def nAddrBit: Int
   def nAddrBase: String
+  def hasData: String = "RW"
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly

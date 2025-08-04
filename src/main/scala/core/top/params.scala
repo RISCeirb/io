@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 04:26:17 pm                                       *
+ * Last Modified: 2025-08-04 09:39:04 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -45,6 +45,7 @@ trait IOCoreParams extends MilkMemParams
   def nHart: Int = nIdHart.size
   def nAddrBit: Int
   def nAddrBase: String
+  def hasData: String = "RW"
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly

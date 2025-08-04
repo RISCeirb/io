@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-31 02:38:09 pm                                       *
+ * Last Modified: 2025-08-04 09:38:43 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -38,6 +38,7 @@ trait DisplayParams extends PeriphParams
   def nHart: Int = 1
   def nAddrBit: Int
   def nAddrBase: String
+  def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
 
   def useMMap: Boolean = true
