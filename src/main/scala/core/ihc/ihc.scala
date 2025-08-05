@@ -3,7 +3,7 @@
  * Created Date: 2025-02-27 08:29:08 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-03-01 07:07:56 am                                       *
+ * Last Modified: 2025-08-04 01:25:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * Email: mathieu.escouteloup@ims-bordeaux.com                                 *
  * -----                                                                       *
@@ -189,7 +189,7 @@ class Ihc (p: IhcParams) extends Module {
 
 object Ihc extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Ihc(IhcConfigBase),
+    new Ihc(IhcConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

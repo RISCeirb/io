@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 11:27:27 am                                       *
+ * Last Modified: 2025-08-05 09:19:01 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,19 +34,19 @@ class MMap (p: IOCoreParams) extends Module {
   val io = IO(new Bundle {        
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_mtimer = Flipped(new PeriphMMapIO(p.pMTimer))
+    val b_mtimer = if (p.useMTimer) Some(Flipped(new PeriphMMapIO(p.pMTimer))) else None
     val b_cadvtimer = MixedVec((0 until p.nCAdvTimer) map {
       cat => Flipped(new PeriphMMapIO(p.pCAdvTimer(cat)))
     })
     val b_ctimer = MixedVec((0 until p.nCTimer) map {
       ct => Flipped(new PeriphMMapIO(p.pCTimer(ct)))
     })
-    val b_pma = Flipped(new PeriphMMapIO(p.pPma))
-    val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
+    val b_pma = if (p.usePma) Some(Flipped(new PeriphMMapIO(p.pPma))) else None
+    val b_hpm = if (p.useHpm) Some(Flipped(new PeriphMMapIO(p.pHpm))) else None
     val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
     })
-    val b_ihc = Flipped(new PeriphMMapIO(p.pIhc))
+    val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
   })
 
   // ******************************
@@ -76,9 +76,9 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  def doReq(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doReq(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       mmapio.read.en := w_req_mask
@@ -96,9 +96,9 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  def doAck(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doAck(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       w_rdata := mmapio.read.data
@@ -140,13 +140,13 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  doDefault                         (               io.b_mtimer )
+  if (p.useMTimer)doDefault         (               io.b_mtimer.get )
   doDefaultArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
   doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
-  doDefault                         (               io.b_pma    )
-  doDefault                         (               io.b_hpm    )
+  if (p.usePma) doDefault           (               io.b_pma.get    )
+  if (p.useHpm) doDefault           (               io.b_hpm.get    )
   doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  doDefault                         (               io.b_ihc    )
+  if (p.useIhc) doDefault           (               io.b_ihc.get    )
 
   // ******************************
   //              REQ
@@ -185,13 +185,13 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                         (p.pMTimer,       p.nMTimerOffset,      io.b_mtimer   )
+  if (p.useMTimer) doReq        (p.pMTimer,       io.b_mtimer.get )
   doReqArray  [AdvTimerParams ] (p.pCAdvTimer,    io.b_cadvtimer  )
   doReqArray  [TimerParams    ] (p.pCTimer,       io.b_ctimer     )
-  doReq                         (p.pPma,          p.nPmaOffset,         io.b_pma      )
-  doReq                         (p.pHpm,          p.nHpmOffset,         io.b_hpm      )
+  if (p.usePma) doReq           (p.pPma,          io.b_pma.get    )
+  if (p.useHpm) doReq           (p.pHpm,          io.b_hpm.get    )
   doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
-  doReq                         (p.pIhc,          p.nIhcOffset,         io.b_ihc      )
+  if (p.useIhc) doReq           (p.pIhc,          io.b_ihc.get    )
 
   // ******************************
   //             ACK
@@ -259,13 +259,13 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                         (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
+  if (p.useMTimer) doAck        (p.pMTimer,     io.b_mtimer.get )
   doAckArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
   doAckArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
-  doAck                         (p.pPma,        p.nPmaOffset,         io.b_pma      )
-  doAck                         (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
+  if (p.usePma) doAck           (p.pPma,        io.b_pma.get    )
+  if (p.useHpm) doAck           (p.pHpm,        io.b_hpm.get    )
   doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  doAck                         (p.pIhc,        p.nIhcOffset,         io.b_ihc      )
+  if (p.useIhc) doAck           (p.pIhc,        io.b_ihc.get    )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait

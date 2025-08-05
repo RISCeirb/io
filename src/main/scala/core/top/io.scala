@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 04:19:10 pm                                       *
+ * Last Modified: 2025-08-05 09:22:47 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -52,13 +52,13 @@ class IOCore (p: IOCoreParams) extends Module {
     val i_hpc_mem = Input(Vec(p.nHart, new HpcMemoryBus(p.nL1IPort, p.nL1DPort, p.nL2Port)))
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     val b_ihc_in = MixedVec((0 until p.nHart) map { 
-      h0 => MixedVec((0 until p.pIhc.nInHart(h0)) map { 
-        h1 => Flipped(new GenRVIO(p, UInt(0.W), UInt((p.pIhc.pIn(h0)(h1).nDataByte * 8).W))) 
+      h0 => MixedVec((0 until p.nIhcInHart(h0)) map { 
+        h1 => Flipped(new GenRVIO(p, UInt(0.W), UInt((p.pIhcIn(h0)(h1).nDataByte * 8).W))) 
       })
     })
     val b_ihc_out = MixedVec((0 until p.nHart) map { 
-      h0 => MixedVec((0 until p.pIhc.nOutHart(h0)) map { 
-        h1 => new GenRVIO(p, UInt(0.W), UInt((p.pIhc.pOut(h0)(h1).nDataByte * 8).W)) 
+      h0 => MixedVec((0 until p.nIhcOutHart(h0)) map { 
+        h1 => new GenRVIO(p, UInt(0.W), UInt((p.pIhcOut(h0)(h1).nDataByte * 8).W)) 
       })
     })
     
@@ -74,7 +74,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   val m_mmap = Module(new MMap(p))
   val m_clint = Module(new Clint(p))
-  val m_mtimer = Module(new Timer(p.pMTimer))
+  val m_mtimer = if (p.useMTimer) Some(Module(new Timer(p.pMTimer))) else None
   val m_cadvtimer = Seq.tabulate(p.nCAdvTimer) { cat =>
     val m_cadvtimer = Module(new AdvTimer(p.pCAdvTimer(cat)))
     m_cadvtimer
@@ -82,14 +82,14 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_ctimer = Seq.tabulate(p.nCTimer) { ct =>
     val m_ctimer = Module(new Timer(p.pCTimer(ct)))
     m_ctimer
-  } 
-  val m_hpm = Module(new Hpm(p.pHpm))
-  val m_pma = Module(new Pma(p.pPma))
+  }
+  val m_hpm = if (p.useHpm) Some(Module(new Hpm(p.pHpm))) else None
+  val m_pma = if (p.usePma) Some(Module(new Pma(p.pPma))) else None
   val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { cmr =>
     val m_cmemreg = Module(new MemReg(p.pCMemReg(cmr)))
     m_cmemreg
   }
-  val m_ihc = Module(new Ihc(p.pIhc))
+  val m_ihc = if (p.useIhc) Some(Module(new Ihc(p.pIhc))) else None
 
   // ******************************
   //             MMAP 
@@ -108,7 +108,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // Machine level
   m_clint.io.i_irq(PRIVIRQ.MSI) := io.i_irq_msw
   m_clint.io.i_irq(PRIVIRQ.MEI) := io.i_irq_mext
-  m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.io.o_irq
+  if (p.useMTimer) m_clint.io.i_irq(PRIVIRQ.MTI) := m_mtimer.get.io.o_irq
 
   // Custom timers
   for (cat <- 0 until p.nCAdvTimer) {
@@ -131,7 +131,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //            TIMERS
   // ******************************
-  m_mtimer.io.b_mmap <> m_mmap.io.b_mtimer  
+  if (p.useMTimer) m_mtimer.get.io.b_mmap <> m_mmap.io.b_mtimer.get
 
   for (cat <- 0 until p.nCAdvTimer) {
     m_cadvtimer(cat).io.b_mmap <> m_mmap.io.b_cadvtimer(cat)
@@ -144,18 +144,28 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //              PMA
   // ******************************
-  m_pma.io.b_mmap <> m_mmap.io.b_pma  
+  if (p.usePma) {
+    m_pma.get.io.b_mmap <> m_mmap.io.b_pma.get
 
-  m_pma.io.b_port <> io.b_pma
+    m_pma.get.io.b_port <> io.b_pma
+  } else {
+    for (n <- 0 until p.nPmaPort) {
+      io.b_pma(n).cache := true.B
+    }
+  }
 
   // ******************************
   //              HPM
   // ******************************
-  m_hpm.io.b_mmap <> m_mmap.io.b_hpm  
+  if (p.useHpm) {
+    m_hpm.get.io.b_mmap <> m_mmap.io.b_hpm.get
 
-  m_hpm.io.i_pipe := io.i_hpc_pipe
-  m_hpm.io.i_mem := io.i_hpc_mem
-  io.o_hpm := m_hpm.io.o_csr
+    m_hpm.get.io.i_pipe := io.i_hpc_pipe
+    m_hpm.get.io.i_mem := io.i_hpc_mem
+    io.o_hpm := m_hpm.get.io.o_csr
+  } else {
+    io.o_hpm := 0.U.asTypeOf(io.o_hpm)
+  }
 
   // ******************************
   //             MEMREG
@@ -167,10 +177,26 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //              IHC
   // ******************************
-  m_ihc.io.b_mmap <> m_mmap.io.b_ihc
+  if (p.useIhc) {
+    m_ihc.get.io.b_mmap <> m_mmap.io.b_ihc.get
+  
+    m_ihc.get.io.b_in <> io.b_ihc_in
+    m_ihc.get.io.b_out <> io.b_ihc_out
+  } else {
+    for (h0 <- 0 until p.nHart) {
+      for (h1 <- 0 until p.nIhcInHart(h0)) {
+        io.b_ihc_in(h0)(h1).ready := true.B
+      }
+    }
 
-  m_ihc.io.b_in <> io.b_ihc_in
-  m_ihc.io.b_out <> io.b_ihc_out
+    for (h0 <- 0 until p.nHart) {
+      for (h1 <- 0 until p.nIhcOutHart(h0)) {
+        io.b_ihc_out(h0)(h1).valid := false.B
+        io.b_ihc_out(h0)(h1).hart := h0.U
+        io.b_ihc_out(h0)(h1).data.get := DontCare
+      }
+    }
+  }
   
   // ******************************
   //            REPORT
@@ -200,7 +226,7 @@ class IOCore (p: IOCoreParams) extends Module {
       println("  - " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0)) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)) + ": " + p.nPeriphName(num))
       threshold = p.nPeriphRange(num)(0) + p.nPeriphRange(num)(1)
     }
-    println("Inter Hart Connect (IHC):")
+    if (p.useIhc) println("Inter Hart Connect (IHC):")
     for (h <- 0 until p.nHart) {
       for (i <- p.hasIhcIn(h)) {
         println("  - (Hart " + h + " / ID 0x" + p.nIdHart(h).substring(1) + ") IN:  0x" + i.nIdHart.substring(1))
@@ -216,8 +242,12 @@ class IOCore (p: IOCoreParams) extends Module {
   //           SIMULATION
   // ******************************
   if (p.isSim) {
-    io.o_sim.get.hpc := m_hpm.io.o_sim.get
-
+    if (p.useHpm) {
+      io.o_sim.get.hpc := m_hpm.get.io.o_sim.get
+    } else {
+      io.o_sim.get.hpc := 0.U.asTypeOf(io.o_sim.get.hpc)
+    }
+    
     var v_cmr: Int = 0
     for (cmr0 <- 0 until p.aCMemReg.size) {
       for (cmr1 <- 0 until p.aCMemReg(cmr0).nReg) {

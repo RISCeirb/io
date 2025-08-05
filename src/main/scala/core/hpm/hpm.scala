@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:37:36 pm                                       *
+ * Last Modified: 2025-08-04 01:25:04 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -740,7 +740,7 @@ class Hpm(p: HpmParams) extends Module {
 
 object Hpm extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Hpm(HpmConfigBase),
+    new Hpm(HpmConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-20 04:16:23 pm                                       *
+ * Last Modified: 2025-08-04 04:59:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -21,6 +21,12 @@ import Array._
 
 import herd.io.periph._
 
+// ******************************
+//            PMA INIT
+// ******************************
+// ------------------------------
+//           PARAMETERS
+// ------------------------------
 trait PmaInitParams {
   def nBase: String
   def nByte: String
@@ -28,6 +34,9 @@ trait PmaInitParams {
   def useCache: Boolean
 }
 
+// ------------------------------
+//             CONFIG
+// ------------------------------
 case class PmaInitConfig (
   nBase: String,
   nByte: String,
@@ -35,6 +44,12 @@ case class PmaInitConfig (
   useCache: Boolean
 ) extends PmaInitParams
 
+// ******************************
+//              PMA
+// ******************************
+// ------------------------------
+//           PARAMETERS
+// ------------------------------
 trait PmaParams extends PeriphParams {
   def isSim: Boolean
 
@@ -43,14 +58,18 @@ trait PmaParams extends PeriphParams {
   def nDataByte: Int
 
   def useMMap: Boolean = true
-  def nMMapOffset: String = ""
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+
   def nPma: Int
   def pPmaInit: Array[PmaInitParams]
   def nPmaLowBit: Int
   def nPmaPort: Int
 }
 
+// ------------------------------
+//             CONFIG
+// ------------------------------
 case class PmaConfig (
   isSim: Boolean,
   
@@ -58,8 +77,93 @@ case class PmaConfig (
   nAddrBit: Int,
   nDataByte: Int,
 
+  nMMapOffset: String,
+
   nPma: Int,
   pPmaInit: Array[PmaInitParams],
   nPmaLowBit: Int,
   nPmaPort: Int
 ) extends PmaParams
+
+case class PmaAbs (
+  nMMapOffset: String,
+
+  nPma: Int,
+  pPmaInit: Array[PmaInitParams],
+  nPmaLowBit: Int
+) extends PeriphAbs {
+  def name: String = "Pma"
+}
+
+// ------------------------------
+//             OBJECT
+// ------------------------------
+object PmaConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nHart: Int = 1, 
+    nAddrBit: Int = 32,
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+
+    nPma: Int = 1,
+    pPmaInit: Array[PmaInitParams] = Array[PmaInitParams](
+      new PmaInitConfig(
+        nBase = "h18000000",
+        nByte = "h08000000",
+        isFixed = true,
+        useCache = false
+      ),
+      new PmaInitConfig(
+        nBase = "h28000000",
+        nByte = "h08000000",
+        isFixed = false,
+        useCache = false
+      )
+    ),
+    nPmaLowBit: Int = 16,
+    nPmaPort: Int = 2
+  ): PmaConfig = new PmaConfig(
+    isSim = isSim,
+
+    nHart = nHart, 
+    nAddrBit = nAddrBit,
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+
+    nPma = nPma,
+    pPmaInit = pPmaInit,
+    nPmaLowBit = nPmaLowBit,
+    nPmaPort = nPmaPort
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nHart: Int, 
+    nAddrBit: Int,
+    nDataByte: Int,
+
+    nPmaPort: Int,
+
+    pAbs: PmaAbs
+  ): PmaConfig = new PmaConfig(
+    isSim = isSim,
+
+    nHart = nHart, 
+    nAddrBit = nAddrBit,
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+
+    nPma = pAbs.nPma,
+    pPmaInit = pAbs.pPmaInit,
+    nPmaLowBit = pAbs.nPmaLowBit,
+    nPmaPort = nPmaPort
+  )
+
+  def Default: PmaParams = PmaConfig()
+}

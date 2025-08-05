@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 09:38:28 am                                       *
+ * Last Modified: 2025-08-04 04:55:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -63,7 +63,7 @@ trait IOPltfParams extends GenParams
   def usePlic: Boolean = (aPlic != null)
   def pPlic: PlicParams = {
     if (usePlic) {
-      PlicConfig(
+      return PlicConfig(
         isSim = isSim,
 
         nHart = nHart,
@@ -83,7 +83,7 @@ trait IOPltfParams extends GenParams
   def useSwIrq: Boolean = (aSwIrq != null)
   def pSwIrq: SwIrqParams = {
     if (useSwIrq) {
-      SwIrqConfig(
+      return SwIrqConfig(
         isSim = isSim,
 
         nHart = nHart,
