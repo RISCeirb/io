@@ -3,7 +3,7 @@
  * Created Date: 2025-02-27 08:29:08 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-02-27 03:59:00 pm                                       *
+ * Last Modified: 2025-08-05 01:43:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * Email: mathieu.escouteloup@ims-bordeaux.com                                 *
  * -----                                                                       *
@@ -43,7 +43,7 @@ class IhcBuffer (p: GenParams, nDataByte: Int, depth: Int) extends Module {
 
 object IhcBuffer extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new IhcBuffer(GenConfigBase, 4, 4),
+    new IhcBuffer(GenConfig.Default, 4, 4),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
