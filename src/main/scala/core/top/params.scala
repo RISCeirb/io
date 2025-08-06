@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-05 09:03:13 am                                       *
+ * Last Modified: 2025-08-06 02:25:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -227,7 +227,7 @@ trait IOCoreParams extends MilkMemParams
     }
     v_n
   }
-  def nIhcOutHartId: Array[String] = {
+  def nIhcOutIdHart: Array[String] = {
     var v_id: Array[String] = Array() 
      
     for (h <- 0 until nHart) {
@@ -248,7 +248,7 @@ trait IOCoreParams extends MilkMemParams
     var v_n: Array[Int] = Array()
 
     for (h <- 0 until nHart) {
-      v_n = v_n :+ BigInt(nIhcOutHartId(h).substring(1), 16).toInt + 1
+      v_n = v_n :+ BigInt(nIhcOutIdHart(h).substring(1), 16).toInt + 1
     }
 
     v_n

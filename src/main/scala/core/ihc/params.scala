@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-05 09:07:18 am                                       *
+ * Last Modified: 2025-08-06 02:25:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -108,7 +108,7 @@ trait IhcParams extends PeriphParams {
     }
     v_n
   }
-  def nOutHartId: Array[String] = {
+  def nOutIdHart: Array[String] = {
     var v_id: Array[String] = Array()
 
     for (h <- 0 until nHart) {
@@ -129,7 +129,7 @@ trait IhcParams extends PeriphParams {
     var v_n: Array[Int] = Array()
 
     for (h <- 0 until nHart) {
-      v_n = v_n :+ BigInt(nOutHartId(h).substring(1), 16).toInt + 1
+      v_n = v_n :+ BigInt(nOutIdHart(h).substring(1), 16).toInt + 1
     }
 
     v_n
