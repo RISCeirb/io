@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:35:35 am                                       *
+ * Last Modified: 2025-08-10 09:29:01 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -69,7 +69,7 @@ object PlowConfig {
     nHart: Int = 1,
     nDataByte: Int = 4,
 
-    hasPlow: String = "NO",
+    hasPlow: String = "DUAL",
 
     nMMapOffset: String = "h00000000"
   ): PlowConfig = new PlowConfig(
