@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:32:19 am                                       *
+ * Last Modified: 2025-08-10 03:51:24 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -61,7 +61,10 @@ trait DmaParams extends PeriphParams
     nHart = nHart,
     nAddrBit = nAddrBit,
     useAmo = false,
-    nDataByte = nMilkDataByte
+    nDataByte = nMilkDataByte,
+
+    useHw = useHw,
+    hasPlow = hasPlow
   )
 }
 

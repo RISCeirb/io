@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:28:40 am                                       *
+ * Last Modified: 2025-08-10 03:46:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -75,7 +75,10 @@ trait DisplayParams extends PeriphParams
     nHart = 1,
     nAddrBit = nAddrBit,
     useAmo = false,
-    nDataByte = nMilkDataByte
+    nDataByte = nMilkDataByte,
+
+    useHw = useHw,
+    hasPlow = hasPlow
   )
 
   def pVdma: VdmaParams = new VdmaConfig(

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:30:55 am                                       *
+ * Last Modified: 2025-08-10 03:51:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -191,7 +191,7 @@ class MMap (p: DmaParams, pPort: MilkParams) extends Module {
   // ******************************
   if (p.useHw) {
     for (h <- 0 until p.nHart) {
-      if (!p.readOnly)  {
+      if (!pPort.readOnly)  {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.get.io.b_hw.get(h).free
       } else {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      
@@ -218,7 +218,10 @@ object MMap extends App {
         nHart = 1,
         nAddrBit = 32,
         useAmo = false,
-        nDataByte = 4
+        nDataByte = 4,
+
+        useHw = false,
+        hasPlow = "NO"
       )
     ),
     firtoolOpts = Array.concat(

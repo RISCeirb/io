@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:28:05 am                                       *
+ * Last Modified: 2025-08-10 03:46:04 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -193,7 +193,7 @@ class MMap (p: DisplayParams) extends Module {
   // ******************************
   if (p.useHw) {
     for (h <- 0 until p.nHart) {
-      if (!p.readOnly)  {
+      if (!p.pPort(0).readOnly)  {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free & m_wmilk.get.io.b_hw.get(h).free
       } else {
         io.b_hw.get(h).free := m_req.io.b_hw.get(h).free & m_ack.io.b_hw.get(h).free      

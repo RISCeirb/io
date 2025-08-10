@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:28:55 am                                       *
+ * Last Modified: 2025-08-10 03:48:00 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -67,7 +67,10 @@ object VdmaConfig {
       nHart = 1,
       nAddrBit = 32,
       useAmo = false,
-      nDataByte = 16
+      nDataByte = 16,
+
+      useHw = false,
+      hasPlow = "NO"
     ),
 
     nMemFifoDepth: Int = 4,

@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:29:51 am                                       *
+ * Last Modified: 2025-08-10 03:50:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -502,7 +502,10 @@ object Dma extends App {
         nHart = 1,
         nAddrBit = 32,
         useAmo = false,
-        nDataByte = 4
+        nDataByte = 4,
+
+        useHw = false,
+        hasPlow = "NO"
       )
     ),
     firtoolOpts = Array.concat(

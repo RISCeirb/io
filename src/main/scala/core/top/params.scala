@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:24:05 am                                       *
+ * Last Modified: 2025-08-10 12:31:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -383,13 +383,18 @@ trait IOCoreParams extends MilkMemParams
     return v_pmr
   }
 
-  def pPlow: PlowParams = new PlowConfig (
+  def aPlow: PlowAbs = new PlowAbs(
+    nMMapOffset = "h00019000"
+  )
+  def pPlow: PlowParams = PlowConfig (
     isSim = isSim,
 
     nHart = nHart, 
     nDataByte = nDataByte,
 
-    hasPlow = hasPlow
+    hasPlow = hasPlow,
+
+    pAbs = aPlow
   )
 
   def nPeriphRange: Array[Array[BigInt]] = {
@@ -508,7 +513,10 @@ object IOCoreConfig {
       nHart = 2,
       nAddrBit = 32,
       useAmo = false,
-      nDataByte = 4
+      nDataByte = 4,
+
+      useHw = false,
+      hasPlow = "NO"
     )),
 
     isSim: Boolean = true,
