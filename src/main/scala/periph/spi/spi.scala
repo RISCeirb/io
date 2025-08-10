@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-18 10:53:29 am                                       *
+ * Last Modified: 2025-07-21 08:04:41 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -526,7 +526,7 @@ class Spi (p: SpiParams) extends Module {
 
 object SpiCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new SpiCtrl(SpiConfigBase),
+    new SpiCtrl(SpiConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -540,7 +540,7 @@ object SpiCtrl extends App {
 
 object Spi extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Spi(SpiConfigBase),
+    new Spi(SpiConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

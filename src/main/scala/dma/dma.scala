@@ -3,11 +3,11 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:21:49 pm                                       *
+ * Last Modified: 2025-08-10 08:29:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -23,13 +23,13 @@ import herd.common.gen._
 import herd.common.mem.milk._
 
 
-class Dma (p: DmaParams) extends Module {
+class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   require((p.nBufferDepth > p.nMilkDepth), "Dma buffer must be greater than buffers in master and slave.")
 
   val io =  IO( new Bundle {
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
-
-    val b_port = Flipped(new MilkIO(p.pPort(0)))
+    
+    val b_port = Flipped(new MilkIO(pPort))
 
     val o_irq = Output(Bool())
 
@@ -37,7 +37,7 @@ class Dma (p: DmaParams) extends Module {
     val b_smilk = new MilkIO(p.pMilk) 
   })
 
-  val m_mmap = Module(new MMap(p))
+  val m_mmap = Module(new MMap(p, pPort))
   val m_master = Module(new DmaMaster(p))
   val m_buf_req = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1, false))
   val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
@@ -474,9 +474,9 @@ class Dma (p: DmaParams) extends Module {
   // ******************************
   //             REPORT
   // ******************************
-  def report(): Unit = {
+  def report(n: Int): Unit = {
     println("------------------------------")
-    println("Controller: DMA")
+    println("Controller: DMA " + n)
     println("Data size: " + p.nDataBit)
     println("Address base: 0x" + p.nAddrBase.substring(1))
     println("Memory size: 0x" + p.nByte.substring(1))
@@ -493,7 +493,18 @@ class Dma (p: DmaParams) extends Module {
 
 object Dma extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Dma(DmaConfigBase),
+    new Dma(
+      DmaConfig.Default,
+      new MilkConfig(
+        isSim = true,
+        
+        readOnly = false,
+        nHart = 1,
+        nAddrBit = 32,
+        useAmo = false,
+        nDataByte = 4
+      )
+    ),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -1,30 +1,40 @@
 /*
- * File: config.scala                                                          *
+ * File: consts.scala                                                          *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 01:32:39 pm                                       *
+ * Last Modified: 2025-02-21 09:06:12 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.scratch
+package herd.io.core.pma
+
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 
-object ScratchConfigBase extends ScratchConfig (
-  isSim = true,
+// ******************************
+//            ADDRESS
+// ******************************
+object ADDR {
+  def RANGE     = 0x400
+  def NBIT      = log2Ceil(RANGE)
+
+  def PMA_MIN   = "h0000"
+  def PMA_MINL  = "h0000"
+  def PMA_MINH  = "h0004"
+  def PMA_MAX   = "h0008"
+  def PMA_MAXL  = "h0008"
+  def PMA_MAXH  = "h000c"
+  def PMA_ATT   = "h0010"
+}
+
   
-  nHart = 1,
-  nDataByte = 4,
-  
-  nReg = 4
-)
-

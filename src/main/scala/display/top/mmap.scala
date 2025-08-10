@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 11:48:45 am                                       *
+ * Last Modified: 2025-08-10 08:28:05 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -213,7 +213,7 @@ class MMap (p: DisplayParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(DisplayConfigBase),
+    new MMap(DisplayConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

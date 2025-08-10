@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-07-11 01:27:22 pm                                       *
+ * Last Modified: 2025-07-20 10:24:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -148,7 +148,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
 
 object Gpio32 extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Gpio32(Gpio32ConfigBase),
+    new Gpio32(Gpio32Config.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 10:29:35 pm                                       *
+ * Last Modified: 2025-07-30 02:53:47 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -129,7 +129,7 @@ class DmaSlaveSpi (p: DmaParams) extends Module {
 
 object DmaSlaveSpi extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaSlaveSpi(DmaConfigBase),
+    new DmaSlaveSpi(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

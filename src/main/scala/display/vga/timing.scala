@@ -3,11 +3,11 @@
  * Created Date: 2023-09-11 04:44:30 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-07-09 08:28:53 am                                       *
+ * Last Modified: 2025-07-31 02:14:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -142,7 +142,7 @@ class Timing(p: VgaParams) extends Module {
 
 object Timing extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Timing(VgaConfigBase),
+    new Timing(VgaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

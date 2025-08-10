@@ -3,11 +3,11 @@
  * Created Date: 2023-09-14 08:00:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-11-07 11:45:42 am                                       *
+ * Last Modified: 2025-08-10 08:28:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -76,6 +76,7 @@ class VdmaMem (p: VdmaParams) extends Module {
   io.b_milk.req.ctrl.op := 0.B
   io.b_milk.req.ctrl.size := SIZE.toSize(p.nDataBit).U
   io.b_milk.req.ctrl.addr := r_addr
+  io.b_milk.req.ctrl.cache := true.B
 
   // ------------------------------
   //              FIFO
@@ -117,7 +118,7 @@ class VdmaMem (p: VdmaParams) extends Module {
 
 object VdmaMem extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new VdmaMem(VdmaConfigBase),
+    new VdmaMem(VdmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

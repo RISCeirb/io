@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-02 12:50:42 pm                                       *
+ * Last Modified: 2025-07-28 01:27:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -233,7 +233,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
 
 object AdvTimer extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new AdvTimer(AdvTimerConfigBase),
+    new AdvTimer(AdvTimerConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

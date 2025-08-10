@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-12-11 04:55:25 pm                                       *
+ * Last Modified: 2025-08-10 08:27:54 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,7 +22,8 @@ import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.periph._
-import herd.io.periph.scratch._
+import herd.io.periph.advtimer._
+import herd.io.periph.memreg._
 import herd.io.periph.timer._
 import herd.io.periph.plow._
 
@@ -36,13 +37,20 @@ class MMap (p: IOCoreParams) extends Module {
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
-    val b_mtimer = Flipped(new PeriphMMapIO(p.pMTimer))
-    val b_ctimer = MixedVec(for (pct <- p.pCTimer) yield {
-        Flipped(new PeriphMMapIO(pct))
+    val b_mtimer = if (p.useMTimer) Some(Flipped(new PeriphMMapIO(p.pMTimer))) else None
+    val b_cadvtimer = MixedVec((0 until p.nCAdvTimer) map {
+      cat => Flipped(new PeriphMMapIO(p.pCAdvTimer(cat)))
     })
-    val b_hpm = Flipped(new PeriphMMapIO(p.pHpm))
-    val b_scratch = Flipped(new PeriphMMapIO(p.pScratch))
+    val b_ctimer = MixedVec((0 until p.nCTimer) map {
+      ct => Flipped(new PeriphMMapIO(p.pCTimer(ct)))
+    })
+    val b_pma = if (p.usePma) Some(Flipped(new PeriphMMapIO(p.pPma))) else None
+    val b_hpm = if (p.useHpm) Some(Flipped(new PeriphMMapIO(p.pHpm))) else None
+    val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
+      cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
+    })
     val b_plow = if (p.usePlow && p.usePlowRandom) Some(Flipped(new PeriphMMapIO(p.pPlow))) else None
+    val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
   })
 
   // ******************************
@@ -72,19 +80,19 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  def doReq(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doReq(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       mmapio.read.en := w_req_mask
     }       
   }
 
-  def doReqArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doReqArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
 
       when (w_req.valid & w_req.ctrl.get.ra & w_req.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
         mmapio(s).read.en := w_req_mask
@@ -92,9 +100,9 @@ class MMap (p: IOCoreParams) extends Module {
     }
   }
 
-  def doAck(pp: PeriphParams, offset: String, mmapio: PeriphMMapIO): Unit = {
+  def doAck(pp: PeriphParams, mmapio: PeriphMMapIO): Unit = {
     val w_addr = Wire(UInt(p.nAddrBit.W))
-    w_addr := p.nAddrBase.U + offset.U
+    w_addr := p.nAddrBase.U + pp.nMMapOffset.U
 
     when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp.nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp.nMMapAddrBit)) {
       w_rdata := mmapio.read.data
@@ -107,10 +115,10 @@ class MMap (p: IOCoreParams) extends Module {
     }   
   }
 
-  def doAckArray[T <: PeriphParams](pp: Array[T], offset: Array[String], mmapio: MixedVec[PeriphMMapIO]): Unit = {
+  def doAckArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       val w_addr = Wire(UInt(p.nAddrBit.W))
-      w_addr := p.nAddrBase.U + offset(s).U
+      w_addr := p.nAddrBase.U + pp(s).nMMapOffset.U
 
       when (w_ack.ctrl.get.addr(p.nAddrBit - 1, pp(s).nMMapAddrBit) === w_addr(p.nAddrBit - 1, pp(s).nMMapAddrBit)) {
         w_rdata := mmapio(s).read.data
@@ -136,13 +144,16 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   //          DEFAULT I/Os
   // ******************************
-  doDefault                         (               io.b_mtimer   )
-  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer   )
-  doDefault                         (               io.b_hpm      )
-  doDefault                         (               io.b_scratch  )
+  if (p.useMTimer) doDefault        (               io.b_mtimer.get )
+  doDefaultArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
+  doDefaultArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
+  if (p.usePma) doDefault           (               io.b_pma.get    )
+  if (p.useHpm) doDefault           (               io.b_hpm.get    )
+  doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
   if (p.usePlow && p.usePlowRandom) {
-    doDefault                       (               io.b_plow.get )
+    doDefault                       (               io.b_plow.get   )
   }
+  if (p.useIhc) doDefault           (               io.b_ihc.get    )
 
   // ******************************
   //              REQ
@@ -182,13 +193,16 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //             READ
   // ------------------------------
-  doReq                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
-  doReqArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
-  doReq                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
-  doReq                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  if (p.useMTimer) doReq        (p.pMTimer,       io.b_mtimer.get )
+  doReqArray  [AdvTimerParams ] (p.pCAdvTimer,    io.b_cadvtimer  )
+  doReqArray  [TimerParams    ] (p.pCTimer,       io.b_ctimer     )
+  if (p.usePma) doReq           (p.pPma,          io.b_pma.get    )
+  if (p.useHpm) doReq           (p.pHpm,          io.b_hpm.get    )
+  doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
   if (p.usePlow && p.usePlowRandom) {
-    doReq                     (p.pPlow,       p.nPlowOffset,        io.b_plow.get )
+    doReq                       (p.pPlow,         io.b_plow.get   )
   }
+  if (p.useIhc) doReq           (p.pIhc,          io.b_ihc.get    )
 
   // ******************************
   //             ACK
@@ -259,13 +273,16 @@ class MMap (p: IOCoreParams) extends Module {
   // ------------------------------
   //       READ DATA / WRITE
   // ------------------------------
-  doAck                       (p.pMTimer,     p.nMTimerOffset,      io.b_mtimer   )
-  doAckArray  [TimerParams  ] (p.pCTimer,     p.nCTimerOffset,      io.b_ctimer   )
-  doAck                       (p.pHpm,        p.nHpmOffset,         io.b_hpm      )
-  doAck                       (p.pScratch,    p.nScratchOffset,     io.b_scratch  )
+  if (p.useMTimer) doAck        (p.pMTimer,     io.b_mtimer.get )
+  doAckArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
+  doAckArray  [TimerParams    ] (p.pCTimer,     io.b_ctimer     )
+  if (p.usePma) doAck           (p.pPma,        io.b_pma.get    )
+  if (p.useHpm) doAck           (p.pHpm,        io.b_hpm.get    )
+  doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
   if (p.usePlow && p.usePlowRandom) {
-    doAck                     (p.pPlow,       p.nPlowOffset,        io.b_plow.get )
+    doAck                       (p.pPlow,       io.b_plow.get   )
   }
+  if (p.useIhc) doAck           (p.pIhc,        io.b_ihc.get    )
 
   when (r_ack_rdata_av) {
     r_ack_rdata_av := w_ack_pwait
@@ -303,7 +320,7 @@ class MMap (p: IOCoreParams) extends Module {
 
 object MMap extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new MMap(IOCoreConfigBase),
+    new MMap(IOCoreConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

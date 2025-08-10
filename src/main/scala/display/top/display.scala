@@ -3,11 +3,11 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-08-21 09:58:21 am                                       *
+ * Last Modified: 2025-08-10 08:28:02 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -200,7 +200,7 @@ class Display (p: DisplayParams) extends Module {
 
 object Display extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Display(DisplayConfigBase),
+    new Display(DisplayConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

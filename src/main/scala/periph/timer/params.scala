@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:24:23 am                                       *
+ * Last Modified: 2025-08-10 08:37:24 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait TimerParams extends PeriphParams {
   def isSim: Boolean
 
@@ -32,11 +35,64 @@ trait TimerParams extends PeriphParams {
   def hasPlow: String = "NO"
   
   def useMMap: Boolean = true
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nIrqMap: Int 
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class TimerConfig (
   isSim: Boolean,
   
-  nDataByte: Int
+  nDataByte: Int,
+
+  nMMapOffset: String,
+  nIrqMap: Int
 ) extends TimerParams
+
+case class TimerAbs (
+  nMMapOffset: String,
+  nIrqMap: Int
+) extends PeriphAbs {
+  def name: String = "Timer"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object TimerConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+    nIrqMap: Int = 0
+  ): TimerConfig = new TimerConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+    nIrqMap = nIrqMap
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: TimerAbs
+  ): TimerConfig = new TimerConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+    nIrqMap = pAbs.nIrqMap
+  )
+
+  def Default: TimerParams = TimerConfig()
+}

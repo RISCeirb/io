@@ -1,13 +1,13 @@
 /*
- * File: wcounter.scala
+ * File: wcounter.scala                                                        *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-04-29 09:15:51 pm
- * Modified By: Mathieu Escouteloup
+ * Last Modified: 2025-08-04 01:36:31 pm                                       *
+ * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2023 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -71,7 +71,7 @@ class WCounter(p: HpmParams, nBit: Int, hasCnt: Array[Int]) extends Module {
 
 object WCounter extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new WCounter(HpmConfigBase, 8, Array(10, 20)),
+    new WCounter(HpmConfig.Default, 8, Array(10, 20)),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

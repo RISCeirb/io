@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:25:22 am                                       *
+ * Last Modified: 2025-08-10 08:32:19 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -24,43 +24,129 @@ import herd.common.mem.milk._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait DmaParams extends PeriphParams
                   with MilkMemParams {
+
+  def pPort: Array[MilkParams] = Array()
   
-  def pMilk: MilkParams
-  def pPort: Array[MilkParams]
-  
-  def isSim: Boolean = pMilk.isSim
+  def isSim: Boolean
   
   def nHart: Int = 1
-  def nAddrBit: Int = pMilk.nAddrBit
+  def nAddrBit: Int
   def nAddrBase: String
-  def nByte: String = "h00000100"
-  def nDataByte: Int = pMilk.nDataByte
-  def readOnly: Boolean = pMilk.readOnly
+  def hasData: String = "RW"
+  def nByte: String = "h" + ADDR.RANGE.toHexString
 
   def useHw: Boolean
   def hasPlow: String
 
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
+
   def useReqReg: Boolean
-  def nSpi: Int
+  def nMilkDataByte: Int
   def nMilkDepth: Int
   def nBufferDepth: Int
+
+  def nDataByte: Int = nMilkDataByte
+
+  def pMilk: MilkParams = new MilkConfig(
+    isSim = isSim,
+
+    readOnly = false,
+    nHart = nHart,
+    nAddrBit = nAddrBit,
+    useAmo = false,
+    nDataByte = nMilkDataByte
+  )
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class DmaConfig (
-  pMilk: MilkParams,
-  pPort: Array[MilkParams],
+  isSim: Boolean,
 
+  nAddrBit: Int,
   nAddrBase: String,
 
   useHw: Boolean,
   hasPlow: String,
   
   useReqReg: Boolean,
-  nSpi: Int,
+  nMilkDataByte: Int,
   nMilkDepth: Int,
   nBufferDepth: Int
 ) extends DmaParams
+
+case class DmaAbs (
+  nAddrBase: String,
+
+  useReqReg: Boolean,
+  nMilkDataByte: Int,
+  nMilkDepth: Int,
+  nBufferDepth: Int
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object DmaConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h1f000000",
+
+    useHw: Boolean = false,
+    hasPlow: String = "NO",
+
+    useReqReg: Boolean = true,
+    nMilkDataByte: Int = 8,
+    nMilkDepth: Int = 4,
+    nBufferDepth: Int = 8
+  ): DmaConfig = new DmaConfig(
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    useHw = useHw,
+    hasPlow = hasPlow,
+
+    useReqReg = useReqReg,
+    nMilkDataByte = nMilkDataByte,
+    nMilkDepth = nMilkDepth,
+    nBufferDepth = nBufferDepth
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nAddrBit: Int,
+
+    useHw: Boolean,
+    hasPlow: String,
+
+    pAbs: DmaAbs
+  ): DmaConfig = new DmaConfig(
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    useHw = useHw,
+    hasPlow = hasPlow,
+
+    useReqReg = pAbs.useReqReg,
+    nMilkDataByte = pAbs.nMilkDataByte,
+    nMilkDepth = pAbs.nMilkDepth,
+    nBufferDepth = pAbs.nBufferDepth
+  )
+
+  def Default: DmaParams= DmaConfig()
+}

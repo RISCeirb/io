@@ -1,46 +1,42 @@
 /*
- * File: params.scala                                                          *
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 11:54:57 am                                       *
+ * Last Modified: 2025-08-10 08:36:42 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.scratch
+package herd.io.periph.rclock
 
 import chisel3._
 import chisel3.util._
+import scala.math._
 
 import herd.common.gen._
-import herd.io.periph._
 
 
-trait ScratchParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int
-  def nDataByte: Int
-
-  def useHw: Boolean = false
-  def hasPlow: String = "NO"
-
-  def nReg: Int
-  def useMMap: Boolean = true
-  def nMMapByte: Int = ADDR.RANGE
+// ******************************
+//            CONTROL
+// ******************************
+class RClockConfigBus extends Bundle {
+  val en = Bool()
+  val cycle = UInt(32.W)
 }
 
-case class ScratchConfig (
-  isSim: Boolean,
-  
-  nHart: Int,
-  nDataByte: Int,
-  
-  nReg: Int
-) extends ScratchParams
+class RClockTimeBus extends Bundle {
+  val year = UInt(64.W)
+  val day = UInt(9.W)
+  val hour = UInt(5.W)
+  val min = UInt(6.W)
+  val sec = UInt(6.W)
+  val mill = UInt(20.W)
+  val count = UInt(32.W)
+  val tsc = UInt(64.W)
+}

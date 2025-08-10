@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-18 10:53:46 am                                       *
+ * Last Modified: 2025-07-20 02:25:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -170,7 +170,7 @@ class I2cCtrl (p: I2cParams) extends Module {
           r_fsm := s3RW
           m_bcnt.io.i_init := true.B
 
-          r_sda_out := ~r_ctrl.rw
+          r_sda_out := ~r_ctrl.rw()
         }.otherwise {
           m_bcnt.io.i_en := true.B
 
@@ -208,7 +208,7 @@ class I2cCtrl (p: I2cParams) extends Module {
 
           r_data := (r_data << 1.U)  
 
-          r_sda_eno := r_ctrl.rw    
+          r_sda_eno := r_ctrl.rw()    
           r_sda_out := r_data(7) 
         }.otherwise {
           r_fsm := s10STOP
@@ -238,7 +238,7 @@ class I2cCtrl (p: I2cParams) extends Module {
           r_fsm := s6DACK
           m_bcnt.io.i_init := true.B
 
-          when (r_ctrl.rw) {
+          when (r_ctrl.rw()) {
             r_sda_eno := false.B
             r_sda_out := true.B
           }.otherwise {
@@ -260,7 +260,7 @@ class I2cCtrl (p: I2cParams) extends Module {
     // ------------------------------
     is (s6DACK) {
       when (m_ccnt.io.o_val === (r_config.cycle - 2.U)) {
-        when (~r_ctrl.rw | ~r_sample) {
+        when (~r_ctrl.rw() | ~r_sample) {
           r_fsm := s7END
         }     
       }
@@ -281,13 +281,13 @@ class I2cCtrl (p: I2cParams) extends Module {
     // ------------------------------
     is (s7END) {
       io.b_in.ready := w_same | w_restart
-      io.b_out.valid := ~r_ctrl.rw
+      io.b_out.valid := ~r_ctrl.rw()
       when (w_same) {
         r_fsm := s5DATA    
 
         r_data := (io.b_in.data.get << 1.U)
 
-        r_sda_eno := r_ctrl.rw    
+        r_sda_eno := r_ctrl.rw()    
         r_sda_out := io.b_in.data.get(7) 
       }.elsewhen (w_restart) {
         r_fsm := s8RESTART    
@@ -555,7 +555,7 @@ class I2c (p: I2cParams) extends Module {
   // ******************************
   //         REQUEST COMMAND
   // ******************************
-  val w_is_write = m_cmd.io.b_out(0).ctrl.get.rw
+  val w_is_write = m_cmd.io.b_out(0).ctrl.get.rw()
 
   m_cmd.io.i_flush(0) := false.B
   m_tx.io.i_flush(0) := false.B
@@ -609,7 +609,7 @@ class I2c (p: I2cParams) extends Module {
 
 object I2cCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new I2cCtrl(I2cConfigBase),
+    new I2cCtrl(I2cConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -623,7 +623,7 @@ object I2cCtrl extends App {
 
 object I2c extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new I2c(I2cConfigBase),
+    new I2c(I2cConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

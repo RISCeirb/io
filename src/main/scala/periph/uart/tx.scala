@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-08-21 08:23:55 am                                       *
+ * Last Modified: 2025-07-20 10:25:18 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -189,7 +189,7 @@ class UartTx (p: UartParams) extends Module {
 
 object UartTx extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new UartTx(UartConfigBase),
+    new UartTx(UartConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

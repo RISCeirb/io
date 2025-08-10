@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-06 04:23:31 pm                                       *
+ * Last Modified: 2025-08-10 08:39:04 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -32,6 +32,8 @@ import herd.io.periph.uart._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
+import herd.io.periph.memreg._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
@@ -60,18 +62,13 @@ class IOPltf (p: IOPltfParams) extends Module {
 
     val o_pwm = Vec(p.nPAdvTimer, Output(Bool()))
     val b_gpio32 = Vec(p.nGpio32, new BiDirectIO(UInt(32.W)))
-//    val b_gpio = new BiDirectIO(UInt(p.nGpio.W))
-    val b_spi = MixedVec(
-      for (ps <- p.pSpi) yield {
-        new SpiIO(ps.nSlave)
-      }
-    )
+    val b_spi = MixedVec((0 until p.nSpi) map {
+      s => new SpiIO(p.pSpi(s).nSlave)
+    })
     val b_uart = Vec(p.nUart, new UartIO())
-    val b_i2c = MixedVec(
-      for (pi <- p.pI2c) yield {
-        Vec(pi.nChannel, new I2cIO())
-      }
-    )
+    val b_i2c = MixedVec((0 until p.nI2c) map {
+      i => Vec(p.pI2c(i).nChannel, new I2cIO())
+    })
     val o_seg7 = Vec(p.nScan7s, Output(Vec(8, Output(UInt(9.W)))))
     val b_ps2_kb = Vec(p.nPs2Keyboard, new Ps2IO())
 
@@ -93,47 +90,55 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   val m_mmap = Module(new MMap(p))
   val m_plic = if (p.usePlic) Some(Module(new Plic(p.pPlic))) else None
-  val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None
-  val m_padvtimer = for (pat <- p.pPAdvTimer) yield {
-    val m_padvtimer = Module(new AdvTimer(pat))
+  val m_swirq = if (p.useSwIrq) Some(Module(new SwIrq(p.pSwIrq))) else None 
+  val m_padvtimer = Seq.tabulate(p.nPAdvTimer) { pat =>
+    val m_padvtimer = Module(new AdvTimer(p.pPAdvTimer(pat)))
     m_padvtimer
-  } 
-  val m_ptimer = for (ppt <- p.pPTimer) yield {
-    val m_ptimer = Module(new Timer(ppt))
+  }
+  val m_ptimer = Seq.tabulate(p.nPTimer) { pt =>
+    val m_ptimer = Module(new Timer(p.pPTimer(pt)))
     m_ptimer
   } 
-  val m_gpio32 = for (pg32 <- p.pGpio32) yield {
-    val m_gpio32 = Module(new Gpio32(pg32))
+  val m_gpio32 = Seq.tabulate(p.nGpio32) { g32 =>
+    val m_gpio32 = Module(new Gpio32(p.pGpio32(g32)))
     m_gpio32
-  } 
-  val m_spi = for (ps <- p.pSpi) yield {
-    val m_spi = Module(new Spi(ps))
+  }
+  val m_spi = Seq.tabulate(p.nSpi) { s =>
+    val m_spi = Module(new Spi(p.pSpi(s)))
     m_spi
   } 
-  val m_uart = for (pu <- p.pUart) yield {
-    val m_uart = Module(new Uart(pu))
+  val m_uart = Seq.tabulate(p.nUart) { u =>
+    val m_uart = Module(new Uart(p.pUart(u)))
     m_uart
-  } 
-  val m_i2c = for (pi <- p.pI2c) yield {
-    val m_i2c = Module(new I2c(pi))
+  }
+  val m_i2c = Seq.tabulate(p.nI2c) { i =>
+    val m_i2c = Module(new I2c(p.pI2c(i)))
     m_i2c
-  } 
-  val m_scan7s = for (ps7 <- p.pScan7s) yield {
-    val m_scan7s = Module(new Scan7s(ps7))
+  }
+  val m_scan7s = Seq.tabulate(p.nScan7s) { s7 =>
+    val m_scan7s = Module(new Scan7s(p.pScan7s(s7)))
     m_scan7s
-  } 
-  val m_ps2_kb = for (ppk <- p.pPs2Keyboard) yield {
-    val m_ps2_kb = Module(new Ps2Keyboard(ppk))
+  }
+  val m_ps2_kb = Seq.tabulate(p.nPs2Keyboard) { pk =>
+    val m_ps2_kb = Module(new Ps2Keyboard(p.pPs2Keyboard(pk)))
     m_ps2_kb
-  } 
-  val m_eth_mac = for (pem <- p.pEthMac) yield {
-    val m_eth_mac = Module(new EthMac(pem))
+  }
+  val m_eth_mac = Seq.tabulate(p.nEthMac) { em =>
+    val m_eth_mac = Module(new EthMac(p.pEthMac(em)))
     m_eth_mac
+  }
+  val m_rorng = Seq.tabulate(p.nRORng) { ro =>
+    val m_rorng = Module(new RORng(p.pRORng(ro)))
+    m_rorng
   } 
-  val m_d32 = for (pd32 <- p.pD32) yield {
-    val m_d32 = Module(new D32(pd32))
+  val m_pmemreg = Seq.tabulate(p.aPMemReg.size) { pmr =>
+    val m_pmemreg = Module(new MemReg(p.pPMemReg(pmr)))
+    m_pmemreg
+  }
+  val m_d32 = Seq.tabulate(p.nD32) { d32 =>
+    val m_d32 = Module(new D32(p.pD32(d32)))
     m_d32
-  } 
+  }
 
   io.o_irq_bus := 0.U.asTypeOf(io.o_irq_bus)
 
@@ -168,39 +173,19 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_padvtimer(pat).io.b_mmap <> m_mmap.io.b_padvtimer(pat)
     io.o_pwm(pat) := m_padvtimer(pat).io.o_out
 
-    if (pat < p.nPAdvTimerIrqBus.size) {
-      io.o_irq_bus(p.nPAdvTimerIrqBus(pat)) := m_padvtimer(pat).io.o_irq
+    if ((p.pPAdvTimer(pat).nIrqMap > 0) && (p.pPAdvTimer(pat).nIrqMap < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPAdvTimer(pat).nIrqMap) := m_padvtimer(pat).io.o_irq
     }
   }
 
   for (pt <- 0 until p.nPTimer) {
     m_ptimer(pt).io.b_mmap <> m_mmap.io.b_ptimer(pt)
+
+    if ((p.pPTimer(pt).nIrqMap > 0) && (p.pPTimer(pt).nIrqMap < p.nIrqBusBit)) {
+      io.o_irq_bus(p.pPTimer(pt).nIrqMap) := m_ptimer(pt).io.o_irq
+    }
   }
-
-  // ******************************
-  //              GPIO
-  // ******************************
-//  val w_gpio_eno = Wire(Vec(p.nGpio, Bool()))
-//  val w_gpio_out = Wire(Vec(p.nGpio, Bool()))
-//
-//  var g: Int = 0
-//  for (g32 <- 0 until p.nGpio32) {
-//    m_gpio32(g32).io.b_mmap <> m_mmap.io.b_gpio32(g32)
-//
-//    for (g32_g <- 0 until 32) {
-//      w_gpio_eno(g + g32_g) := (m_gpio32(g32).io.b_gpio.mode(g32_g) === GPIO32MODE.OUT)
-//      w_gpio_out(g + g32_g) := m_gpio32(g32).io.b_gpio.dout(g32_g)
-//    }
-//
-//    m_gpio32(g32).io.b_gpio.din := io.b_gpio.in((g32 + 1) * 32 - 1, g32 * 32)
-//
-//    g = g +32    
-//  }
-//
-//  io.b_gpio.eno := w_gpio_eno.asUInt
-//  io.b_gpio.out := w_gpio_out.asUInt
   
-
   // ******************************
   //            GPIO 32
   // ******************************
@@ -257,6 +242,20 @@ class IOPltf (p: IOPltfParams) extends Module {
     m_ps2_kb(pk).io.b_mmap.get <> m_mmap.io.b_ps2_kb(pk)
     m_ps2_kb(pk).io.b_ps2 <> io.b_ps2_kb(pk)
   }  
+
+  // ******************************
+  //             RO RNG
+  // ******************************
+  for (ro <- 0 until p.nRORng) {
+    m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
+  } 
+
+  // ******************************
+  //        MEMORY REGISTER
+  // ******************************
+  for (pmr <- 0 until p.aPMemReg.size) {
+    m_pmemreg(pmr).io.b_mmap <> m_mmap.io.b_pmemreg(pmr)
+  }
 
   // ******************************
   //         ETHERNET MAC
@@ -324,7 +323,7 @@ class IOPltf (p: IOPltfParams) extends Module {
 
 object IOPltf extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new IOPltf(IOPltfConfigBase),
+    new IOPltf(IOPltfConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

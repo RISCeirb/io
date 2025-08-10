@@ -3,11 +3,11 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2024-11-07 11:54:54 am                                       *
+ * Last Modified: 2025-08-10 08:28:40 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -26,27 +26,30 @@ import herd.io.display.vdma._
 import herd.io.display.vga._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait DisplayParams extends PeriphParams
                   with MilkMemParams {
-  def pMilk: MilkParams
   def pPort: Array[MilkParams]
 
-  def isSim: Boolean = pMilk.isSim
+  def isSim: Boolean
 
   def nHart: Int = 1
-  def nAddrBit: Int = pMilk.nAddrBit
+  def nAddrBit: Int
   def nAddrBase: String
-  def nByte: String = "h00000100"
-  def nDataByte: Int = pMilk.nDataByte
-  def readOnly: Boolean = pMilk.readOnly
+  def hasData: String = "RW"
+  def nByte: String = "h" + ADDR.RANGE.toHexString
 
-  def useHw: Boolean
+  def useHw: Boolean = false
   def hasPlow: String = "NO"
 
   def useMMap: Boolean = true
+  def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
-  def useReqReg: Boolean
 
+  def useReqReg: Boolean
+  def nMilkDataByte: Int
   def nVdmaMemFifoDepth: Int
   def hasVgaRes: Array[String]
   def nVgaBufferDepth: Int
@@ -62,6 +65,18 @@ trait DisplayParams extends PeriphParams
       return 307200
     }
   }
+
+  def nDataByte: Int = nMilkDataByte
+
+  def pMilk: MilkParams = new MilkConfig(
+    isSim = isSim,
+
+    readOnly = true,
+    nHart = 1,
+    nAddrBit = nAddrBit,
+    useAmo = false,
+    nDataByte = nMilkDataByte
+  )
 
   def pVdma: VdmaParams = new VdmaConfig(
     pMilk,
@@ -80,17 +95,109 @@ trait DisplayParams extends PeriphParams
   )
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class DisplayConfig (
-  pMilk: MilkParams, 
   pPort: Array[MilkParams],
 
-  nAddrBase: String,
+  isSim: Boolean,
 
-  useHw: Boolean,
+  nAddrBit: Int,
+  nAddrBase: String,
   
   useReqReg: Boolean,
+  nMilkDataByte: Int,
   nVdmaMemFifoDepth: Int,
   hasVgaRes: Array[String],
   nVgaBufferDepth: Int,
   nVgaBufferSync: Int
 ) extends DisplayParams
+
+case class DisplayAbs (
+  nAddrBase: String,
+
+  useReqReg: Boolean,
+  nMilkDataByte: Int,
+  nVdmaMemFifoDepth: Int,
+  hasVgaRes: Array[String],
+  nVgaBufferDepth: Int,
+  nVgaBufferSync: Int
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object DisplayConfig {
+  def apply(
+    pPort: Array[MilkParams] = Array(new MilkConfig(
+      isSim = true,
+
+      readOnly = false,
+      nHart = 1,
+      nAddrBit = 32,
+      useAmo = false,
+      nDataByte = 4,
+
+      useHw = false,
+      hasPlow = "NO"
+    )),
+
+    isSim: Boolean = true,
+
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h1e000000",
+
+    useReqReg: Boolean = true,
+    nMilkDataByte: Int = 16,
+    nVdmaMemFifoDepth: Int = 16,
+    hasVgaRes: Array[String] = Array(
+      "640x480p 60Hz",
+      "800x600p 60Hz",
+      "1280x720p 60Hz", 
+      "1920x1080p 60Hz"
+    ),
+    nVgaBufferDepth: Int = 8,
+    nVgaBufferSync: Int = 2
+  ): DisplayConfig = new DisplayConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    useReqReg = useReqReg,
+    nMilkDataByte = nMilkDataByte,
+    nVdmaMemFifoDepth = nVdmaMemFifoDepth,
+    hasVgaRes = hasVgaRes,
+    nVgaBufferDepth = nVgaBufferDepth,
+    nVgaBufferSync = nVgaBufferSync
+  )
+
+  def apply(
+    pPort: Array[MilkParams],
+
+    isSim: Boolean,
+
+    nAddrBit: Int,
+
+    pAbs: DisplayAbs
+  ): DisplayConfig = new DisplayConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    useReqReg = pAbs.useReqReg,
+    nMilkDataByte = pAbs.nMilkDataByte,
+    nVdmaMemFifoDepth = pAbs.nVdmaMemFifoDepth,
+    hasVgaRes = pAbs.hasVgaRes,
+    nVgaBufferDepth = pAbs.nVgaBufferDepth,
+    nVgaBufferSync = pAbs.nVgaBufferSync
+  )
+
+  def Default: DisplayParams = DisplayConfig()
+}

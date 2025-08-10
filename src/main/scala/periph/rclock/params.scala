@@ -1,0 +1,92 @@
+/*
+ * File: params.scala                                                          *
+ * Created Date: 2023-02-25 09:48:16 pm                                        *
+ * Author: Mathieu Escouteloup                                                 *
+ * -----                                                                       *
+ * Last Modified: 2025-08-10 08:36:58 am                                       *
+ * Modified By: Mathieu Escouteloup                                            *
+ * -----                                                                       *
+ * License: See LICENSE.md                                                     *
+ * Copyright (c) 2025 HerdWare                                                 *
+ * -----                                                                       *
+ * Description:                                                                *
+ */
+
+
+package herd.io.periph.rclock
+
+import chisel3._
+import chisel3.util._
+
+import herd.common.gen._
+import herd.io.periph._
+
+
+// ******************************
+//           PARAMETERS
+// ******************************
+trait RClockParams extends PeriphParams {
+  def isSim: Boolean
+
+  def nHart: Int = 1
+  def nDataByte: Int
+
+  def useHw: Boolean = false
+  def hasPlow: String = "NO"
+
+  def useMMap: Boolean = true
+  def nMMapOffset: String
+  def nMMapByte: Int = ADDR.RANGE
+}
+
+// ******************************
+//             CONFIG
+// ******************************
+case class RClockConfig (
+  isSim: Boolean,
+  
+  nDataByte: Int,
+
+  nMMapOffset: String
+) extends RClockParams
+
+case class RClockAbs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "RClock"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object RClockConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000"
+  ): RClockConfig = new RClockConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )
+  
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: RClockAbs
+  ): RClockConfig = new RClockConfig(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Default: RClockParams = RClockConfig()
+}

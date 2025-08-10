@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-12-09 08:25:37 pm                                       *
+ * Last Modified: 2025-08-10 08:36:08 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -108,7 +108,7 @@ class Plow (p: PlowParams) extends Module {
 
 object Plow extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Plow(PlowConfigBase),
+    new Plow(PlowConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

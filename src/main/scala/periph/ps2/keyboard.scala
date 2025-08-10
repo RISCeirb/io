@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-18 10:54:47 am                                       *
+ * Last Modified: 2025-07-22 07:19:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2024 - 2025 HerdWare                                          *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -23,7 +23,7 @@ import herd.common.util.{Counter}
 import herd.io.periph._
 
 
-class Ps2KeyboardCtrl (p: Ps2Params) extends Module {
+class Ps2KeyboardCtrl (p: Ps2KeyboardParams) extends Module {
   import herd.io.periph.ps2.Ps2FSM._
 
   val io = IO(new Bundle {
@@ -227,7 +227,7 @@ class Ps2KeyboardCtrl (p: Ps2Params) extends Module {
   }
 }
 
-class Ps2Keyboard (p: Ps2Params) extends Module {  
+class Ps2Keyboard (p: Ps2KeyboardParams) extends Module {  
   val io = IO(new Bundle {
     val o_irq_idle = if (p.useMMap) Some(Output(Bool())) else None
     val o_irq_read = if (p.useMMap) Some(Output(Bool())) else None  
@@ -412,7 +412,7 @@ class Ps2Keyboard (p: Ps2Params) extends Module {
 
 object Ps2KeyboardCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Ps2KeyboardCtrl(Ps2ConfigBase),
+    new Ps2KeyboardCtrl(Ps2KeyboardConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -426,7 +426,7 @@ object Ps2KeyboardCtrl extends App {
 
 object Ps2Keyboard extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Ps2Keyboard(Ps2ConfigBase),
+    new Ps2Keyboard(Ps2KeyboardConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

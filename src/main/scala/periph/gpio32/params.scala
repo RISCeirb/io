@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:24:01 am                                       *
+ * Last Modified: 2025-08-10 08:32:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -21,6 +21,9 @@ import chisel3.util._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait Gpio32Params extends PeriphParams {
   def isSim: Boolean
 
@@ -31,11 +34,58 @@ trait Gpio32Params extends PeriphParams {
   def hasPlow: String = "NO"
   
   def useMMap: Boolean = true
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class Gpio32Config (
   isSim: Boolean,
 
-  nDataByte: Int
+  nDataByte: Int,
+
+  nMMapOffset: String
 ) extends Gpio32Params
+
+case class Gpio32Abs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "Gpio32"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object Gpio32Config {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000"
+  ): Gpio32Config = new Gpio32Config(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )  
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+
+    pAbs: Gpio32Abs
+  ): Gpio32Config = new Gpio32Config(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Default: Gpio32Params = Gpio32Config()
+}

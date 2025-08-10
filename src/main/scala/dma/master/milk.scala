@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-03 10:29:27 pm                                       *
+ * Last Modified: 2025-08-10 08:29:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -95,6 +95,7 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   io.b_req.ctrl.op := (r_fsm === s2WRITE)
   io.b_req.ctrl.size := io.i_status.size
   io.b_req.ctrl.addr := r_addr
+  io.b_req.ctrl.cache := true.B
 
   // ******************************
   //        ACK, SLAVE & I/Os
@@ -270,7 +271,7 @@ class DmaMasterMilk (p: DmaParams) extends Module {
 
 object DmaMasterMilkReq extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaMasterMilkReq(DmaConfigBase),
+    new DmaMasterMilkReq(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -284,7 +285,7 @@ object DmaMasterMilkReq extends App {
 
 object DmaMasterMilkAck extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaMasterMilkAck(DmaConfigBase),
+    new DmaMasterMilkAck(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -298,7 +299,7 @@ object DmaMasterMilkAck extends App {
 
 object DmaMasterMilk extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new DmaMasterMilk(DmaConfigBase),
+    new DmaMasterMilk(DmaConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-03-07 08:15:04 pm                                       *
+ * Last Modified: 2025-07-28 09:15:59 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -606,7 +606,7 @@ class EthMacTx (p: EthMacParams) extends Module {
 
 object EthMacTxCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMacTxCtrl(EthMacConfigBase),
+    new EthMacTxCtrl(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -620,7 +620,7 @@ object EthMacTxCtrl extends App {
 
 object EthMacTxIntf extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMacTxIntf(EthMacConfigBase),
+    new EthMacTxIntf(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
@@ -634,7 +634,7 @@ object EthMacTxIntf extends App {
 
 object EthMacTx extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new EthMacTx(EthMacConfigBase),
+    new EthMacTx(EthMacConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

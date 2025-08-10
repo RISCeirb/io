@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:23:45 am                                       *
+ * Last Modified: 2025-08-10 08:37:44 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait D32Params extends PeriphParams {
   def isSim: Boolean
 
@@ -32,14 +35,70 @@ trait D32Params extends PeriphParams {
   def hasPlow: String = "NO"
 
   def useMMap: Boolean = true
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+
   def nBufferDepth: Int
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class D32Config (
   isSim: Boolean,
   
   nDataByte: Int,
+
+  nMMapOffset: String,
   
   nBufferDepth: Int
 ) extends D32Params
+
+case class D32Abs (  
+  nMMapOffset: String,
+  
+  nBufferDepth: Int
+) extends PeriphAbs {
+  def name: String = "D32"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object D32Config {
+  def apply(
+    isSim: Boolean = true,
+
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000",
+
+    nBufferDepth: Int = 8
+  ): D32Config = new D32Config(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset,
+
+    nBufferDepth = nBufferDepth
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nDataByte: Int,
+    
+    pAbs: D32Abs
+  ): D32Config = new D32Config(
+    isSim = isSim,
+
+    nDataByte = nDataByte,
+
+    nMMapOffset = pAbs.nMMapOffset,
+
+    nBufferDepth = pAbs.nBufferDepth
+  )
+
+  def Default: D32Params = D32Config()
+}

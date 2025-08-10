@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 11:54:52 am                                       *
+ * Last Modified: 2025-08-10 08:37:57 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,9 @@ import herd.common.gen._
 import herd.io.periph._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait SwIrqParams extends PeriphParams {
   def isSim: Boolean
 
@@ -34,13 +37,68 @@ trait SwIrqParams extends PeriphParams {
   def hasPlow: String = "NO"
   
   def useMMap: Boolean = true
+  def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class SwIrqConfig (
   isSim: Boolean,
   
   nHart: Int,
   nContext: Int,
-  nDataByte: Int
+  nDataByte: Int,
+
+  nMMapOffset: String
 ) extends SwIrqParams
+
+case class SwIrqAbs (
+  nMMapOffset: String
+) extends PeriphAbs {
+  def name: String = "SwIrq"
+}
+
+// ******************************
+//             OBJECT
+// ******************************
+object SwIrqConfig {
+  def apply(
+    isSim: Boolean = true,
+
+    nHart: Int = 1,
+    nContext: Int = 2,
+    nDataByte: Int = 4,
+
+    nMMapOffset: String = "h00000000"
+  ): SwIrqConfig = new SwIrqConfig(
+    isSim = isSim,
+
+    nHart = nHart,
+    nContext = nContext,
+    nDataByte = nDataByte,
+
+    nMMapOffset = nMMapOffset
+  )
+
+  def apply(
+    isSim: Boolean,
+
+    nHart: Int,
+    nContext: Int,
+    nDataByte: Int,
+
+    pAbs: SwIrqAbs
+  ): SwIrqConfig = new SwIrqConfig(
+    isSim = isSim,
+
+    nHart = nHart,
+    nContext = nContext,
+    nDataByte = nDataByte,
+    
+    nMMapOffset = pAbs.nMMapOffset
+  )
+
+  def Default: SwIrqParams = SwIrqConfig()
+}

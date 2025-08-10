@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 09:24:34 am                                       *
+ * Last Modified: 2025-08-10 08:37:33 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,7 +22,11 @@ import scala.math._
 import herd.common.gen._
 
 
+// ******************************
+//           PARAMETERS
+// ******************************
 trait PeriphParams extends GenParams {
+  def name: String = ""
   def isSim: Boolean
 
   def nHart: Int
@@ -33,6 +37,16 @@ trait PeriphParams extends GenParams {
   def hasPlow: String
 
   def useMMap: Boolean
+  def nMMapOffset: String
   def nMMapByte: Int
   def nMMapAddrBit: Int = log2Ceil(nMMapByte)
+}
+
+// ******************************
+//             CONFIG
+// ******************************
+trait PeriphAbs {
+  def name: String
+  
+  def nMMapOffset: String
 }

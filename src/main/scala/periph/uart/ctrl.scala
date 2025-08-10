@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-09-18 10:54:28 am                                       *
+ * Last Modified: 2025-07-20 10:25:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -30,6 +30,8 @@ class UartCtrl(p: UartParams) extends Module {
     val o_status = Output(new UartStatusBus())
 
     val b_port = new UartPortIO(p, p.nDataByte)
+    val o_rx_valid = Output(Bool())
+    val o_rx_data = Output(UInt(8.W))
 
     val b_uart = new UartIO()
   })
@@ -42,6 +44,7 @@ class UartCtrl(p: UartParams) extends Module {
   // ******************************
   //            STATUS
   // ******************************
+  io.o_status := DontCare
   io.o_status.rx_idle := m_rx.io.o_idle
   io.o_status.tx_idle := m_tx.io.o_idle & ~m_tx_fifo.io.b_out(0).valid
   for (db <- 0 until 4) {
@@ -65,6 +68,9 @@ class UartCtrl(p: UartParams) extends Module {
   m_rx_fifo.io.b_in(0) <> m_rx.io.b_out
   m_rx_fifo.io.b_out <> io.b_port.rx
 
+  io.o_rx_valid := m_rx.io.b_out.valid
+  io.o_rx_data := m_rx.io.b_out.data.get
+
   // ******************************
   //              TX
   // ******************************
@@ -86,7 +92,7 @@ class UartCtrl(p: UartParams) extends Module {
 
 object UartCtrl extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new UartCtrl(UartConfigBase),
+    new UartCtrl(UartConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",

@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-11-07 09:52:37 am                                       *
+ * Last Modified: 2025-08-10 08:39:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -22,6 +22,7 @@ import herd.common.gen._
 import herd.common.mem.milk._
 import herd.io.pltf.plic._
 import herd.io.pltf.swirq._
+import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.timer._
 import herd.io.periph.gpio32._
@@ -30,12 +31,17 @@ import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
 import herd.io.periph.ps2._
+import herd.io.periph.rorng._
+import herd.io.periph.memreg._
 import herd.io.periph.eth._
 import herd.io.periph.d32._
 
 
-trait IOPltfParams extends MilkMemParams 
-                  with GenParams {
+// ******************************
+//           PARAMETERS
+// ******************************
+trait IOPltfParams extends GenParams
+                    with MilkMemParams {
   def pPort: Array[MilkParams]
 
   def isSim: Boolean
@@ -44,276 +50,442 @@ trait IOPltfParams extends MilkMemParams
   def nContext: Int
   def nAddrBit: Int
   def nAddrBase: String
+  def hasData: String = "RW"
   def nDataByte: Int = pPort(0).nDataByte
   def nDataBit: Int = nDataByte * 8
   def readOnly: Boolean = pPort(0).readOnly
 
-  def useHw: Boolean
-  def hasPlow: String
+  def useHw: Boolean = pPort(0).useHw
+  def hasPlow: String = pPort(0).hasPlow
 
   def useReqReg: Boolean  
   
   def nIrqBusBit: Int
-  def nPlicOffset: String
-  def usePlic: Boolean = (nPlicOffset != "")
-  def nPlicSource: Int = nIrqBusBit
-  def nPlicPrio: Int
-  def nSwIrqOffset: String
-  def useSwIrq: Boolean  = (nSwIrqOffset != "")
-  def nPAdvTimerOffset: Array[String]
-  def nPAdvTimer: Int = nPAdvTimerOffset.size
-  def nPAdvTimerIrqBus: Array[Int]
-  def nPTimerOffset: Array[String]
-  def nPTimer: Int = nPTimerOffset.size
-  def nGpio32Offset: Array[String]
-  def nGpio32: Int = nGpio32Offset.size
-  def nGpio: Int = nGpio32 * 32
-  def nSpiOffset: Array[String]
-  def nSpi: Int = nSpiOffset.size
-  def nSpiSlave: Array[Int]
-  def nSpiFifoDepth: Int
-  def nUartOffset: Array[String]
-  def nUart: Int = nUartOffset.size
-  def nUartFifoDepth: Int
-  def nI2cOffset: Array[String]
-  def nI2c: Int = nI2cOffset.size
-  def nI2cFifoDepth: Int
-  def nI2cChannel: Array[Int]
-  def nScan7sOffset: Array[String]
-  def nScan7s: Int = nScan7sOffset.size
-  def nPs2KeyboardOffset: Array[String]
-  def nPs2Keyboard: Int = nPs2KeyboardOffset.size
-  def nPs2KeyboardFifoDepth: Int
-  def nEthMacOffset: Array[String]
-  def nEthMac: Int = nEthMacOffset.size
-  def hasEthMacFormat: Array[String]
-  def nEthMacTxFlowDepth: Int
-  def nEthMacTxBuffer : Int
-  def nEthMacTxBufferDepth: Int
-  def nEthMacRxFlowDepth: Int
-  def nEthMacRxBuffer : Int
-  def nEthMacRxBufferDepth: Int
-  def nD32Offset: Array[String]
-  def nD32: Int = nD32Offset.size
-  def nD32FifoDepth: Int
 
-  def pPlic: PlicParams = new PlicConfig (
-    isSim = isSim,
+  def aPlic: PlicAbs
+  def usePlic: Boolean = (aPlic != null)
+  def pPlic: PlicParams = {
+    if (usePlic) {
+      return PlicConfig(
+        isSim = isSim,
 
-    nHart = nHart,
-    nDataByte = nDataByte,
+        nHart = nHart,
+        nDataByte = nDataByte,
+        
+        nContext = nContext,
+        nSource = nIrqBusBit,
 
-    nContext = nContext,
-    nSource = nPlicSource,
-    nPrio = nPlicPrio
-  )
-  
-  def pSwIrq: SwIrqParams = new SwIrqConfig (
-    isSim = isSim,
+        pAbs = aPlic
+      )
+    } else {
+      return null
+    }
+  }
 
-    nHart = nHart,
-    nContext = nContext,
-    nDataByte = nDataByte
-  )
+  def aSwIrq: SwIrqAbs
+  def useSwIrq: Boolean = (aSwIrq != null)
+  def pSwIrq: SwIrqParams = {
+    if (useSwIrq) {
+      return SwIrqConfig(
+        isSim = isSim,
 
+        nHart = nHart,
+        nContext = nContext,
+        nDataByte = nDataByte,
+
+        pAbs = aSwIrq
+      )
+    } else {
+      return null
+    }
+  }
+
+
+  def aPeriph: Array[PeriphAbs]
+
+  def aPAdvTimer: Array[AdvTimerAbs] = {
+    var v_apat = Array[AdvTimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "AdvTimer") {
+        v_apat = v_apat :+ ap.asInstanceOf[AdvTimerAbs]
+      }
+    }
+
+    return v_apat
+  }
+  def nPAdvTimer: Int = aPAdvTimer.size
   def pPAdvTimer: Array[AdvTimerParams] = {
-    var pat: Array[AdvTimerParams] = Array()
-    
-    for (at <- 0 until nPAdvTimer) {
-      pat = pat :+ new AdvTimerConfig (
+    var v_ppat: Array[AdvTimerParams] = Array()
+
+    for (pat <- 0 until nPAdvTimer) {
+      v_ppat = v_ppat :+ AdvTimerConfig (
         isSim = isSim,
 
-        nDataByte = nDataByte
+        nDataByte = nDataByte,
+
+        pAbs = aPAdvTimer(pat)
       )
     }
 
-    return pat
+    return v_ppat
   }
 
+  def aPTimer: Array[TimerAbs] = {
+    var v_apt = Array[TimerAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Timer") {
+        v_apt = v_apt :+ ap.asInstanceOf[TimerAbs]
+      }
+    }
+
+    return v_apt
+  }
+  def nPTimer: Int = aPTimer.size
   def pPTimer: Array[TimerParams] = {
-    var ppt: Array[TimerParams] = Array()
-    
+    var v_ppt: Array[TimerParams] = Array()
+
     for (pt <- 0 until nPTimer) {
-      ppt = ppt :+ new TimerConfig (
+      v_ppt = v_ppt :+ TimerConfig (
         isSim = isSim,
 
-        nDataByte = nDataByte
+        nDataByte = nDataByte,
+
+        pAbs = aPTimer(pt)
       )
     }
 
-    return ppt
+    return v_ppt
   }
 
+  def aGpio32: Array[Gpio32Abs] = {
+    var v_ag32 = Array[Gpio32Abs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Gpio32") {
+        v_ag32 = v_ag32 :+ ap.asInstanceOf[Gpio32Abs]
+      }
+    }
+
+    return v_ag32
+  }
+  def nGpio32: Int = aGpio32.size
   def pGpio32: Array[Gpio32Params] = {
-    var pg32: Array[Gpio32Params] = Array()
+    var v_pg32: Array[Gpio32Params] = Array()
     
     for (g32 <- 0 until nGpio32) {
-      pg32 = pg32 :+ new Gpio32Config (
-        isSim = isSim,
-
-        nDataByte = nDataByte
-      )
-    }
-
-    return pg32
-  }
-
-  def pSpi: Array[SpiParams] = {
-    var ps: Array[SpiParams] = Array()
-    
-    for (s <- 0 until nSpi) {
-      ps = ps :+ new SpiConfig (
+      v_pg32 = v_pg32 :+ Gpio32Config (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
-        nSlave = nSpiSlave(s),
-        useMMap = true,
-        nBufferDepth = nSpiFifoDepth
+        pAbs = aGpio32(g32)
       )
     }
 
-    return ps
+    return v_pg32
   }
 
+  def aSpi: Array[SpiAbs] = {
+    var v_as = Array[SpiAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Spi") {
+        v_as = v_as :+ ap.asInstanceOf[SpiAbs]
+      }
+    }
+
+    return v_as
+  }
+  def nSpi: Int = aSpi.size
+  def pSpi: Array[SpiParams] = {
+    var v_ps: Array[SpiParams] = Array()
+
+    for (s <- 0 until nSpi) {
+      v_ps = v_ps :+ SpiConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        useMMap = true,
+
+        pAbs = aSpi(s)
+      )
+    }
+
+    return v_ps
+  }
+
+  def aUart: Array[UartAbs] = {
+    var v_au = Array[UartAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Uart") {
+        v_au = v_au :+ ap.asInstanceOf[UartAbs]
+      }
+    }
+
+    return v_au
+  }
+  def nUart: Int = aUart.size
   def pUart: Array[UartParams] = {
-    var pu: Array[UartParams] = Array()
+    var v_pu: Array[UartParams] = Array()
     
     for (u <- 0 until nUart) {
-      pu = pu :+ new UartConfig (
+      v_pu = v_pu :+ UartConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
         useMMap = true,
-        nBufferDepth = nUartFifoDepth
+
+        pAbs = aUart(u),
       )
     }
 
-    return pu
+    return v_pu
   }
 
+  def aI2c: Array[I2cAbs] = {
+    var v_ai = Array[I2cAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "I2c") {
+        v_ai = v_ai :+ ap.asInstanceOf[I2cAbs]
+      }
+    }
+
+    return v_ai
+  }
+  def nI2c: Int = aI2c.size
   def pI2c: Array[I2cParams] = {
-    var pi: Array[I2cParams] = Array()
+    var v_pi: Array[I2cParams] = Array()
     
     for (i <- 0 until nI2c) {
-      pi = pi :+ new I2cConfig (
+      v_pi = v_pi :+ I2cConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
         useMMap = true,
-        nBufferDepth = nI2cFifoDepth,
-        nChannel = nI2cChannel(i)
+
+        pAbs = aI2c(i)
       )
     }
 
-    return pi
+    return v_pi
   }
+  def aScan7s: Array[Scan7sAbs] = {
+    var v_as7 = Array[Scan7sAbs]()
 
+    for (ap <- aPeriph) {
+      if (ap.name == "Scan7s") {
+        v_as7 = v_as7 :+ ap.asInstanceOf[Scan7sAbs]
+      }
+    }
+
+    return v_as7
+  }
+  def nScan7s: Int = aScan7s.size
   def pScan7s: Array[Scan7sParams] = {
-    var ps7: Array[Scan7sParams] = Array()
+    var v_ps7: Array[Scan7sParams] = Array()
     
     for (s7 <- 0 until nScan7s) {
-      ps7 = ps7 :+ new Scan7sConfig (
+      v_ps7 = v_ps7 :+ Scan7sConfig (
         isSim = isSim,
 
-        nDataByte = nDataByte
+        nDataByte = nDataByte,
+
+        pAbs = aScan7s(s7)
       )
     }
 
-    return ps7
+    return v_ps7
   }
 
-  def pPs2Keyboard: Array[Ps2Params] = {
-    var ppk: Array[Ps2Params] = Array()
-    
+  def aPs2Keyboard: Array[Ps2KeyboardAbs] = {
+    var v_apk = Array[Ps2KeyboardAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "Ps2Keyboard") {
+        v_apk = v_apk :+ ap.asInstanceOf[Ps2KeyboardAbs]
+      }
+    }
+
+    return v_apk
+  }
+  def nPs2Keyboard: Int = aPs2Keyboard.size
+  def pPs2Keyboard: Array[Ps2KeyboardParams] = {
+    var v_ppk: Array[Ps2KeyboardParams] = Array()
+
     for (pk <- 0 until nPs2Keyboard) {
-      ppk = ppk :+ new Ps2Config (
+      v_ppk = v_ppk :+ Ps2KeyboardConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
         useMMap = true,
-        nBufferDepth = nPs2KeyboardFifoDepth
+
+        pAbs = aPs2Keyboard(pk)
       )
     }
 
-    return ppk
+    return v_ppk
   }
 
+  def aRORng: Array[RORngAbs] = {
+    var v_aro = Array[RORngAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "RORng") {
+        v_aro = v_aro :+ ap.asInstanceOf[RORngAbs]
+      }
+    }
+
+    return v_aro
+  }
+  def nRORng: Int = aRORng.size
+  def pRORng: Array[RORngParams] = {
+    var v_pro: Array[RORngParams] = Array()
+    
+    for (ro <- 0 until nRORng) {
+      v_pro = v_pro :+ RORngConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aRORng(ro)
+      )
+    }
+
+    return v_pro
+  }
+
+  def aPMemReg: Array[MemRegAbs] = {
+    var v_amr = Array[MemRegAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "MemReg") {
+        v_amr = v_amr :+ ap.asInstanceOf[MemRegAbs]
+      }
+    }
+
+    return v_amr
+  }
+  def nPMemReg: Int = aPMemReg.size
+  def pPMemReg: Array[MemRegParams] = {
+    var v_pmr: Array[MemRegParams] = Array()
+
+    for (mr <- 0 until aPMemReg.size) {
+      v_pmr = v_pmr :+ MemRegConfig (
+        isSim = isSim,
+
+        nDataByte = nDataByte,
+
+        pAbs = aPMemReg(mr)
+      )
+    }
+
+    return v_pmr
+  }
+
+  def aEthMac: Array[EthMacAbs] = {
+    var v_aem = Array[EthMacAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "EthMac") {
+        v_aem = v_aem :+ ap.asInstanceOf[EthMacAbs]
+      }
+    }
+
+    return v_aem
+  }
+  def nEthMac: Int = aEthMac.size
   def pEthMac: Array[EthMacParams] = {
-    var pem: Array[EthMacParams] = Array()
-    
+    var v_pem: Array[EthMacParams] = Array()
+
     for (em <- 0 until nEthMac) {
-      pem = pem :+ new EthMacConfig (
+      v_pem = v_pem :+ EthMacConfig (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
-        hasFormat = hasEthMacFormat,
-        nTxFlowDepth = nEthMacTxFlowDepth,
-        nTxBuffer = nEthMacTxBuffer,
-        nTxBufferDepth = nEthMacTxBufferDepth,
-        nRxFlowDepth = nEthMacRxFlowDepth,
-        nRxBuffer = nEthMacRxBuffer,
-        nRxBufferDepth = nEthMacRxBufferDepth
+        pAbs = aEthMac(em)
       )
     }
 
-    return pem
+    return v_pem
   }
 
+  def aD32: Array[D32Abs] = {
+    var v_ad32 = Array[D32Abs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "D32") {
+        v_ad32 = v_ad32 :+ ap.asInstanceOf[D32Abs]
+      }
+    }
+
+    return v_ad32
+  }
+  def nD32: Int = aD32.size
   def pD32: Array[D32Params] = {
-    var pd32: Array[D32Params] = Array()
-    
+    var v_pd32: Array[D32Params] = Array()
+
     for (d32 <- 0 until nD32) {
-      pd32 = pd32 :+ new D32Config (
+      v_pd32 = v_pd32 :+ D32Config (
         isSim = isSim,
 
         nDataByte = nDataByte,
 
-        nBufferDepth = nD32FifoDepth
+        pAbs = aD32(d32),
       )
     }
 
-    return pd32
+    return v_pd32
   }
 
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
-    if (usePlic) pr = pr :+ Array(BigInt(nPlicOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
-    if (useSwIrq) pr = pr :+ Array(BigInt(nSwIrqOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
-    for (at <- 0 until nPAdvTimer) {
-      pr = pr :+ Array(BigInt(nPAdvTimerOffset(at).substring(1), 16), BigInt(pPAdvTimer(at).nMMapByte))
+    if (usePlic) pr = pr :+ Array(BigInt(pPlic.nMMapOffset.substring(1), 16), BigInt(pPlic.nMMapByte))
+    if (useSwIrq) pr = pr :+ Array(BigInt(pSwIrq.nMMapOffset.substring(1), 16), BigInt(pSwIrq.nMMapByte))
+    for (pat <- 0 until nPAdvTimer) {
+      pr = pr :+ Array(BigInt(pPAdvTimer(pat).nMMapOffset.substring(1), 16), BigInt(pPAdvTimer(pat).nMMapByte))
     }
     for (pt <- 0 until nPTimer) {
-      pr = pr :+ Array(BigInt(nPTimerOffset(pt).substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
+      pr = pr :+ Array(BigInt(pPTimer(pt).nMMapOffset.substring(1), 16), BigInt(pPTimer(pt).nMMapByte))
     }
     for (g32 <- 0 until nGpio32) {
-      pr = pr :+ Array(BigInt(nGpio32Offset(g32).substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
+      pr = pr :+ Array(BigInt(pGpio32(g32).nMMapOffset.substring(1), 16), BigInt(pGpio32(g32).nMMapByte))
     }
     for (s <- 0 until nSpi) {
-      pr = pr :+ Array(BigInt(nSpiOffset(s).substring(1), 16), BigInt(pSpi(s).nMMapByte))
+      pr = pr :+ Array(BigInt(pSpi(s).nMMapOffset.substring(1), 16), BigInt(pSpi(s).nMMapByte))
     }
     for (u <- 0 until nUart) {
-      pr = pr :+ Array(BigInt(nUartOffset(u).substring(1), 16), BigInt(pUart(u).nMMapByte))
+      pr = pr :+ Array(BigInt(pUart(u).nMMapOffset.substring(1), 16), BigInt(pUart(u).nMMapByte))
     }
     for (i <- 0 until nI2c) {
-      pr = pr :+ Array(BigInt(nI2cOffset(i).substring(1), 16), BigInt(pI2c(i).nMMapByte))
+      pr = pr :+ Array(BigInt(pI2c(i).nMMapOffset.substring(1), 16), BigInt(pI2c(i).nMMapByte))
     }
     for (s7 <- 0 until nScan7s) {
-      pr = pr :+ Array(BigInt(nScan7sOffset(s7).substring(1), 16), BigInt(pScan7s(s7).nMMapByte))
+      pr = pr :+ Array(BigInt(pScan7s(s7).nMMapOffset.substring(1), 16), BigInt(pScan7s(s7).nMMapByte))
     }
     for (pk <- 0 until nPs2Keyboard) {
-      pr = pr :+ Array(BigInt(nPs2KeyboardOffset(pk).substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
+      pr = pr :+ Array(BigInt(pPs2Keyboard(pk).nMMapOffset.substring(1), 16), BigInt(pPs2Keyboard(pk).nMMapByte))
+    }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ Array(BigInt(pRORng(ro).nMMapOffset.substring(1), 16), BigInt(pRORng(ro).nMMapByte))
+    }
+    for (pmr <- 0 until aPMemReg.size) {
+      pr = pr :+ Array(BigInt(pPMemReg(pmr).nMMapOffset.substring(1), 16), BigInt(pPMemReg(pmr).nMMapByte))
     }
     for (em <- 0 until nEthMac) {
-      pr = pr :+ Array(BigInt(nEthMacOffset(em).substring(1), 16), BigInt(pEthMac(em).nMMapByte))
+      pr = pr :+ Array(BigInt(pEthMac(em).nMMapOffset.substring(1), 16), BigInt(pEthMac(em).nMMapByte))
     }
     for (d32 <- 0 until nD32) {
-      pr = pr :+ Array(BigInt(nD32Offset(d32).substring(1), 16), BigInt(pD32(d32).nMMapByte))
+      pr = pr :+ Array(BigInt(pD32(d32).nMMapOffset.substring(1), 16), BigInt(pD32(d32).nMMapByte))
     }
     
     return pr
@@ -348,6 +520,12 @@ trait IOPltfParams extends MilkMemParams
     for (pk <- 0 until nPs2Keyboard) {
       pr = pr :+ ("PS/2 Keyboard " + pk)
     }
+    for (ro <- 0 until nRORng) {
+      pr = pr :+ ("RO RNG " + ro)
+    }
+    for (pmr <- 0 until aPMemReg.size) {
+      pr = pr :+ ("Memory Register " + pmr)
+    }
     for (em <- 0 until nEthMac) {
       pr = pr :+ ("Ethernet MAC " + em)
     }
@@ -370,6 +548,9 @@ trait IOPltfParams extends MilkMemParams
   }
 }
 
+// ******************************
+//             CONFIG
+// ******************************
 case class IOPltfConfig (
   pPort: Array[MilkParams],
 
@@ -379,37 +560,166 @@ case class IOPltfConfig (
   nAddrBit: Int,
   nAddrBase: String,
 
-  useHw: Boolean,
-  hasPlow: String,
+  useReqReg: Boolean,
+  nIrqBusBit: Int,
+  aPlic: PlicAbs,
+  aSwIrq: SwIrqAbs,
+  aPeriph: Array[PeriphAbs],
+) extends IOPltfParams
+
+case class IOPltfAbs (
+  nAddrBase: String,
 
   useReqReg: Boolean,
   nIrqBusBit: Int,
-  nPlicOffset: String,
-  nPlicPrio: Int,
-  nSwIrqOffset: String,
-  nPAdvTimerOffset: Array[String],
-  nPAdvTimerIrqBus: Array[Int],
-  nPTimerOffset: Array[String],
-  nGpio32Offset: Array[String],
-  nSpiOffset: Array[String],
-  nSpiSlave: Array[Int],
-  nSpiFifoDepth: Int,
-  nUartOffset: Array[String],
-  nUartFifoDepth: Int,
-  nI2cOffset: Array[String],
-  nI2cFifoDepth: Int,
-  nI2cChannel: Array[Int],
-  nScan7sOffset: Array[String],
-  nPs2KeyboardOffset: Array[String],
-  nPs2KeyboardFifoDepth: Int,
-  nEthMacOffset: Array[String],
-  hasEthMacFormat: Array[String],
-  nEthMacTxFlowDepth: Int,
-  nEthMacTxBuffer: Int,
-  nEthMacTxBufferDepth: Int,
-  nEthMacRxFlowDepth: Int,
-  nEthMacRxBuffer: Int,
-  nEthMacRxBufferDepth: Int,
-  nD32Offset: Array[String],
-  nD32FifoDepth: Int
-) extends IOPltfParams
+  aPlic: PlicAbs,
+  aSwIrq: SwIrqAbs,
+  aPeriph: Array[PeriphAbs]
+)
+
+// ******************************
+//             OBJECT
+// ******************************
+object IOPltfConfig {
+  def apply (
+    pPort: Array[MilkParams] = Array(new MilkConfig (
+      isSim = true,
+
+      readOnly = false,
+      nHart = 2,
+      nAddrBit = 32,
+      useAmo = false,
+      nDataByte = 4,
+
+      useHw = false,
+      hasPlow = "NO"
+    )),
+
+    isSim: Boolean = true,
+
+    nContext: Int = 1,
+    nAddrBit: Int = 32,
+    nAddrBase: String = "h18000000",
+
+    useReqReg: Boolean = false,
+    nIrqBusBit: Int = 32,
+    aPlic: PlicAbs = new PlicAbs(
+      nMMapOffset = "h00000000",
+
+      nPrio = 8
+    ),
+    aSwIrq: SwIrqAbs = new SwIrqAbs(
+      nMMapOffset = "h04000000"
+    ),
+    aPeriph: Array[PeriphAbs] = Array(
+      new AdvTimerAbs(
+        nMMapOffset = "h04010000",
+        nIrqMap = 1
+      ),
+      new AdvTimerAbs(
+        nMMapOffset = "h04010080",
+        nIrqMap = 2
+      ),
+      new TimerAbs(
+        nMMapOffset = "h04010c00",
+        nIrqMap = 0
+      ),
+      new TimerAbs(
+        nMMapOffset = "h04010c40",
+        nIrqMap = 0
+      ),
+      new Gpio32Abs(
+        nMMapOffset = "h04011000"
+      ),
+      new Gpio32Abs(
+        nMMapOffset = "h04011080"
+      ),
+      new SpiAbs(
+        nMMapOffset = "h04012000",
+        nBufferDepth = 8,
+        nSlave = 1
+      ),
+      new UartAbs(
+        nMMapOffset = "h04011200",
+        nBufferDepth = 8,
+        nFilter = 0
+      ),
+      new I2cAbs(
+        nMMapOffset = "h04012800",
+        nBufferDepth = 8,
+        nChannel = 1
+      ),
+      new I2cAbs(
+        nMMapOffset = "h04012880",
+        nBufferDepth = 8,
+        nChannel = 2
+      ),
+      new Scan7sAbs(
+        nMMapOffset = "h04013000"
+      ),
+      new Ps2KeyboardAbs(
+        nMMapOffset = "h04013400",
+        nBufferDepth = 8
+      ),
+      new EthMacAbs(
+        nMMapOffset = "h04080000",
+        hasFormat = Array("MII"),
+        nTxFlowDepth = 32,
+        nTxBuffer = 2,
+        nTxBufferDepth = 256,
+        nRxFlowDepth = 32,
+        nRxBuffer = 2,
+        nRxBufferDepth = 256
+      ),
+      new D32Abs(
+        nMMapOffset = "h04800000",
+        nBufferDepth = 8
+      ),
+      new D32Abs(
+        nMMapOffset = "h04800010",
+        nBufferDepth = 8
+      )
+    )
+  ): IOPltfConfig = new IOPltfConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nContext = nContext,
+    nAddrBit = nAddrBit,
+    nAddrBase = nAddrBase,
+
+    useReqReg = useReqReg,
+    nIrqBusBit = nIrqBusBit,
+    aPlic = aPlic,
+    aSwIrq = aSwIrq,
+    aPeriph = aPeriph
+  )
+
+  def apply (
+    pPort: Array[MilkParams],
+
+    isSim: Boolean,
+
+    nContext: Int,
+    nAddrBit: Int,
+
+    pAbs: IOPltfAbs
+  ): IOPltfConfig = new IOPltfConfig(
+    pPort = pPort,
+
+    isSim = isSim,
+
+    nContext = nContext,
+    nAddrBit = nAddrBit,
+    nAddrBase = pAbs.nAddrBase,
+
+    useReqReg = pAbs.useReqReg,
+    nIrqBusBit = pAbs.nIrqBusBit,
+    aPlic = pAbs.aPlic,
+    aSwIrq = pAbs.aSwIrq,
+    aPeriph = pAbs.aPeriph
+  )
+
+  def Default: IOPltfParams = IOPltfConfig()
+}
