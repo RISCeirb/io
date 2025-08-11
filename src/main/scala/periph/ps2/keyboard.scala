@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-22 07:19:26 am                                       *
+ * Last Modified: 2025-08-11 05:38:00 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -184,7 +184,7 @@ class Ps2KeyboardCtrl (p: Ps2KeyboardParams) extends Module {
   io.o_idle := false.B 
   io.b_in.ready := false.B 
   io.b_out.valid := false.B 
-  io.b_out.hart := 0.U
+  io.b_out.exec := 0.U.asTypeOf(io.b_out.exec)
   io.b_out.ctrl.get := r_error
   io.b_out.data.get := r_data
 
@@ -344,7 +344,7 @@ class Ps2Keyboard (p: Ps2KeyboardParams) extends Module {
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
       m_write.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.WRITE.U)
-      m_write.io.b_in(b).hart := 0.U
+      m_write.io.b_in(b).exec := 0.U.asTypeOf(m_write.io.b_in(b).exec)
       m_write.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 

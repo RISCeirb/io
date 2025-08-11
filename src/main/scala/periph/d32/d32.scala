@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:06 am                                       *
+ * Last Modified: 2025-08-11 05:34:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -68,7 +68,7 @@ class D32 (p: D32Params) extends Module {
   m_out.io.i_flush(0) := false.B
 
   m_out.io.b_in(0).valid := io.b_mmap.write.en.asUInt.orR & (io.b_mmap.write.addr === ADDR.DOUT.U)
-  m_out.io.b_in(0).hart := 0.U
+  m_out.io.b_in(0).exec := 0.U.asTypeOf(m_out.io.b_in(0).exec)
   m_out.io.b_in(0).data.get := io.b_mmap.write.data
 
   m_out.io.b_out(0) <> io.b_d32.out

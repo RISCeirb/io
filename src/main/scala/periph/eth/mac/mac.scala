@@ -3,11 +3,11 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-28 09:15:44 am                                       *
+ * Last Modified: 2025-08-11 05:35:09 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----
  * Description: 
  */
@@ -428,11 +428,11 @@ class EthMac (p: EthMacParams) extends Module {
   //              MDIO
   // ******************************
   m_mdio.io.b_port.cmd.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_CMD.U)
-  m_mdio.io.b_port.cmd.hart := 0.U
+  m_mdio.io.b_port.cmd.exec := 0.U.asTypeOf(m_mdio.io.b_port.cmd.exec)
   m_mdio.io.b_port.cmd.ctrl.get := io.b_mmap.write.data
 
   m_mdio.io.b_port.tx.valid := io.b_mmap.write.en(0) & io.b_mmap.write.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_TX.U)
-  m_mdio.io.b_port.tx.hart := 0.U
+  m_mdio.io.b_port.tx.exec := 0.U.asTypeOf(m_mdio.io.b_port.tx.exec)
   m_mdio.io.b_port.tx.data.get := io.b_mmap.write.data
 
   m_mdio.io.b_port.rx.ready := io.b_mmap.read.en(0) & io.b_mmap.read.en(1) & (io.b_mmap.write.addr === ADDR.MDIO_RX.U)
@@ -569,7 +569,7 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   for (w <- 0 until p.nDataByte) {
     m_tx.io.b_flow(w).valid := io.b_mmap.write.en(w) & (io.b_mmap.write.addr === ADDR.TX_FLOW_DATA.U)
-    m_tx.io.b_flow(w).hart := 0.U
+    m_tx.io.b_flow(w).exec := 0.U.asTypeOf(m_tx.io.b_flow(w).exec)
     m_tx.io.b_flow(w).data.get := io.b_mmap.write.data((w + 1) * 8 - 1, w * 8)
   }
 
@@ -591,7 +591,7 @@ class EthMac (p: EthMacParams) extends Module {
   m_loop.io.rst_in := io.rst_tx
   
   m_loop.io.b_in.valid := r_config.loop & m_tx.io.b_tx.valid
-  m_loop.io.b_in.hart := 0.U
+  m_loop.io.b_in.exec := 0.U.asTypeOf(m_loop.io.b_in.exec)
   m_loop.io.b_in.data.get := m_tx.io.b_tx.data
 
   m_loop.io.clk_out := io.clk_rx

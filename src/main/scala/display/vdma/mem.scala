@@ -3,7 +3,7 @@
  * Created Date: 2023-09-14 08:00:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-31 02:15:02 pm                                       *
+ * Last Modified: 2025-08-11 05:23:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -72,7 +72,8 @@ class VdmaMem (p: VdmaParams) extends Module {
   //              MILK
   // ------------------------------
   io.b_milk.req.valid := r_en & m_mem.io.b_in(0).ready
-  io.b_milk.req.hart := 0.U
+  io.b_milk.req.exec := DontCare
+  io.b_milk.req.exec.hart := 0.U
   io.b_milk.req.ctrl.op := 0.B
   io.b_milk.req.ctrl.size := SIZE.toSize(p.nDataBit).U
   io.b_milk.req.ctrl.addr := r_addr
@@ -84,7 +85,8 @@ class VdmaMem (p: VdmaParams) extends Module {
   m_mem.io.i_flush(0) := false.B
 
   m_mem.io.b_in(0).valid := r_en & io.b_milk.req.ready(0)
-  m_mem.io.b_in(0).hart := 0.U
+  m_mem.io.b_in(0).exec := DontCare
+  m_mem.io.b_in(0).exec.hart := 0.U
   m_mem.io.b_in(0).ctrl.get.sync := r_sync
   m_mem.io.b_in(0).ctrl.get.last := w_last
 
@@ -94,7 +96,8 @@ class VdmaMem (p: VdmaParams) extends Module {
   m_out.io.i_flush(0) := false.B
 
   io.b_milk.write.valid := false.B
-  io.b_milk.write.hart := 0.U
+  io.b_milk.write.exec := DontCare
+  io.b_milk.write.exec.hart := 0.U
   io.b_milk.write.data := 0.U
 
   m_read.io.b_port <> io.b_milk.read
@@ -102,7 +105,7 @@ class VdmaMem (p: VdmaParams) extends Module {
   m_read.io.b_out.ready := m_out.io.b_in.ready & m_mem.io.b_out(0).valid
   m_mem.io.b_out(0).ready := m_out.io.b_in.ready & m_read.io.b_out.valid
   m_out.io.b_in.valid := m_mem.io.b_out(0).valid & m_read.io.b_out.valid
-  m_out.io.b_in.hart := 0.U
+  m_out.io.b_in.exec := m_mem.io.b_out(0).exec
   m_out.io.b_in.ctrl.get := m_mem.io.b_out(0).ctrl.get
   m_out.io.b_in.data.get := m_read.io.b_out.data.get
 

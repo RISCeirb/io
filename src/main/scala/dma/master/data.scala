@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 02:54:05 pm                                       *
+ * Last Modified: 2025-08-11 05:31:01 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -76,7 +76,8 @@ class DmaMasterData (p: DmaParams) extends Module {
   io.b_slave.data.ready := true.B
 
   io.b_slave.send.valid := (r_fsm === s1WRITE)
-  io.b_slave.send.hart := io.i_status.hart
+  io.b_slave.send.exec := DontCare
+  io.b_slave.send.exec.hart := io.i_status.hart
   io.b_slave.send.data.get := io.i_config.data
 
   // ******************************

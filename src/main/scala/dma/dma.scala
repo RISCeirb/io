@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 03:33:03 pm                                       *
+ * Last Modified: 2025-08-11 05:33:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -405,7 +405,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   // ******************************
   m_buf_req.io.i_flush(0) := false.B
   m_buf_data.io.i_flush(0) := false.B
-  m_buf_req.io.b_in(0).hart := DontCare
+  m_buf_req.io.b_in(0).exec := DontCare
   m_buf_req.io.b_in(0).ctrl.get := DontCare
 
   when (r_config.rw) {
@@ -417,9 +417,9 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
 
     m_master.io.b_slave.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
     m_buf_req.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).hart := m_master.io.b_slave.send.hart
+    m_buf_req.io.b_in(0).exec := m_master.io.b_slave.send.exec
     m_buf_data.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).hart := m_master.io.b_slave.send.hart
+    m_buf_data.io.b_in(0).exec := m_master.io.b_slave.send.exec
     m_buf_data.io.b_in(0).data.get := m_master.io.b_slave.send.data.get
 
     m_slave.io.b_master.req <> m_buf_req.io.b_out(0)
@@ -433,9 +433,9 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
 
     m_slave.io.b_master.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
     m_buf_req.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).hart := m_slave.io.b_master.send.hart
+    m_buf_req.io.b_in(0).exec := m_slave.io.b_master.send.exec
     m_buf_data.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).hart := m_slave.io.b_master.send.hart
+    m_buf_data.io.b_in(0).exec := m_slave.io.b_master.send.exec
     m_buf_data.io.b_in(0).data.get := m_slave.io.b_master.send.data.get
 
     m_master.io.b_slave.req <> m_buf_req.io.b_out(0)
