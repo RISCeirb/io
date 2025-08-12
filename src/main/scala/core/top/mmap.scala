@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:35 pm                                       *
+ * Last Modified: 2025-08-12 11:36:47 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,7 +25,7 @@ import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
-import herd.io.periph.plow._
+import herd.io.periph.prng._
 
 
 class MMap (p: IOCoreParams) extends Module {
@@ -49,7 +49,9 @@ class MMap (p: IOCoreParams) extends Module {
     val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
     })
-    val b_plow = if (p.usePlow && p.usePlowRandom) Some(Flipped(new PeriphMMapIO(p.pPlow))) else None
+    val b_prng = MixedVec((0 until p.aPRng.size) map {
+      pr => Flipped(new PeriphMMapIO(p.pPRng(pr)))
+    })
     val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
   })
 
@@ -150,9 +152,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doDefault           (               io.b_pma.get    )
   if (p.useHpm) doDefault           (               io.b_hpm.get    )
   doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  if (p.usePlow && p.usePlowRandom) {
-    doDefault                       (               io.b_plow.get   )
-  }
+  doDefaultArray  [PRngParams     ] (p.pPRng,       io.b_prng       )
   if (p.useIhc) doDefault           (               io.b_ihc.get    )
 
   // ******************************
@@ -199,9 +199,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doReq           (p.pPma,          io.b_pma.get    )
   if (p.useHpm) doReq           (p.pHpm,          io.b_hpm.get    )
   doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
-  if (p.usePlow && p.usePlowRandom) {
-    doReq                       (p.pPlow,         io.b_plow.get   )
-  }
+  doReqArray  [PRngParams     ] (p.pPRng,        io.b_prng       )
   if (p.useIhc) doReq           (p.pIhc,          io.b_ihc.get    )
 
   // ******************************
@@ -279,9 +277,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doAck           (p.pPma,        io.b_pma.get    )
   if (p.useHpm) doAck           (p.pHpm,        io.b_hpm.get    )
   doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  if (p.usePlow && p.usePlowRandom) {
-    doAck                       (p.pPlow,       io.b_plow.get   )
-  }
+  doAckArray  [PRngParams     ] (p.pPRng,       io.b_prng       )
   if (p.useIhc) doAck           (p.pIhc,        io.b_ihc.get    )
 
   when (r_ack_rdata_av) {

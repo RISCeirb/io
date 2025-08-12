@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 12:31:26 pm                                       *
+ * Last Modified: 2025-08-12 11:46:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,7 +29,7 @@ import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
-import herd.io.periph.plow._
+import herd.io.periph.prng._
 
 
 // ******************************
@@ -383,19 +383,34 @@ trait IOCoreParams extends MilkMemParams
     return v_pmr
   }
 
-  def aPlow: PlowAbs = new PlowAbs(
-    nMMapOffset = "h00019000"
-  )
-  def pPlow: PlowParams = PlowConfig (
-    isSim = isSim,
+  def aPRng: Array[PRngAbs] = {
+    var v_apr = Array[PRngAbs]()
 
-    nHart = nHart, 
-    nDataByte = nDataByte,
+    for (ap <- aPeriph) {
+      if (ap.name == "PRng") {
+        v_apr = v_apr :+ ap.asInstanceOf[PRngAbs]
+      }
+    }
 
-    hasPlow = hasPlow,
+    return v_apr
+  }
+  def nPRng: Int = aPRng.size
+  def pPRng: Array[PRngParams] = {
+    var v_ppr: Array[PRngParams] = Array()
 
-    pAbs = aPlow
-  )
+    for (pr <- 0 until aPRng.size) {
+      v_ppr = v_ppr :+ PRngConfig (
+        isSim = isSim,
+
+        nHart = nHart,
+        nDataByte = nDataByte,
+
+        pAbs = aPRng(pr)
+      )
+    }
+
+    return v_ppr
+  }
 
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
@@ -412,7 +427,9 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ Array(BigInt(pCMemReg(cmr).nMMapOffset.substring(1), 16), BigInt(pCMemReg(cmr).nMMapByte))
     }
-    if (usePlow && usePlowRandom) pr = pr :+ Array(BigInt(pPlow.nMMapOffset.substring(1), 16), BigInt(pPlow.nMMapByte))
+    for (pr1 <- 0 until nPRng) {
+      pr = pr :+ Array(BigInt(pPRng(pr1).nMMapOffset.substring(1), 16), BigInt(pPRng(pr1).nMMapByte))
+    }
     if (useIhc) pr = pr :+ Array(BigInt(pIhc.nMMapOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
 
     return pr
@@ -433,8 +450,8 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ ("Memory Register " + cmr)
     }
-    if (usePlow && usePlowRandom) {
-      pr = pr :+ "PLOW configuration"
+    for (pr1 <- 0 until aPRng.size) {
+      pr = pr :+ ("Pseudo RNG " + pr1)
     }
     pr = pr :+ "IHC"
     

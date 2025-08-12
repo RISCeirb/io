@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 09:29:01 am                                       *
+ * Last Modified: 2025-08-12 11:33:01 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.periph.plow
+package herd.io.periph.prng
 
 import chisel3._
 import chisel3.util._
@@ -25,14 +25,14 @@ import herd.io.periph._
 // ******************************
 //           PARAMETERS
 // ******************************
-trait PlowParams extends PeriphParams {
+trait PRngParams extends PeriphParams {
   def isSim: Boolean
 
   def nHart: Int
   def nDataByte: Int
 
   def useHw: Boolean = false
-  def hasPlow: String
+  def hasPlow: String = ""
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -42,43 +42,37 @@ trait PlowParams extends PeriphParams {
 // ******************************
 //             CONFIG
 // ******************************
-case class PlowConfig (
+case class PRngConfig (
   isSim: Boolean,
   
   nHart: Int,
   nDataByte: Int,
 
-  hasPlow: String,
-
   nMMapOffset: String
-) extends PlowParams
+) extends PRngParams
 
-case class PlowAbs (
+case class PRngAbs (
   nMMapOffset: String
 ) extends PeriphAbs {
-  def name: String = "Plow"
+  def name: String = "PRng"
 }
 
 // ******************************
 //             OBJECT
 // ******************************
-object PlowConfig {
+object PRngConfig {
   def apply(
     isSim: Boolean = true,
 
     nHart: Int = 1,
     nDataByte: Int = 4,
 
-    hasPlow: String = "DUAL",
-
     nMMapOffset: String = "h00000000"
-  ): PlowConfig = new PlowConfig(
+  ): PRngConfig = new PRngConfig(
     isSim = isSim,
 
     nHart = nHart,
     nDataByte = nDataByte,
-
-    hasPlow = hasPlow,
 
     nMMapOffset = nMMapOffset
   )
@@ -89,19 +83,15 @@ object PlowConfig {
     nHart: Int,
     nDataByte: Int,
 
-    hasPlow: String,
-
-    pAbs: PlowAbs
-  ): PlowConfig = new PlowConfig(
+    pAbs: PRngAbs
+  ): PRngConfig = new PRngConfig(
     isSim = isSim,
 
     nHart = nHart,
     nDataByte = nDataByte,
 
-    hasPlow = hasPlow,
-
     nMMapOffset = pAbs.nMMapOffset
   )
 
-  def Default: PlowParams = PlowConfig()
+  def Default: PRngParams = PRngConfig()
 }

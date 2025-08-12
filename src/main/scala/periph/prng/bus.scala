@@ -1,33 +1,30 @@
 /*
- * File: consts.scala                                                          *
+ * File: bus.scala                                                             *
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-12-09 08:25:28 pm                                       *
+ * Last Modified: 2025-08-12 11:47:41 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
 
 
-package herd.io.periph.plow
-
+package herd.io.periph.prng
 
 import chisel3._
 import chisel3.util._
 import scala.math._
 
+import herd.common.gen._
+
 
 // ******************************
-//            ADDRESS
+//            CONTROL
 // ******************************
-object ADDR {
-  def RANGE     = 0x100
-  def NBIT      = log2Ceil(RANGE)
-
-  def CONFIG    = "h000"
-  def LFSR      = "h040"
+class PRngConfigBus extends Bundle {
+  val en = Bool()
 }

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:37 pm                                       *
+ * Last Modified: 2025-08-12 11:35:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,7 +30,7 @@ import herd.io.core.pma.{Pma, PmaIO}
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
-import herd.io.periph.plow._
+import herd.io.periph.prng._
 
 
 class IOCore (p: IOCoreParams) extends Module {
@@ -93,7 +93,10 @@ class IOCore (p: IOCoreParams) extends Module {
     val m_cmemreg = Module(new MemReg(p.pCMemReg(cmr)))
     m_cmemreg
   }
-  val m_plow = if (p.usePlow && p.usePlowRandom) Some(Module(new Plow(p.pPlow))) else None
+  val m_prng = Seq.tabulate(p.aPRng.size) { pr =>
+    val m_prng = Module(new PRng(p.pPRng(pr)))
+    m_prng
+  }
   val m_ihc = if (p.useIhc) Some(Module(new Ihc(p.pIhc))) else None
 
   // ******************************
@@ -182,10 +185,10 @@ class IOCore (p: IOCoreParams) extends Module {
   }
   
   // ******************************
-  //              PLOW
+  //              PRNG
   // ******************************
-  if (p.usePlow && p.usePlowRandom) {
-    m_plow.get.io.b_mmap <> m_mmap.io.b_plow.get
+  for (pr <- 0 until p.aPRng.size) {
+    m_prng(pr).io.b_mmap <> m_mmap.io.b_prng(pr)
   }
 
   // ******************************

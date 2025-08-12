@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:36:08 am                                       *
+ * Last Modified: 2025-08-12 11:33:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -13,7 +13,7 @@
  */
 
 
-package herd.io.periph.plow
+package herd.io.periph.prng
 
 import chisel3._
 import chisel3.util._
@@ -23,12 +23,14 @@ import herd.common.gen._
 import herd.io.periph._
 
 
-class Plow (p: PlowParams) extends Module {  
+class PRng (p: PRngParams) extends Module {  
   val io = IO(new Bundle {
     val b_mmap = new PeriphMMapIO(p)
+
+    val o_prnd = Output(UInt(512.W))
   })
 
-  val init_config = Wire(new PlowConfigBus())
+  val init_config = Wire(new PRngConfigBus())
 
   init_config := DontCare
   init_config.en := false.B
@@ -37,7 +39,7 @@ class Plow (p: PlowParams) extends Module {
   val r_lfsr = Reg(UInt(512.W))
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_config = Wire(new PlowConfigBus())
+  val w_config = Wire(new PRngConfigBus())
   val w_lfsr = Wire(UInt(512.W))
 
   w_config := r_config
@@ -45,6 +47,8 @@ class Plow (p: PlowParams) extends Module {
 
   r_config := w_config
   r_lfsr := w_lfsr
+
+  io.o_prnd := r_lfsr
 
   // ******************************
   //              READ             
@@ -106,9 +110,9 @@ class Plow (p: PlowParams) extends Module {
   }
 }
 
-object Plow extends App {
+object PRng extends App {
   _root_.circt.stage.ChiselStage.emitSystemVerilog(
-    new Plow(PlowConfig.Default),
+    new PRng(PRngConfig.Default),
     firtoolOpts = Array.concat(
       Array(
         "--disable-all-randomization",
