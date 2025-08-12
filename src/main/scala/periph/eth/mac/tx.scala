@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-28 09:15:59 am                                       *
+ * Last Modified: 2025-08-11 05:36:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -86,7 +86,7 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
   io.b_flow.ready := false.B
   
   io.b_frame.valid := (r_fsm =/= s0IDLE)
-  io.b_frame.hart := 0.U
+  io.b_frame.exec := 0.U.asTypeOf(io.b_frame.exec)
   io.b_frame.ctrl.get.start := false.B
   io.b_frame.ctrl.get.ipg := false.B
   if (p.nTxBuffer > 0) {
@@ -527,7 +527,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_status.io.clk_in := io.clk_tx
   m_status.io.rst_in := io.rst_tx
 
-  m_status.io.b_in.hart := 0.U
+  m_status.io.b_in.exec := 0.U.asTypeOf(m_status.io.b_in.exec)
   m_status.io.b_in.ctrl.get := m_ctrl.io.o_status
 
   m_status.io.clk_out := clock
@@ -549,7 +549,7 @@ class EthMacTx (p: EthMacParams) extends Module {
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
 
-  m_config.io.b_in.hart := 0.U
+  m_config.io.b_in.exec := 0.U.asTypeOf(m_config.io.b_in.exec)
   m_config.io.b_in.ctrl.get := io.i_config
 
   m_config.io.clk_out := io.clk_tx

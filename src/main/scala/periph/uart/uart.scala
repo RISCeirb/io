@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:15 am                                       *
+ * Last Modified: 2025-08-11 05:39:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -163,7 +163,7 @@ class Uart(p: UartParams) extends Module {
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
       m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
-      m_ctrl.io.b_port.tx(b).hart := 0.U
+      m_ctrl.io.b_port.tx(b).exec := 0.U.asTypeOf(m_ctrl.io.b_port.tx(b).exec)
       m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 

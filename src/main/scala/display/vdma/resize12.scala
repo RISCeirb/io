@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 12:03:05 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:28:58 am                                       *
+ * Last Modified: 2025-08-11 08:42:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -109,7 +109,7 @@ class Resize12 (p: VdmaParams) extends Module {
   m_out.io.i_flush(0) := false.B
 
   m_out.io.b_in.valid := w_en.asUInt.orR
-  m_out.io.b_in.hart := 0.U
+  m_out.io.b_in.exec := io.b_in.exec
   m_out.io.b_in.ctrl.get.sync := io.b_in.ctrl.get.sync
   m_out.io.b_in.ctrl.get.last := io.b_in.ctrl.get.last
   m_out.io.b_in.ctrl.get.en := w_en

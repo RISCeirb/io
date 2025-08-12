@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:39:09 am                                       *
+ * Last Modified: 2025-08-11 08:42:01 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -93,11 +93,11 @@ class MMap (p: IOPltfParams) extends Module {
   // ******************************
   def doDefault(mmapio: PeriphMMapIO): Unit = {
     mmapio.read.en := 0.U 
-    mmapio.read.hart := w_req.hart
+    mmapio.read.hart := w_req.exec.hart
     mmapio.read.addr := w_req.ctrl.get.addr
 
     mmapio.write.en := 0.U
-    mmapio.write.hart := w_ack.hart
+    mmapio.write.hart := w_ack.exec.hart
     mmapio.write.addr := w_ack.ctrl.get.addr
     mmapio.write.data := w_wdata   
   }
@@ -105,11 +105,11 @@ class MMap (p: IOPltfParams) extends Module {
   def doDefaultArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       mmapio(s).read.en := 0.U 
-      mmapio(s).read.hart := w_req.hart
+      mmapio(s).read.hart := w_req.exec.hart
       mmapio(s).read.addr := w_req.ctrl.get.addr
 
       mmapio(s).write.en := 0.U
-      mmapio(s).write.hart := w_ack.hart
+      mmapio(s).write.hart := w_ack.exec.hart
       mmapio(s).write.addr := w_ack.ctrl.get.addr
       mmapio(s).write.data := w_wdata   
     }
@@ -212,7 +212,7 @@ class MMap (p: IOPltfParams) extends Module {
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
   w_req.valid := m_req.io.b_out.valid
-  w_req.hart := m_req.io.b_out.hart
+  w_req.exec := m_req.io.b_out.exec
   w_req.ctrl.get := m_req.io.b_out.ctrl.get
   if (p.readOnly) w_req.ctrl.get.op := OP.R
   w_req_mask := SIZE.toMask(p.nDataByte, w_req.ctrl.get.size)
@@ -274,13 +274,13 @@ class MMap (p: IOPltfParams) extends Module {
 
   w_req_await := ~m_ack.io.b_in.ready
   m_ack.io.b_in.valid := w_req.valid & ~w_req_wait
-  m_ack.io.b_in.hart := w_req.hart
+  m_ack.io.b_in.exec := w_req.exec
   m_ack.io.b_in.ctrl.get := w_req.ctrl.get
   m_ack.io.b_in.data.get := w_rdata
 
   m_ack.io.b_out.ready := ~w_ack_pwait
   w_ack.valid := m_ack.io.b_out.valid
-  w_ack.hart := m_ack.io.b_out.hart
+  w_ack.exec := m_ack.io.b_out.exec
   w_ack.ctrl.get := m_ack.io.b_out.ctrl.get
   w_ack.data.get := m_ack.io.b_out.data.get
   w_ack_mask := SIZE.toMask(p.nDataByte, w_ack.ctrl.get.size)
@@ -308,7 +308,7 @@ class MMap (p: IOPltfParams) extends Module {
   w_rdata := DontCare
 
   io.b_port.read.valid := w_ack.valid & w_ack.ctrl.get.ra
-  io.b_port.read.hart := w_ack.hart 
+  io.b_port.read.exec := w_ack.exec 
   io.b_port.read.data := w_rdata 
 
   // ------------------------------

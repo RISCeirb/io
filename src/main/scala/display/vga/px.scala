@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:29:06 am                                       *
+ * Last Modified: 2025-08-11 08:42:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -64,7 +64,8 @@ class Px (p: VgaParams) extends Module {
   }
 
   m_px.io.b_in.valid := w_av
-  m_px.io.b_in.hart := 0.U
+  m_px.io.b_in.exec := DontCare
+  m_px.io.b_in.exec.hart := 0.U
   m_px.io.b_in.ctrl.get.sync := r_ctrl.sync & ~w_en.asUInt.orR
   m_px.io.b_in.ctrl.get.last := r_ctrl.last & ~w_en.asUInt.orR
   m_px.io.b_in.data.get := r_data(w_slct)

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:21:30 am                                       *
+ * Last Modified: 2025-08-11 08:42:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -206,7 +206,8 @@ class IOCore (p: IOCoreParams) extends Module {
     for (h0 <- 0 until p.nHart) {
       for (h1 <- 0 until p.nIhcOutHart(h0)) {
         io.b_ihc_out(h0)(h1).valid := false.B
-        io.b_ihc_out(h0)(h1).hart := h0.U
+        io.b_ihc_out(h0)(h1).exec := DontCare
+        io.b_ihc_out(h0)(h1).exec.hart := h0.U
         io.b_ihc_out(h0)(h1).data.get := DontCare
       }
     }

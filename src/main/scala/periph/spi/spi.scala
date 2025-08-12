@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-21 08:04:41 pm                                       *
+ * Last Modified: 2025-08-11 05:38:51 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -267,7 +267,7 @@ class SpiCtrl (p: SpiParams) extends Module {
   io.o_idle := false.B
   io.b_req.ready := false.B
   io.b_read.valid := false.B
-  io.b_read.hart := 0.U
+  io.b_read.exec := 0.U.asTypeOf(io.b_read.exec)
   io.b_read.data.get := r_rdata
 
   switch (r_fsm){
@@ -440,13 +440,13 @@ class Spi (p: SpiParams) extends Module {
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
       m_creq.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CREQ.U)
-      m_creq.io.b_in(b).hart := 0.U
+      m_creq.io.b_in(b).exec := 0.U.asTypeOf(m_creq.io.b_in(b).exec)
       m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b)
       m_creq.io.b_in(b).ctrl.get.mode := io.b_mmap.get.write.data(8 * b + 2, 8 * b + 1)
       m_creq.io.b_in(b).ctrl.get.cmd := io.b_mmap.get.write.data(8 * b + 5, 8 * b + 3)
 
       m_dreq.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.DREQ.U)
-      m_dreq.io.b_in(b).hart := 0.U
+      m_dreq.io.b_in(b).exec := 0.U.asTypeOf(m_dreq.io.b_in(b).exec)
       m_dreq.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
@@ -497,7 +497,7 @@ class Spi (p: SpiParams) extends Module {
   m_creq.io.b_out(0).ready := m_ctrl.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
   m_dreq.io.b_out(0).ready := m_ctrl.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
   m_ctrl.io.b_req.valid := m_creq.io.b_out(0).valid & (~w_is_write | m_dreq.io.b_out(0).valid)
-  m_ctrl.io.b_req.hart := m_creq.io.b_out(0).hart
+  m_ctrl.io.b_req.exec := m_creq.io.b_out(0).exec
   m_ctrl.io.b_req.ctrl.get := m_creq.io.b_out(0).ctrl.get
   when (m_creq.io.b_out(0).ctrl.get.mode === MODE.AUTO) {
     m_ctrl.io.b_req.ctrl.get.mode := r_config.mode

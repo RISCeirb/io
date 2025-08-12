@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:29:34 am                                       *
+ * Last Modified: 2025-08-11 08:42:52 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -91,7 +91,8 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   //         MEMORY REQUEST
   // ******************************
   io.b_req.valid := io.b_ack.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
-  io.b_req.hart := io.i_status.hart
+  io.b_req.exec := DontCare
+  io.b_req.exec.hart := io.i_status.hart
   io.b_req.ctrl.op := (r_fsm === s2WRITE)
   io.b_req.ctrl.size := io.i_status.size
   io.b_req.ctrl.addr := r_addr
@@ -102,7 +103,8 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
   // ******************************
   io.b_slave.ready := io.b_req.ready & (r_fsm === s2WRITE) & io.b_ack.ready
   io.b_ack.valid := io.b_req.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_slave.valid))
-  io.b_ack.hart := io.i_status.hart
+  io.b_ack.exec := DontCare
+  io.b_ack.exec.hart := io.i_status.hart
   io.b_ack.ctrl.get := w_last
 
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s3WAIT)
@@ -181,7 +183,8 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
   io.b_ack.read.ready := (r_fsm === s1READ) & io.b_req.valid & io.b_send.ready
 
   io.b_ack.write.valid := (r_fsm === s2WRITE) & io.b_req.valid & io.b_data.valid
-  io.b_ack.write.hart := io.i_status.hart
+  io.b_ack.write.exec := DontCare
+  io.b_ack.write.exec.hart := io.i_status.hart
   io.b_ack.write.data := io.b_data.data.get
 
   // ******************************
@@ -190,7 +193,8 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
   io.b_req.ready := ((r_fsm === s1READ) & io.b_ack.read.valid & io.b_send.ready) | ((r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_data.valid)
 
   io.b_send.valid := (r_fsm === s1READ) & io.b_ack.read.valid & io.b_req.valid
-  io.b_send.hart := io.i_status.hart
+  io.b_send.exec := DontCare
+  io.b_send.exec.hart := io.i_status.hart
   io.b_send.data.get := io.b_ack.read.data
 
   io.b_data.ready := (r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_req.valid

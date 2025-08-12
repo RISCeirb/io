@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:22 am                                       *
+ * Last Modified: 2025-08-11 05:39:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -43,7 +43,7 @@ class UartRx (p: UartParams) extends Module {
   val r_error = Reg(Bool())
 
   io.b_out.valid := (r_fsm === s6END)
-  io.b_out.hart := 0.U
+  io.b_out.exec := 0.U.asTypeOf(io.b_out.exec)
   io.b_out.ctrl.get := r_error
   io.b_out.data.get := r_data.asUInt
 

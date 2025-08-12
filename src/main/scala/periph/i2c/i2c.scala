@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 02:25:32 pm                                       *
+ * Last Modified: 2025-08-11 05:37:35 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -106,7 +106,7 @@ class I2cCtrl (p: I2cParams) extends Module {
 
   io.b_in.ready := false.B
   io.b_out.valid := false.B
-  io.b_out.hart := 0.U
+  io.b_out.exec := 0.U.asTypeOf(io.b_out.exec)
   io.b_out.data.get := r_data
 
   io.b_i2c.scl.eno := r_scl_eno
@@ -494,13 +494,13 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     for (b <- 0 until p.nDataByte) {
       m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
-      m_cmd.io.b_in(b).hart := 0.U
+      m_cmd.io.b_in(b).exec := 0.U.asTypeOf(m_cmd.io.b_in(b).exec)
       m_cmd.io.b_in(b).ctrl.get.op := io.b_mmap.get.write.data(8 * b + 1, 8 * b)
       m_cmd.io.b_in(b).ctrl.get.re := io.b_mmap.get.write.data(8 * b + 6)
       m_cmd.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b + 7)
 
       m_tx.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
-      m_tx.io.b_in(b).hart := 0.U
+      m_tx.io.b_in(b).exec := 0.U.asTypeOf(m_tx.io.b_in(b).exec)
       m_tx.io.b_in(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
     }
 
@@ -563,7 +563,7 @@ class I2c (p: I2cParams) extends Module {
   m_cmd.io.b_out(0).ready := m_ctrl.io.b_in.ready & (~w_is_write | m_tx.io.b_out(0).valid)
   m_tx.io.b_out(0).ready := m_ctrl.io.b_in.ready & m_cmd.io.b_out(0).valid & w_is_write
   m_ctrl.io.b_in.valid := m_cmd.io.b_out(0).valid & (~w_is_write | m_tx.io.b_out(0).valid)
-  m_ctrl.io.b_in.hart := m_cmd.io.b_out(0).hart
+  m_ctrl.io.b_in.exec := m_cmd.io.b_out(0).exec
   m_ctrl.io.b_in.ctrl.get := m_cmd.io.b_out(0).ctrl.get
   m_ctrl.io.b_in.data.get := m_tx.io.b_out(0).data.get
 

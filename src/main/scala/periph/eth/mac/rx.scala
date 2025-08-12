@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 09:15:56 am                                       *
+ * Last Modified: 2025-08-11 05:36:27 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -144,7 +144,7 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   m_fifo.io.i_flush(0) := false.B
 
   m_fifo.io.b_in(0).valid := r_rx_valid | w_ipg | r_end
-  m_fifo.io.b_in(0).hart := 0.U
+  m_fifo.io.b_in(0).exec := 0.U.asTypeOf(m_fifo.io.b_in(0).exec)
   m_fifo.io.b_in(0).ctrl.get.err := r_rx_err
   m_fifo.io.b_in(0).ctrl.get.end := r_end
   m_fifo.io.b_in(0).ctrl.get.ipg := w_ipg
@@ -252,7 +252,7 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
 
   io.b_flow := DontCare
   io.b_flow.valid := ((r_fsm === s2DST) | (r_fsm === s3BYTE) | (r_fsm === s4RAW)) & ~r_config.buf & w_frame_valid
-  io.b_flow.hart := 0.U
+  io.b_flow.exec := 0.U.asTypeOf(io.b_flow.exec)
   io.b_flow.data.get := io.b_frame.data.get
 
   if (p.nRxBuffer > 0) {
@@ -586,7 +586,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_status.io.clk_in := io.clk_rx
   m_status.io.rst_in := io.rst_rx
 
-  m_status.io.b_in.hart := 0.U
+  m_status.io.b_in.exec := 0.U.asTypeOf(m_status.io.b_in.exec)
   m_status.io.b_in.ctrl.get := m_ctrl.io.o_status
 
   m_status.io.clk_out := clock
@@ -608,7 +608,7 @@ class EthMacRx (p: EthMacParams) extends Module {
   m_config.io.clk_in := clock
   m_config.io.rst_in := reset.asBool
 
-  m_config.io.b_in.hart := 0.U
+  m_config.io.b_in.exec := 0.U.asTypeOf(m_config.io.b_in.exec)
   m_config.io.b_in.ctrl.get := io.i_config
 
   m_config.io.clk_out := io.clk_rx
