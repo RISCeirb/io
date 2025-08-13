@@ -30,7 +30,7 @@ trait VgaParams extends GenParams {
   def nHart: Int = 1
   
   def useHw: Boolean = false
-  def hasPlow: String = "NO"
+  def hasPlow: String = ""
 
   def hasRes: Array[String]
   def nInPx: Int

@@ -32,7 +32,7 @@ trait MemRegParams extends PeriphParams {
   def nDataByte: Int
 
   def useHw: Boolean = false
-  def hasPlow: String = "NO"
+  def hasPlow: String = ""
 
   def nReg: Int
   def useMMap: Boolean = true

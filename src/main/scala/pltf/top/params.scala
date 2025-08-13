@@ -592,7 +592,7 @@ object IOPltfConfig {
       nDataByte = 4,
 
       useHw = false,
-      hasPlow = "NO"
+      hasPlow = ""
     )),
 
     isSim: Boolean = true,

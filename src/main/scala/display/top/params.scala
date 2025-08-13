@@ -42,7 +42,7 @@ trait DisplayParams extends PeriphParams
   def nByte: String = "h" + ADDR.RANGE.toHexString
 
   def useHw: Boolean = false
-  def hasPlow: String = "NO"
+  def hasPlow: String = ""
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -143,7 +143,7 @@ object DisplayConfig {
       nDataByte = 4,
 
       useHw = false,
-      hasPlow = "NO"
+      hasPlow = ""
     )),
 
     isSim: Boolean = true,

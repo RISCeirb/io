@@ -505,7 +505,7 @@ object Dma extends App {
         nDataByte = 4,
 
         useHw = false,
-        hasPlow = "NO"
+        hasPlow = ""
       )
     ),
     firtoolOpts = Array.concat(

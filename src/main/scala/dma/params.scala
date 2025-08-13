@@ -106,7 +106,7 @@ object DmaConfig {
     nAddrBase: String = "h1f000000",
 
     useHw: Boolean = false,
-    hasPlow: String = "NO",
+    hasPlow: String = "",
 
     useReqReg: Boolean = true,
     nMilkDataByte: Int = 8,

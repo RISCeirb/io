@@ -33,7 +33,7 @@ trait IhcParams extends PeriphParams {
   def nDataByte: Int
   
   def useHw: Boolean = false
-  def hasPlow: String = "NO"
+  def hasPlow: String = ""
 
   def useMMap: Boolean = true
   def nMMapOffset: String

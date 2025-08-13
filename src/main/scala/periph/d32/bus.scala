@@ -31,7 +31,7 @@ class D32IO extends Bundle {
     isSim = false,
     nHart = 1,
     useHw = false,
-    hasPlow = "NO"
+    hasPlow = ""
   )
 
   val out = new GenRVIO(p, UInt(0.W), UInt(32.W))

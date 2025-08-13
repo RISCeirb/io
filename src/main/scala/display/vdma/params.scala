@@ -36,7 +36,7 @@ trait VdmaParams extends GenParams {
   def nDataBit: Int = nDataByte * 8
 
   def useHw: Boolean = false
-  def hasPlow: String = "NO"
+  def hasPlow: String = ""
   
   def nMemFifoDepth: Int
   def nPxMax: Int
@@ -70,7 +70,7 @@ object VdmaConfig {
       nDataByte = 16,
 
       useHw = false,
-      hasPlow = "NO"
+      hasPlow = ""
     ),
 
     nMemFifoDepth: Int = 4,
