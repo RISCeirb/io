@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-12 11:35:38 am                                       *
+ * Last Modified: 2025-08-13 08:32:15 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -93,9 +93,9 @@ class IOCore (p: IOCoreParams) extends Module {
     val m_cmemreg = Module(new MemReg(p.pCMemReg(cmr)))
     m_cmemreg
   }
-  val m_prng = Seq.tabulate(p.aPRng.size) { pr =>
-    val m_prng = Module(new PRng(p.pPRng(pr)))
-    m_prng
+  val m_cprng = Seq.tabulate(p.aCPRng.size) { pr =>
+    val m_cprng = Module(new PRng(p.pCPRng(pr)))
+    m_cprng
   }
   val m_ihc = if (p.useIhc) Some(Module(new Ihc(p.pIhc))) else None
 
@@ -187,8 +187,8 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //              PRNG
   // ******************************
-  for (pr <- 0 until p.aPRng.size) {
-    m_prng(pr).io.b_mmap <> m_mmap.io.b_prng(pr)
+  for (pr <- 0 until p.aCPRng.size) {
+    m_cprng(pr).io.b_mmap <> m_mmap.io.b_cprng(pr)
   }
 
   // ******************************

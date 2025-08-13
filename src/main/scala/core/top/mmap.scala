@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-12 11:36:47 am                                       *
+ * Last Modified: 2025-08-13 08:31:41 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -49,8 +49,8 @@ class MMap (p: IOCoreParams) extends Module {
     val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
     })
-    val b_prng = MixedVec((0 until p.aPRng.size) map {
-      pr => Flipped(new PeriphMMapIO(p.pPRng(pr)))
+    val b_cprng = MixedVec((0 until p.aCPRng.size) map {
+      pr => Flipped(new PeriphMMapIO(p.pCPRng(pr)))
     })
     val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
   })
@@ -152,7 +152,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doDefault           (               io.b_pma.get    )
   if (p.useHpm) doDefault           (               io.b_hpm.get    )
   doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  doDefaultArray  [PRngParams     ] (p.pPRng,       io.b_prng       )
+  doDefaultArray  [PRngParams     ] (p.pCPRng,      io.b_cprng      )
   if (p.useIhc) doDefault           (               io.b_ihc.get    )
 
   // ******************************
@@ -199,7 +199,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doReq           (p.pPma,          io.b_pma.get    )
   if (p.useHpm) doReq           (p.pHpm,          io.b_hpm.get    )
   doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
-  doReqArray  [PRngParams     ] (p.pPRng,        io.b_prng       )
+  doReqArray  [PRngParams     ] (p.pCPRng,        io.b_cprng      )
   if (p.useIhc) doReq           (p.pIhc,          io.b_ihc.get    )
 
   // ******************************
@@ -277,7 +277,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doAck           (p.pPma,        io.b_pma.get    )
   if (p.useHpm) doAck           (p.pHpm,        io.b_hpm.get    )
   doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
-  doAckArray  [PRngParams     ] (p.pPRng,       io.b_prng       )
+  doAckArray  [PRngParams     ] (p.pCPRng,      io.b_cprng      )
   if (p.useIhc) doAck           (p.pIhc,        io.b_ihc.get    )
 
   when (r_ack_rdata_av) {

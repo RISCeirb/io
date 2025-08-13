@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-12 11:46:38 am                                       *
+ * Last Modified: 2025-08-13 08:31:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -383,7 +383,7 @@ trait IOCoreParams extends MilkMemParams
     return v_pmr
   }
 
-  def aPRng: Array[PRngAbs] = {
+  def aCPRng: Array[PRngAbs] = {
     var v_apr = Array[PRngAbs]()
 
     for (ap <- aPeriph) {
@@ -394,18 +394,18 @@ trait IOCoreParams extends MilkMemParams
 
     return v_apr
   }
-  def nPRng: Int = aPRng.size
-  def pPRng: Array[PRngParams] = {
+  def nCPRng: Int = aCPRng.size
+  def pCPRng: Array[PRngParams] = {
     var v_ppr: Array[PRngParams] = Array()
 
-    for (pr <- 0 until aPRng.size) {
+    for (pr <- 0 until aCPRng.size) {
       v_ppr = v_ppr :+ PRngConfig (
         isSim = isSim,
 
         nHart = nHart,
         nDataByte = nDataByte,
 
-        pAbs = aPRng(pr)
+        pAbs = aCPRng(pr)
       )
     }
 
@@ -427,8 +427,8 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ Array(BigInt(pCMemReg(cmr).nMMapOffset.substring(1), 16), BigInt(pCMemReg(cmr).nMMapByte))
     }
-    for (pr1 <- 0 until nPRng) {
-      pr = pr :+ Array(BigInt(pPRng(pr1).nMMapOffset.substring(1), 16), BigInt(pPRng(pr1).nMMapByte))
+    for (pr1 <- 0 until nCPRng) {
+      pr = pr :+ Array(BigInt(pCPRng(pr1).nMMapOffset.substring(1), 16), BigInt(pCPRng(pr1).nMMapByte))
     }
     if (useIhc) pr = pr :+ Array(BigInt(pIhc.nMMapOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
 
@@ -450,7 +450,7 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ ("Memory Register " + cmr)
     }
-    for (pr1 <- 0 until aPRng.size) {
+    for (pr1 <- 0 until aCPRng.size) {
       pr = pr :+ ("Pseudo RNG " + pr1)
     }
     pr = pr :+ "IHC"
