@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:01 pm                                       *
+ * Last Modified: 2025-08-13 10:00:06 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,6 +32,7 @@ import herd.io.periph.uart._
 import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
+import herd.io.periph.prng._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
 import herd.io.periph.memreg._
@@ -45,6 +46,7 @@ class MMap (p: IOPltfParams) extends Module {
 
   val io = IO(new Bundle {        
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
@@ -76,6 +78,9 @@ class MMap (p: IOPltfParams) extends Module {
     })
     val b_rorng = MixedVec((0 until p.nRORng) map {
       ro => Flipped(new PeriphMMapIO(p.pRORng(ro)))
+    })
+    val b_pprng = MixedVec((0 until p.nPPRng) map {
+      pr => Flipped(new PeriphMMapIO(p.pPPRng(pr)))
     })
     val b_pmemreg = MixedVec((0 until p.aPMemReg.size) map {
       pmr => Flipped(new PeriphMMapIO(p.pPMemReg(pmr)))
@@ -177,7 +182,7 @@ class MMap (p: IOPltfParams) extends Module {
   val w_wdata = Wire(UInt(p.nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   if (p.usePlic) doDefault              (                 io.b_plic.get   )
   if (p.useSwIrq) doDefault             (                 io.b_swirq.get  )
@@ -188,6 +193,7 @@ class MMap (p: IOPltfParams) extends Module {
   doDefaultArray  [UartParams         ] (p.pUart,         io.b_uart       )
   doDefaultArray  [I2cParams          ] (p.pI2c,          io.b_i2c        )
   doDefaultArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
+  doDefaultArray  [PRngParams         ] (p.pPPRng,        io.b_pprng      )
   doDefaultArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doDefaultArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
   doDefaultArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )
@@ -208,6 +214,7 @@ class MMap (p: IOPltfParams) extends Module {
   //             PORT
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_req.io.i_prnd.get := io.i_prnd.get
   m_req.io.b_port <> io.b_port.req
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
 
@@ -240,6 +247,7 @@ class MMap (p: IOPltfParams) extends Module {
   doReqArray  [UartParams         ] (p.pUart,         io.b_uart       )
   doReqArray  [I2cParams          ] (p.pI2c,          io.b_i2c        )
   doReqArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
+  doReqArray  [PRngParams         ] (p.pPPRng,        io.b_pprng      )
   doReqArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doReqArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
   doReqArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )
@@ -268,6 +276,7 @@ class MMap (p: IOPltfParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_ack.io.i_prnd.get := io.i_prnd.get
   for (h <- 0 until p.nHart) {
     m_ack.io.i_flush(h) := false.B
   }
@@ -293,6 +302,7 @@ class MMap (p: IOPltfParams) extends Module {
   // Write
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
+    if (p.usePRnd) m_wmilk.get.io.i_prnd.get := io.i_prnd.get
     m_wmilk.get.io.b_port <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa
@@ -323,6 +333,7 @@ class MMap (p: IOPltfParams) extends Module {
   doAckArray  [UartParams         ] (p.pUart,         io.b_uart       )
   doAckArray  [I2cParams          ] (p.pI2c,          io.b_i2c        )
   doAckArray  [Scan7sParams       ] (p.pScan7s,       io.b_scan7s     )
+  doAckArray  [PRngParams         ] (p.pPPRng,        io.b_pprng      )
   doAckArray  [Ps2KeyboardParams  ] (p.pPs2Keyboard,  io.b_ps2_kb     )
   doAckArray  [RORngParams        ] (p.pRORng,        io.b_rorng      )
   doAckArray  [MemRegParams       ] (p.pPMemReg,      io.b_pmemreg    )

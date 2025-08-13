@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:31 pm                                       *
+ * Last Modified: 2025-08-13 10:01:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,7 @@ class MMap (p: DisplayParams) extends Module {
 
   val io = IO(new Bundle {    
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
@@ -46,7 +47,7 @@ class MMap (p: DisplayParams) extends Module {
   val w_wdata = Wire(UInt(p.pPort(0).nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   io.b_display.read.en := 0.U
   io.b_display.read.hart := w_req.exec.hart
@@ -71,6 +72,7 @@ class MMap (p: DisplayParams) extends Module {
   //             PORT
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_req.io.i_prnd.get := io.i_prnd.get
   
   m_req.io.b_port <> io.b_port.req
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
@@ -121,6 +123,7 @@ class MMap (p: DisplayParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_ack.io.i_prnd.get := io.i_prnd.get
   for (h <- 0 until p.nHart) {
     m_ack.io.i_flush(h) := false.B
   }
@@ -146,6 +149,7 @@ class MMap (p: DisplayParams) extends Module {
   // Write
   if (!p.pPort(0).readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
+    if (p.usePRnd) m_wmilk.get.io.i_prnd.get := io.i_prnd.get
     m_wmilk.get.io.b_port <> io.b_port.write
 
     m_wmilk.get.io.b_out.ready := w_ack.valid & w_ack.ctrl.get.wa

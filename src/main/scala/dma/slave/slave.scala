@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:29:39 am                                       *
+ * Last Modified: 2025-08-13 10:51:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,6 +25,7 @@ import herd.common.mem.milk._
 class DmaSlave (p: DmaParams) extends Module {
   val io = IO( new Bundle {
     val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val o_idle = Output(Bool())
     val i_idle = Input(Bool())
@@ -43,6 +44,7 @@ class DmaSlave (p: DmaParams) extends Module {
   //             MILK
   // ******************************
   if (p.useHw) m_milk.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_milk.io.i_prnd.get := io.i_prnd.get
 
   m_milk.io.i_idle := io.i_idle
   m_milk.io.i_wait := io.i_wait
@@ -76,7 +78,7 @@ class DmaSlave (p: DmaParams) extends Module {
   }
 
   // ******************************
-  //              I/Os
+  //              I/O
   // ******************************
   io.o_idle := true.B
   switch (io.i_config.smode) {

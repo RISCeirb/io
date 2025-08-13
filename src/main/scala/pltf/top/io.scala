@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:39:04 am                                       *
+ * Last Modified: 2025-08-13 09:10:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,6 +31,7 @@ import herd.io.periph.spi._
 import herd.io.periph.uart._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
+import herd.io.periph.prng._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
 import herd.io.periph.memreg._
@@ -52,6 +53,8 @@ class IOPltf (p: IOPltfParams) extends Module {
 
   val io = IO(new Bundle {      
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
+    val o_prnd = if (p.usePRnd && (p.nPPRng > 0)) Some(Output(UInt(p.nPRndBit.W))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
@@ -131,6 +134,10 @@ class IOPltf (p: IOPltfParams) extends Module {
     val m_rorng = Module(new RORng(p.pRORng(ro)))
     m_rorng
   } 
+  val m_pprng = Seq.tabulate(p.aPPRng.size) { pr =>
+    val m_pprng = Module(new PRng(p.pPPRng(pr)))
+    m_pprng
+  }
   val m_pmemreg = Seq.tabulate(p.aPMemReg.size) { pmr =>
     val m_pmemreg = Module(new MemReg(p.pPMemReg(pmr)))
     m_pmemreg
@@ -146,6 +153,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   //             MMAP 
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_mmap.io.i_prnd.get := io.i_prnd.get
 
   m_mmap.io.b_port <> io.b_port 
 
@@ -249,6 +257,17 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (ro <- 0 until p.nRORng) {
     m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
   } 
+  
+  // ******************************
+  //              PRNG
+  // ******************************
+  for (pr <- 0 until p.aPPRng.size) {
+    m_pprng(pr).io.b_mmap <> m_mmap.io.b_pprng(pr)
+  }
+
+  if (p.usePRnd && (p.nPPRng > 0)) {
+    io.o_prnd.get := m_pprng(0).io.o_prnd
+  }
 
   // ******************************
   //        MEMORY REGISTER
@@ -286,7 +305,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   def report(niop: Int): Unit = {
     println("------------------------------")
-    println("Memory: PLATFORM I/Os " + niop)
+    println("Memory: PLATFORM I/O " + niop)
     println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)

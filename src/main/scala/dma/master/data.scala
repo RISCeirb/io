@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:31:01 pm                                       *
+ * Last Modified: 2025-08-13 06:40:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -81,7 +81,7 @@ class DmaMasterData (p: DmaParams) extends Module {
   io.b_slave.send.data.get := io.i_config.data
 
   // ******************************
-  //             I/Os
+  //              I/O
   // ******************************
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s2WAIT)
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:07:49 pm                                       *
+ * Last Modified: 2025-08-13 10:01:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -50,7 +50,7 @@ class MMap (p: IOCoreParams) extends Module {
     val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
     })
-    val b_cprng = MixedVec((0 until p.aCPRng.size) map {
+    val b_cprng = MixedVec((0 until p.nCPRng) map {
       pr => Flipped(new PeriphMMapIO(p.pCPRng(pr)))
     })
     val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
@@ -145,7 +145,7 @@ class MMap (p: IOCoreParams) extends Module {
   val w_wdata = Wire(UInt(p.nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   if (p.useMTimer) doDefault        (               io.b_mtimer.get )
   doDefaultArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
@@ -170,6 +170,7 @@ class MMap (p: IOCoreParams) extends Module {
   //             PORT
   // ------------------------------
   if (p.useHw) m_req.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_req.io.i_prnd.get := io.i_prnd.get
 
   m_req.io.b_port <> io.b_port.req  
   m_req.io.b_out.ready := ~w_req_wait & ~w_req_await
@@ -225,6 +226,7 @@ class MMap (p: IOCoreParams) extends Module {
   //           REGISTER
   // ------------------------------  
   if (p.useHw) m_ack.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_ack.io.i_prnd.get := io.i_prnd.get
   for (h <- 0 until p.nHart) {
     m_ack.io.i_flush(h) := false.B
   }
@@ -250,6 +252,7 @@ class MMap (p: IOCoreParams) extends Module {
   // Write
   if (!p.readOnly) {
     if (p.useHw) m_wmilk.get.io.b_hw.get <> io.b_hw.get
+    if (p.usePRnd) m_wmilk.get.io.i_prnd.get := io.i_prnd.get
 
     m_wmilk.get.io.b_port <> io.b_port.write
 

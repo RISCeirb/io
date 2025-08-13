@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:14 pm                                       *
+ * Last Modified: 2025-08-13 10:45:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -99,7 +99,7 @@ class DmaSlaveMilkReq (p: DmaParams) extends Module {
   io.b_req.ctrl.cache := true.B
 
   // ******************************
-  //        ACK, SLAVE & I/Os
+  //        ACK, SLAVE & I/O
   // ******************************
   io.b_master.ready := io.b_req.ready & (r_fsm === s2WRITE) & io.b_ack.ready
   io.b_ack.valid := io.b_req.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_master.valid))
@@ -188,7 +188,7 @@ class DmaSlaveMilkAck (p: DmaParams) extends Module {
   io.b_ack.write.data := io.b_data.data.get
 
   // ******************************
-  //        ACK, SLAVE & I/Os
+  //        ACK, SLAVE & I/O
   // ******************************
   io.b_req.ready := ((r_fsm === s1READ) & io.b_ack.read.valid & io.b_send.ready) | ((r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_data.valid)
 
@@ -212,6 +212,7 @@ class DmaSlaveMilkAck (p: DmaParams) extends Module {
 class DmaSlaveMilk (p: DmaParams) extends Module {
   val io = IO( new Bundle {
     val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val o_idle = Output(Bool())
     val i_idle = Input(Bool())
@@ -243,8 +244,9 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   //             BUFFER
   // ******************************
   if (p.useHw) m_buf.io.b_hw.get(0) <> io.b_hw.get
-  m_buf.io.i_flush(0) := false.B 
-  
+  if (p.usePRnd) m_buf.io.i_prnd.get := io.i_prnd.get
+  m_buf.io.i_flush(0) := false.B
+
   m_buf.io.b_in(0) <> m_req.io.b_ack
   m_buf.io.b_out(0) <> m_ack.io.b_req
 
@@ -261,7 +263,7 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   m_ack.io.b_send <> io.b_master.send
 
   // ******************************
-  //              I/Os
+  //              I/O
   // ******************************
   io.o_idle := m_req.io.o_idle & m_ack.io.o_idle
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:28:02 am                                       *
+ * Last Modified: 2025-08-13 09:33:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -27,6 +27,7 @@ import herd.io.display.vga._
 class Display (p: DisplayParams) extends Module {  
   val io = IO(new Bundle {
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port = Flipped(new MilkIO(p.pPort(0)))
     
@@ -71,7 +72,8 @@ class Display (p: DisplayParams) extends Module {
   //       MEMORY MAPPED BUS
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
-  
+  if (p.usePRnd) m_mmap.io.i_prnd.get := io.i_prnd.get
+
   m_mmap.io.b_port <> io.b_port
 
   // ------------------------------

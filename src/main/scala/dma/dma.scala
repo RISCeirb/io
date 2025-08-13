@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 08:42:17 pm                                       *
+ * Last Modified: 2025-08-13 10:46:28 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -28,6 +28,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
 
   val io =  IO( new Bundle {
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
     
     val b_port = Flipped(new MilkIO(pPort))
 
@@ -83,6 +84,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   //       MEMORY MAPPED BUS
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_mmap.io.i_prnd.get := io.i_prnd.get
 
   m_mmap.io.b_port <> io.b_port
 
@@ -389,6 +391,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   //             MASTER
   // ******************************
   if (p.useHw) m_master.io.b_hw.get <> io.b_hw.get(r_status.hart)
+  if (p.usePRnd) m_master.io.i_prnd.get := io.i_prnd.get
   
   m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
   m_master.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
@@ -401,6 +404,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   //             SLAVE
   // ******************************
   if (p.useHw) m_slave.io.b_hw.get <> io.b_hw.get(r_status.hart)
+  if (p.usePRnd) m_slave.io.i_prnd.get := io.i_prnd.get
   
   m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
   m_slave.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
@@ -413,8 +417,10 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   //             BUFFER
   // ******************************
   if (p.useHw) m_buf_req.io.b_hw.get(0) <> io.b_hw.get(r_status.hart)
+  if (p.usePRnd) m_buf_req.io.i_prnd.get := io.i_prnd.get
   m_buf_req.io.i_flush(0) := false.B
   if (p.useHw) m_buf_data.io.b_hw.get(0) <> io.b_hw.get(r_status.hart)
+  if (p.usePRnd) m_buf_data.io.i_prnd.get := io.i_prnd.get
   m_buf_data.io.i_flush(0) := false.B
   m_buf_req.io.b_in(0).exec := DontCare
   m_buf_req.io.b_in(0).ctrl.get := DontCare

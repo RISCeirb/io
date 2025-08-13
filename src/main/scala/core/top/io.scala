@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:27:46 pm                                       *
+ * Last Modified: 2025-08-13 07:00:29 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -228,7 +228,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   def report(): Unit = {
     println("------------------------------")
-    println("Memory: CORE I/Os")
+    println("Memory: CORE I/O")
     println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)
