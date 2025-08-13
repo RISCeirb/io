@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 08:32:15 am                                       *
+ * Last Modified: 2025-08-13 06:27:46 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -36,6 +36,7 @@ import herd.io.periph.prng._
 class IOCore (p: IOCoreParams) extends Module {
   require((p.pPort.size == 1), "Only one port is available for IOCore.")
   require(((p.nDataBit == 32) || (p.nDataBit == 64)), "IOCore must have 32 or 64 data bits.")
+  require((!p.usePRnd || (p.nCPRng > 0)), "At least one CPRng is necessary for random overwrite.")
   for (ps0 <- 0 until p.nPeriphRange.size) {
     for (ps1 <- 0 until p.nPeriphRange.size) {
       if (ps0 != ps1) {
@@ -47,6 +48,7 @@ class IOCore (p: IOCoreParams) extends Module {
 
   val io = IO(new Bundle {    
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val o_prnd = if (p.usePRnd) Some(Output(UInt(p.nPRndBit.W))) else None
 
     val b_port = Flipped(new MilkIO(p.pPort(0)))
 
@@ -103,6 +105,7 @@ class IOCore (p: IOCoreParams) extends Module {
   //             MMAP 
   // ******************************
   if (p.useHw) m_mmap.io.b_hw.get <> io.b_hw.get
+  if (p.usePRnd) m_mmap.io.i_prnd.get := m_cprng(0).io.o_prnd
 
   m_mmap.io.b_port <> io.b_port
 
@@ -187,8 +190,12 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   //              PRNG
   // ******************************
-  for (pr <- 0 until p.aCPRng.size) {
+  for (pr <- 0 until p.nCPRng) {
     m_cprng(pr).io.b_mmap <> m_mmap.io.b_cprng(pr)
+  }
+
+  if (p.usePRnd) {
+    io.o_prnd.get := m_cprng(0).io.o_prnd
   }
 
   // ******************************

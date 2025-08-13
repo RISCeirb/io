@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 08:31:50 am                                       *
+ * Last Modified: 2025-08-13 06:24:09 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -450,7 +450,7 @@ trait IOCoreParams extends MilkMemParams
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ ("Memory Register " + cmr)
     }
-    for (pr1 <- 0 until aCPRng.size) {
+    for (pr1 <- 0 until nCPRng) {
       pr = pr :+ ("Pseudo RNG " + pr1)
     }
     pr = pr :+ "IHC"

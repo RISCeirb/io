@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 08:31:41 am                                       *
+ * Last Modified: 2025-08-13 06:07:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,6 +34,7 @@ class MMap (p: IOCoreParams) extends Module {
 
   val io = IO(new Bundle {        
     val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
 
