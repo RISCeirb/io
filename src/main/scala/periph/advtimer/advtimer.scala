@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 01:27:57 pm                                       *
+ * Last Modified: 2025-08-13 06:39:54 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 - 2025 HerdWare                                          *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -214,7 +214,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   }
 
   // ******************************
-  //             I/Os
+  //              I/O
   // ******************************
   io.o_out := r_out 
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-06 02:25:20 pm                                       *
+ * Last Modified: 2025-08-13 06:24:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
+import herd.io.periph.prng._
 
 
 // ******************************
@@ -379,6 +380,35 @@ trait IOCoreParams extends MilkMemParams
     return v_pmr
   }
 
+  def aCPRng: Array[PRngAbs] = {
+    var v_apr = Array[PRngAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "PRng") {
+        v_apr = v_apr :+ ap.asInstanceOf[PRngAbs]
+      }
+    }
+
+    return v_apr
+  }
+  def nCPRng: Int = aCPRng.size
+  def pCPRng: Array[PRngParams] = {
+    var v_ppr: Array[PRngParams] = Array()
+
+    for (pr <- 0 until aCPRng.size) {
+      v_ppr = v_ppr :+ PRngConfig (
+        isSim = isSim,
+
+        nHart = nHart,
+        nDataByte = nDataByte,
+
+        pAbs = aCPRng(pr)
+      )
+    }
+
+    return v_ppr
+  }
+
   def nPeriphRange: Array[Array[BigInt]] = {
     var pr: Array[Array[BigInt]] = Array()
 
@@ -393,6 +423,9 @@ trait IOCoreParams extends MilkMemParams
     if (useHpm) pr = pr :+ Array(BigInt(pHpm.nMMapOffset.substring(1), 16), BigInt(pHpm.nMMapByte))
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ Array(BigInt(pCMemReg(cmr).nMMapOffset.substring(1), 16), BigInt(pCMemReg(cmr).nMMapByte))
+    }
+    for (pr1 <- 0 until nCPRng) {
+      pr = pr :+ Array(BigInt(pCPRng(pr1).nMMapOffset.substring(1), 16), BigInt(pCPRng(pr1).nMMapByte))
     }
     if (useIhc) pr = pr :+ Array(BigInt(pIhc.nMMapOffset.substring(1), 16), BigInt(pIhc.nMMapByte))
 
@@ -413,6 +446,9 @@ trait IOCoreParams extends MilkMemParams
     pr = pr :+ "HPM"
     for (cmr <- 0 until aCMemReg.size) {
       pr = pr :+ ("Memory Register " + cmr)
+    }
+    for (pr1 <- 0 until nCPRng) {
+      pr = pr :+ ("Pseudo RNG " + pr1)
     }
     pr = pr :+ "IHC"
     

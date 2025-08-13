@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 02:53:47 pm                                       *
+ * Last Modified: 2025-08-13 06:41:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -115,7 +115,7 @@ class DmaSlaveSpi (p: DmaParams) extends Module {
   io.b_master.send.data.get := w_rdata.asUInt
 
   // ******************************
-  //             I/Os
+  //              I/O
   // ******************************
   io.o_idle := (r_fsm === s0IDLE) | (r_fsm === s4WAIT)
 

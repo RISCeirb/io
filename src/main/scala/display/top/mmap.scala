@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:22:20 pm                                       *
+ * Last Modified: 2025-08-13 06:39:05 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -44,7 +44,7 @@ class MMap (p: DisplayParams) extends Module {
   val w_wdata = Wire(UInt(p.pPort(0).nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   io.b_display.read.en := 0.U
   io.b_display.read.hart := w_req.exec.hart

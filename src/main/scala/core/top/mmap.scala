@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:21:47 pm                                       *
+ * Last Modified: 2025-08-13 06:38:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,6 +25,7 @@ import herd.io.periph._
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
+import herd.io.periph.prng._
 
 
 class MMap (p: IOCoreParams) extends Module {
@@ -45,6 +46,9 @@ class MMap (p: IOCoreParams) extends Module {
     val b_hpm = if (p.useHpm) Some(Flipped(new PeriphMMapIO(p.pHpm))) else None
     val b_cmemreg = MixedVec((0 until p.aCMemReg.size) map {
       cmr => Flipped(new PeriphMMapIO(p.pCMemReg(cmr)))
+    })
+    val b_cprng = MixedVec((0 until p.nCPRng) map {
+      pr => Flipped(new PeriphMMapIO(p.pCPRng(pr)))
     })
     val b_ihc = if (p.useIhc) Some(Flipped(new PeriphMMapIO(p.pIhc))) else None
   })
@@ -138,7 +142,7 @@ class MMap (p: IOCoreParams) extends Module {
   val w_wdata = Wire(UInt(p.nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   if (p.useMTimer)doDefault         (               io.b_mtimer.get )
   doDefaultArray  [AdvTimerParams ] (p.pCAdvTimer,  io.b_cadvtimer  )
@@ -146,6 +150,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doDefault           (               io.b_pma.get    )
   if (p.useHpm) doDefault           (               io.b_hpm.get    )
   doDefaultArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
+  doDefaultArray  [PRngParams     ] (p.pCPRng,      io.b_cprng      )
   if (p.useIhc) doDefault           (               io.b_ihc.get    )
 
   // ******************************
@@ -191,6 +196,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doReq           (p.pPma,          io.b_pma.get    )
   if (p.useHpm) doReq           (p.pHpm,          io.b_hpm.get    )
   doReqArray  [MemRegParams   ] (p.pCMemReg,      io.b_cmemreg    )
+  doReqArray  [PRngParams     ] (p.pCPRng,        io.b_cprng      )
   if (p.useIhc) doReq           (p.pIhc,          io.b_ihc.get    )
 
   // ******************************
@@ -265,6 +271,7 @@ class MMap (p: IOCoreParams) extends Module {
   if (p.usePma) doAck           (p.pPma,        io.b_pma.get    )
   if (p.useHpm) doAck           (p.pHpm,        io.b_hpm.get    )
   doAckArray  [MemRegParams   ] (p.pCMemReg,    io.b_cmemreg    )
+  doAckArray  [PRngParams     ] (p.pCPRng,      io.b_cprng      )
   if (p.useIhc) doAck           (p.pIhc,        io.b_ihc.get    )
 
   when (r_ack_rdata_av) {

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 04:22:14 pm                                       *
+ * Last Modified: 2025-08-13 06:38:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,6 +31,7 @@ import herd.io.periph.spi._
 import herd.io.periph.uart._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
+import herd.io.periph.prng._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
 import herd.io.periph.memreg._
@@ -129,6 +130,10 @@ class IOPltf (p: IOPltfParams) extends Module {
     val m_rorng = Module(new RORng(p.pRORng(ro)))
     m_rorng
   } 
+  val m_pprng = Seq.tabulate(p.aPPRng.size) { pr =>
+    val m_pprng = Module(new PRng(p.pPPRng(pr)))
+    m_pprng
+  }
   val m_pmemreg = Seq.tabulate(p.aPMemReg.size) { pmr =>
     val m_pmemreg = Module(new MemReg(p.pPMemReg(pmr)))
     m_pmemreg
@@ -245,6 +250,13 @@ class IOPltf (p: IOPltfParams) extends Module {
   for (ro <- 0 until p.nRORng) {
     m_rorng(ro).io.b_mmap <> m_mmap.io.b_rorng(ro)
   } 
+  
+  // ******************************
+  //              PRNG
+  // ******************************
+  for (pr <- 0 until p.aPPRng.size) {
+    m_pprng(pr).io.b_mmap <> m_mmap.io.b_pprng(pr)
+  }
 
   // ******************************
   //        MEMORY REGISTER
@@ -282,7 +294,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   // ******************************
   def report(niop: Int): Unit = {
     println("------------------------------")
-    println("Memory: PLATFORM I/Os " + niop)
+    println("Memory: PLATFORM I/O " + niop)
     println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)

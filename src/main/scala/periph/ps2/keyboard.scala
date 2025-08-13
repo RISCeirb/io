@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:38:00 pm                                       *
+ * Last Modified: 2025-08-13 06:40:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -179,7 +179,7 @@ class Ps2KeyboardCtrl (p: Ps2KeyboardParams) extends Module {
   }
 
   // ******************************
-  //             I/Os
+  //              I/O
   // ******************************
   io.o_idle := false.B 
   io.b_in.ready := false.B 

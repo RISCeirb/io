@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:19:27 pm                                       *
+ * Last Modified: 2025-08-13 06:38:00 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,6 +29,7 @@ import herd.io.core.pma.{Pma, PmaIO}
 import herd.io.periph.advtimer._
 import herd.io.periph.memreg._
 import herd.io.periph.timer._
+import herd.io.periph.prng._
 
 
 class IOCore (p: IOCoreParams) extends Module {
@@ -88,6 +89,10 @@ class IOCore (p: IOCoreParams) extends Module {
   val m_cmemreg = Seq.tabulate(p.aCMemReg.size) { cmr =>
     val m_cmemreg = Module(new MemReg(p.pCMemReg(cmr)))
     m_cmemreg
+  }
+  val m_cprng = Seq.tabulate(p.aCPRng.size) { pr =>
+    val m_cprng = Module(new PRng(p.pCPRng(pr)))
+    m_cprng
   }
   val m_ihc = if (p.useIhc) Some(Module(new Ihc(p.pIhc))) else None
 
@@ -173,6 +178,13 @@ class IOCore (p: IOCoreParams) extends Module {
   for (cmr <- 0 until p.aCMemReg.size) {
     m_cmemreg(cmr).io.b_mmap <> m_mmap.io.b_cmemreg(cmr)
   }
+  
+  // ******************************
+  //              PRNG
+  // ******************************
+  for (pr <- 0 until p.nCPRng) {
+    m_cprng(pr).io.b_mmap <> m_mmap.io.b_cprng(pr)
+  }
 
   // ******************************
   //              IHC
@@ -204,7 +216,7 @@ class IOCore (p: IOCoreParams) extends Module {
   // ******************************
   def report(): Unit = {
     println("------------------------------")
-    println("Memory: CORE I/Os")
+    println("Memory: CORE I/O")
     println("Address range: 0x" + p.nAddrBase.substring(1) + " -> " + "0x%08x".format(BigInt(p.nAddrBase.substring(1), 16) + BigInt(p.nByte.substring(1), 16)))
     println("Memory size:  0x" + p.nByte.substring(1))
     println("Data size: " + p.nDataBit)

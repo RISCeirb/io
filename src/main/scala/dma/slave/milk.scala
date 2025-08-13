@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:32:35 pm                                       *
+ * Last Modified: 2025-08-13 06:41:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -99,7 +99,7 @@ class DmaSlaveMilkReq (p: DmaParams) extends Module {
   io.b_req.ctrl.cache := true.B
 
   // ******************************
-  //        ACK, SLAVE & I/Os
+  //        ACK, SLAVE & I/O
   // ******************************
   io.b_master.ready := io.b_req.ready & (r_fsm === s2WRITE) & io.b_ack.ready
   io.b_ack.valid := io.b_req.ready & (((r_fsm === s1READ) & ~io.i_wait) | ((r_fsm === s2WRITE) & io.b_master.valid))
@@ -188,7 +188,7 @@ class DmaSlaveMilkAck (p: DmaParams) extends Module {
   io.b_ack.write.data := io.b_data.data.get
 
   // ******************************
-  //        ACK, SLAVE & I/Os
+  //        ACK, SLAVE & I/O
   // ******************************
   io.b_req.ready := ((r_fsm === s1READ) & io.b_ack.read.valid & io.b_send.ready) | ((r_fsm === s2WRITE) & io.b_ack.write.ready & io.b_data.valid)
 
@@ -258,7 +258,7 @@ class DmaSlaveMilk (p: DmaParams) extends Module {
   m_ack.io.b_send <> io.b_master.send
 
   // ******************************
-  //              I/Os
+  //              I/O
   // ******************************
   io.o_idle := m_req.io.o_idle & m_ack.io.o_idle
 

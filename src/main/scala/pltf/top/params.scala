@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 04:55:17 pm                                       *
+ * Last Modified: 2025-08-13 06:32:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,6 +30,7 @@ import herd.io.periph.uart._
 import herd.io.periph.spi._
 import herd.io.periph.i2c._
 import herd.io.periph.scan7s._
+import herd.io.periph.prng._
 import herd.io.periph.ps2._
 import herd.io.periph.rorng._
 import herd.io.periph.memreg._
@@ -359,6 +360,35 @@ trait IOPltfParams extends GenParams
     return v_pro
   }
 
+  def aPPRng: Array[PRngAbs] = {
+    var v_apr = Array[PRngAbs]()
+
+    for (ap <- aPeriph) {
+      if (ap.name == "PRng") {
+        v_apr = v_apr :+ ap.asInstanceOf[PRngAbs]
+      }
+    }
+
+    return v_apr
+  }
+  def nPPRng: Int = aPPRng.size
+  def pPPRng: Array[PRngParams] = {
+    var v_ppr: Array[PRngParams] = Array()
+
+    for (pr <- 0 until aPPRng.size) {
+      v_ppr = v_ppr :+ PRngConfig (
+        isSim = isSim,
+
+        nHart = nHart,
+        nDataByte = nDataByte,
+
+        pAbs = aPPRng(pr)
+      )
+    }
+
+    return v_ppr
+  }
+
   def aPMemReg: Array[MemRegAbs] = {
     var v_amr = Array[MemRegAbs]()
 
@@ -475,6 +505,9 @@ trait IOPltfParams extends GenParams
     for (ro <- 0 until nRORng) {
       pr = pr :+ Array(BigInt(pRORng(ro).nMMapOffset.substring(1), 16), BigInt(pRORng(ro).nMMapByte))
     }
+    for (pr1 <- 0 until nPPRng) {
+      pr = pr :+ Array(BigInt(pPPRng(pr1).nMMapOffset.substring(1), 16), BigInt(pPPRng(pr1).nMMapByte))
+    }
     for (pmr <- 0 until aPMemReg.size) {
       pr = pr :+ Array(BigInt(pPMemReg(pmr).nMMapOffset.substring(1), 16), BigInt(pPMemReg(pmr).nMMapByte))
     }
@@ -519,6 +552,9 @@ trait IOPltfParams extends GenParams
     }
     for (ro <- 0 until nRORng) {
       pr = pr :+ ("RO RNG " + ro)
+    }
+    for (pr1 <- 0 until nPPRng) {
+      pr = pr :+ ("Pseudo RNG " + pr1)
     }
     for (pmr <- 0 until aPMemReg.size) {
       pr = pr :+ ("Memory Register " + pmr)

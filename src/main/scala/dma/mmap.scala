@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:34:11 pm                                       *
+ * Last Modified: 2025-08-13 06:42:01 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -43,7 +43,7 @@ class MMap (p: DmaParams, pPort: MilkParams) extends Module {
   val w_wdata = Wire(UInt(pPort.nDataBit.W))  
 
   // ******************************
-  //          DEFAULT I/Os
+  //          DEFAULT I/O
   // ******************************
   io.b_dma.read.en := 0.U
   io.b_dma.read.hart := w_req.exec.hart

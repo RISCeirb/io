@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 06:02:58 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 02:53:50 pm                                       *
+ * Last Modified: 2025-08-13 06:41:39 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -72,7 +72,7 @@ class DmaSlave (p: DmaParams) extends Module {
   }
 
   // ******************************
-  //              I/Os
+  //              I/O
   // ******************************
   io.o_idle := true.B
   switch (io.i_config.smode) {
