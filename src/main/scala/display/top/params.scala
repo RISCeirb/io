@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 03:46:26 pm                                       *
+ * Last Modified: 2025-08-14 04:45:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -40,9 +40,11 @@ trait DisplayParams extends PeriphParams
   def nAddrBase: String
   def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
-
+  
   def useHw: Boolean = false
+  def usePlow: Boolean = false
   def hasPlow: String = ""
+  def isPlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -78,7 +80,9 @@ trait DisplayParams extends PeriphParams
     nDataByte = nMilkDataByte,
 
     useHw = useHw,
-    hasPlow = hasPlow
+    usePlow = usePlow,
+    hasPlow = hasPlow,
+    isPlowRnd = isPlowRnd
   )
 
   def pVdma: VdmaParams = new VdmaConfig(
@@ -143,7 +147,9 @@ object DisplayConfig {
       nDataByte = 4,
 
       useHw = false,
-      hasPlow = ""
+      usePlow = false,
+      hasPlow = "",
+      isPlowRnd = false
     )),
 
     isSim: Boolean = true,

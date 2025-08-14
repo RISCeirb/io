@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 03:51:24 pm                                       *
+ * Last Modified: 2025-08-14 04:19:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,7 +41,9 @@ trait DmaParams extends PeriphParams
   def nByte: String = "h" + ADDR.RANGE.toHexString
 
   def useHw: Boolean
+  def usePlow: Boolean
   def hasPlow: String
+  def isPlowRnd: Boolean
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -64,7 +66,9 @@ trait DmaParams extends PeriphParams
     nDataByte = nMilkDataByte,
 
     useHw = useHw,
-    hasPlow = hasPlow
+    usePlow = usePlow,
+    hasPlow = hasPlow,
+    isPlowRnd = isPlowRnd
   )
 }
 
@@ -78,8 +82,10 @@ case class DmaConfig (
   nAddrBase: String,
 
   useHw: Boolean,
+  usePlow: Boolean,
   hasPlow: String,
-  
+  isPlowRnd: Boolean,
+
   useReqReg: Boolean,
   nMilkDataByte: Int,
   nMilkDepth: Int,
@@ -106,7 +112,9 @@ object DmaConfig {
     nAddrBase: String = "h1f000000",
 
     useHw: Boolean = false,
+    usePlow: Boolean = false,
     hasPlow: String = "",
+    isPlowRnd: Boolean = false,
 
     useReqReg: Boolean = true,
     nMilkDataByte: Int = 8,
@@ -119,7 +127,9 @@ object DmaConfig {
     nAddrBase = nAddrBase,
 
     useHw = useHw,
+    usePlow = usePlow,
     hasPlow = hasPlow,
+    isPlowRnd = isPlowRnd,
 
     useReqReg = useReqReg,
     nMilkDataByte = nMilkDataByte,
@@ -133,7 +143,9 @@ object DmaConfig {
     nAddrBit: Int,
 
     useHw: Boolean,
+    usePlow: Boolean,
     hasPlow: String,
+    isPlowRnd: Boolean,
 
     pAbs: DmaAbs
   ): DmaConfig = new DmaConfig(
@@ -143,7 +155,9 @@ object DmaConfig {
     nAddrBase = pAbs.nAddrBase,
 
     useHw = useHw,
+    usePlow = usePlow,
     hasPlow = hasPlow,
+    isPlowRnd = isPlowRnd,
 
     useReqReg = pAbs.useReqReg,
     nMilkDataByte = pAbs.nMilkDataByte,

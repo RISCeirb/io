@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 03:48:00 pm                                       *
+ * Last Modified: 2025-08-14 04:45:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -34,9 +34,11 @@ trait VdmaParams extends GenParams {
   def nAddrBit: Int = pMilk.nAddrBit
   def nDataByte: Int = pMilk.nDataByte
   def nDataBit: Int = nDataByte * 8
-
+  
   def useHw: Boolean = false
+  def usePlow: Boolean = false
   def hasPlow: String = ""
+  def isPlowRnd: Boolean = false
   
   def nMemFifoDepth: Int
   def nPxMax: Int
@@ -70,7 +72,9 @@ object VdmaConfig {
       nDataByte = 16,
 
       useHw = false,
-      hasPlow = ""
+      usePlow = false,
+      hasPlow = "",
+      isPlowRnd = false
     ),
 
     nMemFifoDepth: Int = 4,

@@ -3,11 +3,11 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-06-21 10:05:35 am                                       *
+ * Last Modified: 2025-08-14 04:46:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -29,9 +29,13 @@ import herd.common.gen._
 class D32IO extends Bundle {
   def p: GenParams = new GenConfig (
     isSim = false,
+
     nHart = 1,
+
     useHw = false,
-    hasPlow = ""
+    usePlow = false,
+    hasPlow = "",
+    isPlowRnd = false
   )
 
   val out = new GenRVIO(p, UInt(0.W), UInt(32.W))

@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-10 08:29:03 am                                       *
+ * Last Modified: 2025-08-14 04:18:16 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -30,7 +30,9 @@ trait VgaParams extends GenParams {
   def nHart: Int = 1
   
   def useHw: Boolean = false
+  def usePlow: Boolean = false
   def hasPlow: String = ""
+  def isPlowRnd: Boolean = false
 
   def hasRes: Array[String]
   def nInPx: Int

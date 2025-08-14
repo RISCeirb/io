@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 10:01:41 pm                                       *
+ * Last Modified: 2025-08-14 04:45:53 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -225,7 +225,9 @@ object MMap extends App {
         nDataByte = 4,
 
         useHw = false,
-        hasPlow = ""
+        usePlow = false,
+        hasPlow = "",
+        isPlowRnd = false
       )
     ),
     firtoolOpts = Array.concat(

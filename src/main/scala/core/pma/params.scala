@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-10 08:19:20 am                                       *
+ * Last Modified: 2025-08-14 04:17:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -55,10 +55,12 @@ trait PmaParams extends PeriphParams {
 
   def nHart: Int
   def nAddrBit: Int
-  def nDataByte: Int
+  def nDataByte: Int  
   
   def useHw: Boolean = false
+  def usePlow: Boolean = false
   def hasPlow: String = ""
+  def isPlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String
