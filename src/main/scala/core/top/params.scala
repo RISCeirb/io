@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:41:06 pm                                       *
+ * Last Modified: 2025-08-14 09:40:36 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -53,8 +53,9 @@ trait IOCoreParams extends MilkMemParams
 
   def useHw: Boolean = pPort(0).useHw
   def usePlow: Boolean = pPort(0).usePlow
-  def hasPlow: String = pPort(0).hasPlow
-  def isPlowRnd: Boolean = pPort(0).isPlowRnd
+  def hasPlowExec: Boolean = pPort(0).hasPlowExec
+  def hasPlowHard: String = pPort(0).hasPlowHard
+  def usePlowRnd: Boolean = pPort(0).usePlowRnd
 
   def nBackPort: Int
   def nRrWait: Int
@@ -536,8 +537,9 @@ object IOCoreConfig {
 
       useHw = false,
       usePlow = false,
-      hasPlow = "",
-      isPlowRnd = false
+      hasPlowExec = false,
+      hasPlowHard = "",
+      usePlowRnd = false
     )),
 
     isSim: Boolean = true,

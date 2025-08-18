@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:19:16 pm                                       *
+ * Last Modified: 2025-08-14 09:42:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -42,8 +42,9 @@ trait DmaParams extends PeriphParams
 
   def useHw: Boolean
   def usePlow: Boolean
-  def hasPlow: String
-  def isPlowRnd: Boolean
+  def hasPlowExec: Boolean
+  def hasPlowHard: String
+  def usePlowRnd: Boolean
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -67,8 +68,9 @@ trait DmaParams extends PeriphParams
 
     useHw = useHw,
     usePlow = usePlow,
-    hasPlow = hasPlow,
-    isPlowRnd = isPlowRnd
+    hasPlowExec = hasPlowExec,
+    hasPlowHard = hasPlowHard,
+    usePlowRnd = usePlowRnd
   )
 }
 
@@ -83,8 +85,9 @@ case class DmaConfig (
 
   useHw: Boolean,
   usePlow: Boolean,
-  hasPlow: String,
-  isPlowRnd: Boolean,
+  hasPlowExec: Boolean,
+  hasPlowHard: String,
+  usePlowRnd: Boolean,
 
   useReqReg: Boolean,
   nMilkDataByte: Int,
@@ -113,8 +116,9 @@ object DmaConfig {
 
     useHw: Boolean = false,
     usePlow: Boolean = false,
-    hasPlow: String = "",
-    isPlowRnd: Boolean = false,
+    hasPlowExec: Boolean = false,
+    hasPlowHard: String = "",
+    usePlowRnd: Boolean = false,
 
     useReqReg: Boolean = true,
     nMilkDataByte: Int = 8,
@@ -128,8 +132,9 @@ object DmaConfig {
 
     useHw = useHw,
     usePlow = usePlow,
-    hasPlow = hasPlow,
-    isPlowRnd = isPlowRnd,
+    hasPlowExec = hasPlowExec,
+    hasPlowHard = hasPlowHard,
+    usePlowRnd = usePlowRnd,
 
     useReqReg = useReqReg,
     nMilkDataByte = nMilkDataByte,
@@ -144,8 +149,9 @@ object DmaConfig {
 
     useHw: Boolean,
     usePlow: Boolean,
-    hasPlow: String,
-    isPlowRnd: Boolean,
+    hasPlowExec: Boolean,
+    hasPlowHard: String,
+    usePlowRnd: Boolean,
 
     pAbs: DmaAbs
   ): DmaConfig = new DmaConfig(
@@ -156,8 +162,9 @@ object DmaConfig {
 
     useHw = useHw,
     usePlow = usePlow,
-    hasPlow = hasPlow,
-    isPlowRnd = isPlowRnd,
+    hasPlowExec = hasPlowExec,
+    hasPlowHard = hasPlowHard,
+    usePlowRnd = usePlowRnd,
 
     useReqReg = pAbs.useReqReg,
     nMilkDataByte = pAbs.nMilkDataByte,

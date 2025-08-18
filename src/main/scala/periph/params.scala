@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:20:38 pm                                       *
+ * Last Modified: 2025-08-14 09:44:31 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,8 +35,9 @@ trait PeriphParams extends GenParams {
 
   def useHw: Boolean
   def usePlow: Boolean
-  def hasPlow: String
-  def isPlowRnd: Boolean
+  def hasPlowExec: Boolean
+  def hasPlowHard: String
+  def usePlowRnd: Boolean
 
   def useMMap: Boolean
   def nMMapOffset: String

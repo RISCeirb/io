@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:19:54 pm                                       *
+ * Last Modified: 2025-08-14 09:43:47 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -33,8 +33,9 @@ trait MemRegParams extends PeriphParams {
   
   def useHw: Boolean = false
   def usePlow: Boolean = false
-  def hasPlow: String = ""
-  def isPlowRnd: Boolean = false
+  def hasPlowExec: Boolean = false
+  def hasPlowHard: String = ""
+  def usePlowRnd: Boolean = false
 
   def nReg: Int
   def useMMap: Boolean = true

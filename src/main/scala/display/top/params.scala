@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-14 04:45:25 pm                                       *
+ * Last Modified: 2025-08-14 09:41:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -43,8 +43,9 @@ trait DisplayParams extends PeriphParams
   
   def useHw: Boolean = false
   def usePlow: Boolean = false
-  def hasPlow: String = ""
-  def isPlowRnd: Boolean = false
+  def hasPlowExec: Boolean = false
+  def hasPlowHard: String = ""
+  def usePlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -81,8 +82,9 @@ trait DisplayParams extends PeriphParams
 
     useHw = useHw,
     usePlow = usePlow,
-    hasPlow = hasPlow,
-    isPlowRnd = isPlowRnd
+    hasPlowExec = hasPlowExec,
+    hasPlowHard = hasPlowHard,
+    usePlowRnd = usePlowRnd
   )
 
   def pVdma: VdmaParams = new VdmaConfig(
@@ -148,8 +150,9 @@ object DisplayConfig {
 
       useHw = false,
       usePlow = false,
-      hasPlow = "",
-      isPlowRnd = false
+      hasPlowExec = false,
+      hasPlowHard = "",
+      usePlowRnd = false
     )),
 
     isSim: Boolean = true,

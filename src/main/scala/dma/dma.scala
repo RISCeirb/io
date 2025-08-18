@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:42:04 pm                                       *
+ * Last Modified: 2025-08-14 09:41:45 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -512,8 +512,9 @@ object Dma extends App {
 
         useHw = false,
         usePlow = false,
-        hasPlow = "",
-        isPlowRnd = false
+        hasPlowExec = false,
+        hasPlowHard = "",
+        usePlowRnd = false
       )
     ),
     firtoolOpts = Array.concat(

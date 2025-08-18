@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-14 04:45:36 pm                                       *
+ * Last Modified: 2025-08-14 09:41:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -37,8 +37,9 @@ trait VdmaParams extends GenParams {
   
   def useHw: Boolean = false
   def usePlow: Boolean = false
-  def hasPlow: String = ""
-  def isPlowRnd: Boolean = false
+  def hasPlowExec: Boolean = false
+  def hasPlowHard: String = ""
+  def usePlowRnd: Boolean = false
   
   def nMemFifoDepth: Int
   def nPxMax: Int
@@ -73,8 +74,9 @@ object VdmaConfig {
 
       useHw = false,
       usePlow = false,
-      hasPlow = "",
-      isPlowRnd = false
+      hasPlowExec = false,
+      hasPlowHard = "",
+      usePlowRnd = false
     ),
 
     nMemFifoDepth: Int = 4,

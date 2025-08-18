@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 04:46:20 pm                                       *
+ * Last Modified: 2025-08-14 09:42:51 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,8 +34,9 @@ class D32IO extends Bundle {
 
     useHw = false,
     usePlow = false,
-    hasPlow = "",
-    isPlowRnd = false
+    hasPlowExec = false,
+    hasPlowHard = "",
+    usePlowRnd = false
   )
 
   val out = new GenRVIO(p, UInt(0.W), UInt(32.W))
