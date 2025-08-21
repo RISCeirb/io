@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:10:41 pm                                       *
+ * Last Modified: 2025-08-19 04:37:21 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait PRngParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int
+  def pGen: GenParams
+  
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -40,9 +39,8 @@ trait PRngParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class PRngConfig (
-  isSim: Boolean,
-  
-  nHart: Int,
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String
@@ -59,32 +57,32 @@ case class PRngAbs (
 // ******************************
 object PRngConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+      
+      nHart = 1
+    ),
 
-    nHart: Int = 1,
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): PRngConfig = new PRngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset
   )
 
   def apply(
-    isSim: Boolean,
-
-    nHart: Int,
+    pGen: GenParams,
+    
     nDataByte: Int,
 
     pAbs: PRngAbs
   ): PRngConfig = new PRngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset

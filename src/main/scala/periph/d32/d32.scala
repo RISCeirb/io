@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:34:31 pm                                       *
+ * Last Modified: 2025-08-20 07:01:21 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,9 +29,9 @@ class D32 (p: D32Params) extends Module {
     val b_d32 = new D32IO()
   })
 
-  val m_in = Module(new GenFifo(p, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
-  val m_out = Module(new GenFifo(p, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
-  
+  val m_in = Module(new GenFifo(p.pGen, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
+  val m_out = Module(new GenFifo(p.pGen, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
+
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
   // ******************************

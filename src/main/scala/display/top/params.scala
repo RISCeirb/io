@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-04 09:38:43 am                                       *
+ * Last Modified: 2025-08-20 08:00:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -33,9 +33,8 @@ trait DisplayParams extends PeriphParams
                   with MilkMemParams {
   def pPort: Array[MilkParams]
 
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nAddrBit: Int
   def nAddrBase: String
   def hasData: String = "RW"
@@ -66,11 +65,10 @@ trait DisplayParams extends PeriphParams
   def nDataByte: Int = nMilkDataByte
 
   def pMilk: MilkParams = new MilkConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    readOnly = true,
-    nHart = 1,
     nAddrBit = nAddrBit,
+    readOnly = true,
     useAmo = false,
     nDataByte = nMilkDataByte
   )
@@ -83,7 +81,7 @@ trait DisplayParams extends PeriphParams
   )
 
   def pVga: VgaParams = new VgaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     hasRes = hasVgaRes,
     nInPx = pVdma.nPxDataCeil,
@@ -98,7 +96,7 @@ trait DisplayParams extends PeriphParams
 case class DisplayConfig (
   pPort: Array[MilkParams],
 
-  isSim: Boolean,
+  pGen: GenParams,
 
   nAddrBit: Int,
   nAddrBase: String,
@@ -128,16 +126,23 @@ case class DisplayAbs (
 object DisplayConfig {
   def apply(
     pPort: Array[MilkParams] = Array(new MilkConfig(
-      isSim = true,
+      pGen = new GenConfig(
+        isSim = true,
 
-      readOnly = false,
-      nHart = 1,
+        nHart = 1
+      ),
+
       nAddrBit = 32,
+      readOnly = false,
       useAmo = false,
       nDataByte = 4
     )),
 
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1e000000",
@@ -156,7 +161,7 @@ object DisplayConfig {
   ): DisplayConfig = new DisplayConfig(
     pPort = pPort,
 
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
@@ -172,7 +177,7 @@ object DisplayConfig {
   def apply(
     pPort: Array[MilkParams],
 
-    isSim: Boolean,
+    pGen: GenParams,
 
     nAddrBit: Int,
 
@@ -180,7 +185,7 @@ object DisplayConfig {
   ): DisplayConfig = new DisplayConfig(
     pPort = pPort,
 
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = pAbs.nAddrBase,

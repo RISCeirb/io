@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-31 02:14:41 pm                                       *
+ * Last Modified: 2025-08-20 03:35:51 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -26,7 +26,7 @@ class Vga (p: VgaParams) extends Module {
   val io = IO(new Bundle {
     val clk_in = Input(Clock())
     val rst_in = Input(Bool())
-    val b_in = Flipped(new GenRVIO(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W))))
+    val b_in = Flipped(new GenRVIO(p.pGen, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W))))
 
     val i_config = Input(new VgaConfigBus())
 
@@ -38,8 +38,8 @@ class Vga (p: VgaParams) extends Module {
   // ******************************
   //      INPUT/VGA CLOCK DOMAIN
   // ******************************  
-//  val m_abuf = Module(new GenAFifo(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync))
-  val m_abuf = Module(new GenAFifoRam(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync, false))
+//  val m_abuf = Module(new GenAFifo(p.pGen, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync))
+  val m_abuf = Module(new GenAFifoRam(p.pGen, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), p.nBufferDepth, p.nBufferSync, false))
 
   m_abuf.io.clk_in := io.clk_in
   m_abuf.io.rst_in := io.rst_in

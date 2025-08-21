@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:24:17 pm                                       *
+ * Last Modified: 2025-08-20 03:55:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -35,15 +35,14 @@ import herd.io.periph.prng._
 // ******************************
 //           PARAMETERS
 // ******************************
-trait IOCoreParams extends MilkMemParams 
-                    with GenParams
+trait IOCoreParams extends GenStemParams
+                    with MilkMemParams
                     with ClintParams {
   def pPort: Array[MilkParams]
 
-  def isSim: Boolean  
+  def pGen: GenParams = pPort(0).pGen
 
-  def nIdHart: Array[String] 
-  def nHart: Int = nIdHart.size
+  def nIdHart: Array[String]
   def nAddrBit: Int
   def nAddrBase: String
   def hasData: String = "RW"
@@ -69,7 +68,7 @@ trait IOCoreParams extends MilkMemParams
   def pMTimer: TimerParams = {
     if (useMTimer) {
       return TimerConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -86,9 +85,8 @@ trait IOCoreParams extends MilkMemParams
   def pPma: PmaParams = {
     if (usePma) {
       return PmaConfig (
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nAddrBit = nAddrBit,
         nDataByte = nDataByte,
 
@@ -106,9 +104,8 @@ trait IOCoreParams extends MilkMemParams
   def pHpm: HpmParams = {
     if (useHpm) {
       return HpmConfig (
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nDataByte = nDataByte,
 
         nBackPort = nBackPort,
@@ -133,7 +130,7 @@ trait IOCoreParams extends MilkMemParams
   def pIhc: IhcParams = {
     if (useIhc) {
       return IhcConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nIdHart = nIdHart,
         nDataByte = nDataByte,
@@ -305,7 +302,7 @@ trait IOCoreParams extends MilkMemParams
 
     for (cat <- 0 until nCAdvTimer) {
       v_pcat = v_pcat :+ AdvTimerConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -333,7 +330,7 @@ trait IOCoreParams extends MilkMemParams
 
     for (ct <- 0 until nCTimer) {
       v_pct = v_pct :+ TimerConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -369,7 +366,7 @@ trait IOCoreParams extends MilkMemParams
 
     for (mr <- 0 until aCMemReg.size) {
       v_pmr = v_pmr :+ MemRegConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -397,9 +394,8 @@ trait IOCoreParams extends MilkMemParams
 
     for (pr <- 0 until aCPRng.size) {
       v_ppr = v_ppr :+ PRngConfig (
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nDataByte = nDataByte,
 
         pAbs = aCPRng(pr)
@@ -472,8 +468,6 @@ trait IOCoreParams extends MilkMemParams
 // ******************************
 case class IOCoreConfig (
   pPort: Array[MilkParams],
-
-  isSim: Boolean,
   
   nIdHart: Array[String],
   nAddrBit: Int,
@@ -521,16 +515,16 @@ case class IOCoreAbs (
 object IOCoreConfig {
   def apply(
     pPort: Array[MilkParams] = Array(new MilkConfig(
-      isSim = true,
+      pGen = GenConfig (
+        isSim = true,
+        nHart = 2
+      ),
 
-      readOnly = false,
-      nHart = 2,
       nAddrBit = 32,
+      readOnly = false,
       useAmo = false,
       nDataByte = 4
     )),
-
-    isSim: Boolean = true,
 
     nIdHart: Array[String] = Array("h00000000"),
     nAddrBit: Int = 32,
@@ -624,8 +618,6 @@ object IOCoreConfig {
   ): IOCoreConfig = new IOCoreConfig (
     pPort = pPort,
 
-    isSim = isSim,
-
     nIdHart = nIdHart,
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
@@ -655,8 +647,6 @@ object IOCoreConfig {
   def apply(
     pPort: Array[MilkParams],
 
-    isSim: Boolean,
-
     nIdHart: Array[String],
     nAddrBit: Int,
 
@@ -676,8 +666,6 @@ object IOCoreConfig {
     pAbs: IOCoreAbs
   ): IOCoreConfig = new IOCoreConfig (
     pPort = pPort,
-
-    isSim = isSim,
 
     nIdHart = nIdHart,
     nAddrBit = nAddrBit,

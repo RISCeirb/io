@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 01:24:42 pm                                       *
+ * Last Modified: 2025-08-20 03:34:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,6 +19,7 @@ import chisel3._
 import chisel3.util._
 import Array._
 
+import herd.common.gen._
 import herd.io.periph._
 
 
@@ -26,9 +27,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait HpmParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -64,9 +64,8 @@ trait HpmParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class HpmConfig (
-  isSim: Boolean,
-  
-  nHart: Int, 
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -100,9 +99,12 @@ case class HpmAbs (
 // ******************************
 object HpmConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
 
-    nHart: Int = 1,
+      nHart = 1
+    ),
+
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
@@ -121,9 +123,8 @@ object HpmConfig {
     nL1DPort: Int = 1,
     nL2Port: Int = 1
   ): HpmConfig = new HpmConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart, 
     nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset,
@@ -144,9 +145,8 @@ object HpmConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
-    nHart: Int,
     nDataByte: Int,
 
     nBackPort: Int,
@@ -162,9 +162,8 @@ object HpmConfig {
 
     pAbs: HpmAbs
   ): HpmConfig = new HpmConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset,

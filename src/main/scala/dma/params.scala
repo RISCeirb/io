@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 09:38:52 am                                       *
+ * Last Modified: 2025-08-19 04:54:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,10 +31,9 @@ trait DmaParams extends PeriphParams
                   with MilkMemParams {
 
   def pPort: Array[MilkParams] = Array()
+
+  def pGen: GenParams
   
-  def isSim: Boolean
-  
-  def nHart: Int = 1
   def nAddrBit: Int
   def nAddrBase: String
   def hasData: String = "RW"
@@ -52,11 +51,10 @@ trait DmaParams extends PeriphParams
   def nDataByte: Int = nMilkDataByte
 
   def pMilk: MilkParams = new MilkConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    readOnly = false,
-    nHart = nHart,
     nAddrBit = nAddrBit,
+    readOnly = false,
     useAmo = false,
     nDataByte = nMilkDataByte
   )
@@ -66,7 +64,7 @@ trait DmaParams extends PeriphParams
 //             CONFIG
 // ******************************
 case class DmaConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
   nAddrBit: Int,
   nAddrBase: String,
@@ -91,7 +89,11 @@ case class DmaAbs (
 // ******************************
 object DmaConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+      
+      nHart = 1
+    ),
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1f000000",
@@ -101,7 +103,7 @@ object DmaConfig {
     nMilkDepth: Int = 4,
     nBufferDepth: Int = 8
   ): DmaConfig = new DmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
@@ -113,13 +115,13 @@ object DmaConfig {
   )
 
   def apply(
-    isSim: Boolean,
-
+    pGen: GenParams,
+    
     nAddrBit: Int,
 
     pAbs: DmaAbs
   ): DmaConfig = new DmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = pAbs.nAddrBase,

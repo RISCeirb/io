@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-30 08:23:23 am                                       *
+ * Last Modified: 2025-08-20 07:54:04 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -18,15 +18,15 @@ package herd.io.pltf.plic
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
 import herd.io.periph._
 
 // ******************************
 //           PARAMETERS
 // ******************************
-trait PlicParams extends PeriphParams {  
-  def isSim: Boolean
+trait PlicParams extends PeriphParams {
+  def pGen: GenParams
 
-  def nHart: Int
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -43,9 +43,8 @@ trait PlicParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class PlicConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
-  nHart: Int,
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -68,9 +67,12 @@ case class PlicAbs (
 // ******************************
 object PlicConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
 
-    nHart: Int = 1,
+      nHart = 1
+    ),
+
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
@@ -79,9 +81,8 @@ object PlicConfig {
     nSource: Int = 32,
     nPrio: Int = 16
   ): PlicConfig = new PlicConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset,
@@ -92,9 +93,8 @@ object PlicConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
-    nHart: Int,
     nDataByte: Int,
 
     nContext: Int,
@@ -102,9 +102,8 @@ object PlicConfig {
 
     pAbs: PlicAbs
   ): PlicConfig = new PlicConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset,

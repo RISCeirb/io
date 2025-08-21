@@ -3,7 +3,7 @@
  * Created Date: 2025-02-27 08:29:08 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 01:25:16 pm                                       *
+ * Last Modified: 2025-08-20 03:34:38 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * Email: mathieu.escouteloup@ims-bordeaux.com                                 *
  * -----                                                                       *
@@ -29,12 +29,12 @@ class Ihc (p: IhcParams) extends Module {
 
     val b_in = MixedVec((0 until p.nHart) map { 
       h0 => MixedVec((0 until p.nInHart(h0)) map { 
-        h1 => Flipped(new GenRVIO(p, UInt(0.W), UInt((p.pIn(h0)(h1).nDataByte * 8).W))) 
+        h1 => Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt((p.pIn(h0)(h1).nDataByte * 8).W))) 
       })
     })
     val b_out = MixedVec((0 until p.nHart) map { 
       h0 => MixedVec((0 until p.nOutHart(h0)) map { 
-        h1 => new GenRVIO(p, UInt(0.W), UInt((p.pOut(h0)(h1).nDataByte * 8).W)) 
+        h1 => new GenRVIO(p.pGen, UInt(0.W), UInt((p.pOut(h0)(h1).nDataByte * 8).W)) 
       })
     })
   })
@@ -43,13 +43,13 @@ class Ihc (p: IhcParams) extends Module {
 
   val m_in = Seq.tabulate(p.nHart) {
     h0 => Seq.tabulate(p.nInHart(h0)) {
-      h1 => Module(new IhcBuffer(p, p.pIn(h0)(h1).nDataByte, p.pIn(h0)(h1).nDepth))
+      h1 => Module(new IhcBuffer(p.pGen, p.pIn(h0)(h1).nDataByte, p.pIn(h0)(h1).nDepth))
     }
   }
 
   val m_out = Seq.tabulate(p.nHart) {
     h0 => Seq.tabulate(p.nOutHart(h0)) {
-      h1 => Module(new IhcBuffer(p, p.pOut(h0)(h1).nDataByte, p.pOut(h0)(h1).nDepth))
+      h1 => Module(new IhcBuffer(p.pGen, p.pOut(h0)(h1).nDataByte, p.pOut(h0)(h1).nDepth))
     }
   }
   
@@ -107,7 +107,7 @@ class Ihc (p: IhcParams) extends Module {
       val i: Int = BigInt(p.hasIn(h)(l).nIdHart.substring(1), 16).toInt
 
       if (p.nIdHart(h) != p.hasIn(h)(l).nIdHart) {
-        when (h.U === io.b_mmap.read.hart) {
+        when (h.U === io.b_mmap.read.exec.hart) {
           when (io.b_mmap.read.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.VALID.U(p.nMMapAddrBit.W)) {
             r_rdata := m_in(h)(i).io.b_out.valid
           }
@@ -122,7 +122,7 @@ class Ihc (p: IhcParams) extends Module {
       val i: Int = BigInt(p.hasOut(h)(l).nIdHart.substring(1), 16).toInt
 
       if (p.nIdHart(h) != p.hasOut(h)(l).nIdHart) {
-        when (h.U === io.b_mmap.read.hart) {
+        when (h.U === io.b_mmap.read.exec.hart) {
           when (io.b_mmap.read.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.READY.U(p.nMMapAddrBit.W)) {
             r_rdata := m_out(h)(i).io.b_in.ready
           }
@@ -139,7 +139,7 @@ class Ihc (p: IhcParams) extends Module {
       val i: Int = BigInt(p.hasOut(h)(l).nIdHart.substring(1), 16).toInt
 
       if (p.nIdHart(h) != p.hasOut(h)(l).nIdHart) {
-        when (h.U === io.b_mmap.write.hart) {
+        when (h.U === io.b_mmap.write.exec.hart) {
           when (io.b_mmap.write.addr === (i * 0x40).U(p.nMMapAddrBit.W) + ADDR.DOUT.U(p.nMMapAddrBit.W)) {
             m_out(h)(i).io.b_in.valid := io.b_mmap.write.en(0)
             m_out(h)(i).io.b_in.data.get := io.b_mmap.write.data

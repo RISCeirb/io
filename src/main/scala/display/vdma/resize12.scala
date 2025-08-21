@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 12:03:05 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-11 05:24:01 pm                                       *
+ * Last Modified: 2025-08-20 03:35:25 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -23,15 +23,15 @@ import herd.common.gen._
 
 class Resize12 (p: VdmaParams) extends Module {  
   val io = IO(new Bundle {
-    val b_in = Flipped(new GenRVIO(p, new VdmaCtrlBus(), UInt(p.nDataBit.W)))
+    val b_in = Flipped(new GenRVIO(p.pGen, new VdmaCtrlBus(), UInt(p.nDataBit.W)))
 
     val i_config = Input(new VdmaConfigBus(p))  
     val o_cpx = Output(UInt(log2Ceil(p.nPxMax + 1).W))
 
-    val b_out = new GenRVIO(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)))
+    val b_out = new GenRVIO(p.pGen, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)))
   })
 
-  val m_out = Module(new GenBack(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)), false, false, true))
+  val m_out = Module(new GenBack(p.pGen, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)), false, false, true))
 
   val r_config = Reg(new VdmaConfigBus(p))
   val r_cpx = RegInit(0.U(log2Ceil(p.nPxMax + 1).W))

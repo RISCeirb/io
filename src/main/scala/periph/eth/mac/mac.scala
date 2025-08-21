@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-11 05:35:09 pm                                       *
+ * Last Modified: 2025-08-20 03:40:14 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -43,7 +43,7 @@ class EthMac (p: EthMacParams) extends Module {
   val m_mdio = Module(new EthMacMdio(p))
   val m_tx = Module(new EthMacTx(p))
   val m_rx = Module(new EthMacRx(p))
-  val m_loop = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), 8, 2))
+  val m_loop = Module(new GenAFifo(p.pGen, UInt(0.W), UInt(8.W), 8, 2))
 
   val init_config = Wire(new EthMacConfigBus(p))
 

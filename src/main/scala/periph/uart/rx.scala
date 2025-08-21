@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:39:10 pm                                       *
+ * Last Modified: 2025-08-20 07:57:50 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,7 +30,7 @@ class UartRx (p: UartParams) extends Module {
     val i_config = Input(new UartConfigBus())
     val o_idle = Output(Bool())
 
-    val b_out = new GenRVIO(p, Bool(), UInt(8.W))
+    val b_out = new GenRVIO(p.pGen, Bool(), UInt(8.W))
 
     val i_rx = Input(Bool())
   })

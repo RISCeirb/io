@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-29 09:03:58 am                                       *
+ * Last Modified: 2025-08-19 04:32:37 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait AdvTimerParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
+  def pGen: GenParams
+  
   def nDataByte: Int
   
   def useMMap: Boolean = true
@@ -41,8 +40,8 @@ trait AdvTimerParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class AdvTimerConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -61,14 +60,18 @@ case class AdvTimerAbs (
 // ******************************
 object AdvTimerConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
     nIrqMap: Int = 0
   ): AdvTimerConfig = new AdvTimerConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -77,13 +80,13 @@ object AdvTimerConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: AdvTimerAbs
   ): AdvTimerConfig = new AdvTimerConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

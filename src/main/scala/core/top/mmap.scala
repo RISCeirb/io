@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:38:44 pm                                       *
+ * Last Modified: 2025-08-20 03:34:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -58,11 +58,11 @@ class MMap (p: IOCoreParams) extends Module {
   // ******************************
   def doDefault(mmapio: PeriphMMapIO): Unit = {
     mmapio.read.en := 0.U 
-    mmapio.read.hart := w_req.exec.hart
+    mmapio.read.exec := w_req.exec
     mmapio.read.addr := w_req.ctrl.get.addr
 
     mmapio.write.en := 0.U
-    mmapio.write.hart := w_ack.exec.hart
+    mmapio.write.exec := w_ack.exec
     mmapio.write.addr := w_ack.ctrl.get.addr
     mmapio.write.data := w_wdata   
   }
@@ -70,11 +70,11 @@ class MMap (p: IOCoreParams) extends Module {
   def doDefaultArray[T <: PeriphParams](pp: Array[T], mmapio: MixedVec[PeriphMMapIO]): Unit = {
     for (s <- 0 until pp.size) {
       mmapio(s).read.en := 0.U 
-      mmapio(s).read.hart := w_req.exec.hart
+      mmapio(s).read.exec := w_req.exec
       mmapio(s).read.addr := w_req.ctrl.get.addr
 
       mmapio(s).write.en := 0.U
-      mmapio(s).write.hart := w_ack.exec.hart
+      mmapio(s).write.exec := w_ack.exec
       mmapio(s).write.addr := w_ack.ctrl.get.addr
       mmapio(s).write.data := w_wdata   
     }
@@ -133,10 +133,10 @@ class MMap (p: IOCoreParams) extends Module {
   }
 
   val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg))
-  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
+  val m_ack = Module(new GenReg(p.pGen, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W), true, false, false, true))
 
-  val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
-  val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
+  val w_req = Wire(new GenVBus(p.pGen, new MilkReqBus(p.pPort(0)), UInt(0.W)))
+  val w_ack = Wire(new GenVBus(p.pGen, new MilkReqBus(p.pPort(0)), UInt(p.nDataBit.W)))  
 
   val w_rdata = Wire(UInt(p.nDataBit.W))
   val w_wdata = Wire(UInt(p.nDataBit.W))  

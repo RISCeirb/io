@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:37:10 am                                       *
+ * Last Modified: 2025-08-19 04:35:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -18,6 +18,7 @@ package herd.io.periph.gpio32
 import chisel3._
 import chisel3.util._
 
+import herd.common.gen._
 import herd.io.periph._
 
 
@@ -25,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait Gpio32Params extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
   
   def useMMap: Boolean = true
@@ -39,7 +39,7 @@ trait Gpio32Params extends PeriphParams {
 //             CONFIG
 // ******************************
 case class Gpio32Config (
-  isSim: Boolean,
+  pGen: GenParams,
 
   nDataByte: Int,
 
@@ -57,13 +57,17 @@ case class Gpio32Abs (
 // ******************************
 object Gpio32Config {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): Gpio32Config = new Gpio32Config(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -71,13 +75,13 @@ object Gpio32Config {
   )  
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: Gpio32Abs
   ): Gpio32Config = new Gpio32Config(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

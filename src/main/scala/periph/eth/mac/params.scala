@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-28 09:41:13 am                                       *
+ * Last Modified: 2025-08-19 04:34:03 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait EthMacParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
+  def pGen: GenParams
+  
   def nDataByte: Int
   
   def useMMap: Boolean = true
@@ -55,8 +54,8 @@ trait EthMacParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class EthMacConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
   
   nMMapOffset: String,
@@ -89,7 +88,11 @@ case class EthMacAbs (
 // ******************************
 object EthMacConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
@@ -103,7 +106,7 @@ object EthMacConfig {
     nRxBuffer: Int = 2,
     nRxBufferDepth: Int = 256
   ): EthMacConfig = new EthMacConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -119,13 +122,13 @@ object EthMacConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: EthMacAbs
   ): EthMacConfig = new EthMacConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

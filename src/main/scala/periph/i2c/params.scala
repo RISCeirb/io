@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 02:25:08 pm                                       *
+ * Last Modified: 2025-08-19 04:35:42 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait I2cParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
+  def pGen: GenParams
+  
   def nDataByte: Int
   
   def useMMap: Boolean
@@ -42,8 +41,8 @@ trait I2cParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class I2cConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -67,7 +66,11 @@ case class I2cAbs (
 // ******************************
 object I2cConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
@@ -77,7 +80,7 @@ object I2cConfig {
     nBufferDepth: Int = 8,
     nChannel: Int = 2
   ): I2cConfig = new I2cConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -89,7 +92,7 @@ object I2cConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -97,7 +100,7 @@ object I2cConfig {
 
     pAbs: I2cAbs
   ): I2cConfig = new I2cConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

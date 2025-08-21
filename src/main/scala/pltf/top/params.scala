@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:32:44 pm                                       *
+ * Last Modified: 2025-08-20 02:12:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -41,13 +41,12 @@ import herd.io.periph.d32._
 // ******************************
 //           PARAMETERS
 // ******************************
-trait IOPltfParams extends GenParams
+trait IOPltfParams extends GenStemParams
                     with MilkMemParams {
   def pPort: Array[MilkParams]
 
-  def isSim: Boolean
+  def pGen: GenParams = pPort(0).pGen
 
-  def nHart: Int = pPort(0).nHart
   def nContext: Int
   def nAddrBit: Int
   def nAddrBase: String
@@ -65,9 +64,8 @@ trait IOPltfParams extends GenParams
   def pPlic: PlicParams = {
     if (usePlic) {
       return PlicConfig(
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nDataByte = nDataByte,
         
         nContext = nContext,
@@ -85,9 +83,8 @@ trait IOPltfParams extends GenParams
   def pSwIrq: SwIrqParams = {
     if (useSwIrq) {
       return SwIrqConfig(
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nContext = nContext,
         nDataByte = nDataByte,
 
@@ -97,7 +94,6 @@ trait IOPltfParams extends GenParams
       return null
     }
   }
-
 
   def aPeriph: Array[PeriphAbs]
 
@@ -118,7 +114,7 @@ trait IOPltfParams extends GenParams
 
     for (pat <- 0 until nPAdvTimer) {
       v_ppat = v_ppat :+ AdvTimerConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -146,7 +142,7 @@ trait IOPltfParams extends GenParams
 
     for (pt <- 0 until nPTimer) {
       v_ppt = v_ppt :+ TimerConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -174,7 +170,7 @@ trait IOPltfParams extends GenParams
     
     for (g32 <- 0 until nGpio32) {
       v_pg32 = v_pg32 :+ Gpio32Config (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -202,7 +198,7 @@ trait IOPltfParams extends GenParams
 
     for (s <- 0 until nSpi) {
       v_ps = v_ps :+ SpiConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -232,7 +228,7 @@ trait IOPltfParams extends GenParams
     
     for (u <- 0 until nUart) {
       v_pu = v_pu :+ UartConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -262,7 +258,7 @@ trait IOPltfParams extends GenParams
     
     for (i <- 0 until nI2c) {
       v_pi = v_pi :+ I2cConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -291,7 +287,7 @@ trait IOPltfParams extends GenParams
     
     for (s7 <- 0 until nScan7s) {
       v_ps7 = v_ps7 :+ Scan7sConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -319,7 +315,7 @@ trait IOPltfParams extends GenParams
 
     for (pk <- 0 until nPs2Keyboard) {
       v_ppk = v_ppk :+ Ps2KeyboardConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -349,7 +345,7 @@ trait IOPltfParams extends GenParams
     
     for (ro <- 0 until nRORng) {
       v_pro = v_pro :+ RORngConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -377,9 +373,8 @@ trait IOPltfParams extends GenParams
 
     for (pr <- 0 until aPPRng.size) {
       v_ppr = v_ppr :+ PRngConfig (
-        isSim = isSim,
+        pGen = pGen,
 
-        nHart = nHart,
         nDataByte = nDataByte,
 
         pAbs = aPPRng(pr)
@@ -406,7 +401,7 @@ trait IOPltfParams extends GenParams
 
     for (mr <- 0 until aPMemReg.size) {
       v_pmr = v_pmr :+ MemRegConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -434,7 +429,7 @@ trait IOPltfParams extends GenParams
 
     for (em <- 0 until nEthMac) {
       v_pem = v_pem :+ EthMacConfig (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -462,7 +457,7 @@ trait IOPltfParams extends GenParams
 
     for (d32 <- 0 until nD32) {
       v_pd32 = v_pd32 :+ D32Config (
-        isSim = isSim,
+        pGen = pGen,
 
         nDataByte = nDataByte,
 
@@ -586,8 +581,6 @@ trait IOPltfParams extends GenParams
 // ******************************
 case class IOPltfConfig (
   pPort: Array[MilkParams],
-
-  isSim: Boolean,
   
   nContext: Int,
   nAddrBit: Int,
@@ -616,16 +609,16 @@ case class IOPltfAbs (
 object IOPltfConfig {
   def apply (
     pPort: Array[MilkParams] = Array(new MilkConfig (
-      isSim = true,
+      pGen = new GenConfig(
+        isSim = true,
+        nHart = 2
+      ),
 
-      readOnly = false,
-      nHart = 2,
       nAddrBit = 32,
+      readOnly = false,
       useAmo = false,
       nDataByte = 4
     )),
-
-    isSim: Boolean = true,
 
     nContext: Int = 1,
     nAddrBit: Int = 32,
@@ -713,8 +706,6 @@ object IOPltfConfig {
   ): IOPltfConfig = new IOPltfConfig(
     pPort = pPort,
 
-    isSim = isSim,
-
     nContext = nContext,
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
@@ -729,16 +720,12 @@ object IOPltfConfig {
   def apply (
     pPort: Array[MilkParams],
 
-    isSim: Boolean,
-
     nContext: Int,
     nAddrBit: Int,
 
     pAbs: IOPltfAbs
   ): IOPltfConfig = new IOPltfConfig(
     pPort = pPort,
-
-    isSim = isSim,
 
     nContext = nContext,
     nAddrBit = nAddrBit,

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:26 am                                       *
+ * Last Modified: 2025-08-20 03:41:08 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,17 +29,17 @@ class UartCtrl(p: UartParams) extends Module {
     val i_config = Input(new UartConfigBus())
     val o_status = Output(new UartStatusBus())
 
-    val b_port = new UartPortIO(p, p.nDataByte)
+    val b_port = new UartPortIO(p.pGen, p.nDataByte)
     val o_rx_valid = Output(Bool())
     val o_rx_data = Output(UInt(8.W))
 
     val b_uart = new UartIO()
   })
 
-  val m_tx_fifo = Module (new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_tx_fifo = Module (new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_tx = Module(new UartTx(p))
   val m_rx = Module(new UartRx(p))
-  val m_rx_fifo = Module (new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_rx_fifo = Module (new GenFifo(p.pGen, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
   // ******************************
   //            STATUS

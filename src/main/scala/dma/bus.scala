@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:06:07 am                                       *
+ * Last Modified: 2025-08-20 07:53:25 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -50,8 +50,8 @@ class DmaConfigBus (p: DmaParams) extends Bundle {
 //       MASTER/SLAVE SYNC
 // ******************************
 class DmaSync (p: DmaParams) extends Bundle {
-  val send = new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W))
-  
-  val req = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
-  val data = Flipped(new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W)))
+  val send = new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W))
+
+  val req = Flipped(new GenRVIO(p.pGen, Bool(), UInt(0.W)))
+  val data = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W)))
 }

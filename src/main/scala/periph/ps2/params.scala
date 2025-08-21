@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-22 07:18:44 am                                       *
+ * Last Modified: 2025-08-19 04:37:50 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,9 +25,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait Ps2KeyboardParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
   
   def useMMap: Boolean
@@ -41,8 +40,8 @@ trait Ps2KeyboardParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class Ps2KeyboardConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -64,7 +63,11 @@ case class Ps2KeyboardAbs (
 // ******************************
 object Ps2KeyboardConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 1,
 
@@ -73,7 +76,7 @@ object Ps2KeyboardConfig {
 
     nBufferDepth: Int = 8
   ): Ps2KeyboardConfig = new Ps2KeyboardConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -84,7 +87,7 @@ object Ps2KeyboardConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -92,7 +95,7 @@ object Ps2KeyboardConfig {
 
     pAbs: Ps2KeyboardAbs
   ): Ps2KeyboardConfig = new Ps2KeyboardConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

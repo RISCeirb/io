@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-21 08:04:07 pm                                       *
+ * Last Modified: 2025-08-19 04:39:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait SpiParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
   
   def useMMap: Boolean
@@ -43,8 +42,8 @@ trait SpiParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class SpiConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -68,7 +67,11 @@ case class SpiAbs (
 // ******************************
 object SpiConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
@@ -78,7 +81,7 @@ object SpiConfig {
     nSlave: Int = 1,
     nBufferDepth: Int = 8
   ): SpiConfig = new SpiConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -90,7 +93,7 @@ object SpiConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -98,7 +101,7 @@ object SpiConfig {
 
     pAbs: SpiAbs
   ): SpiConfig = new SpiConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

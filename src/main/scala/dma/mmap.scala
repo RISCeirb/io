@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:42:01 pm                                       *
+ * Last Modified: 2025-08-20 03:39:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -34,10 +34,10 @@ class MMap (p: DmaParams, pPort: MilkParams) extends Module {
   })
 
   val m_req = Module(new MilkReqInBack(pPort, p.useReqReg))
-  val m_ack = Module(new GenReg(p, new MilkReqBus(pPort), UInt(pPort.nDataBit.W), true, false, false, true))
+  val m_ack = Module(new GenReg(p.pGen, new MilkReqBus(pPort), UInt(pPort.nDataBit.W), true, false, false, true))
 
-  val w_req = Wire(new GenVBus(p, new MilkReqBus(pPort), UInt(0.W)))
-  val w_ack = Wire(new GenVBus(p, new MilkReqBus(pPort), UInt(pPort.nDataBit.W)))  
+  val w_req = Wire(new GenVBus(p.pGen, new MilkReqBus(pPort), UInt(0.W)))
+  val w_ack = Wire(new GenVBus(p.pGen, new MilkReqBus(pPort), UInt(pPort.nDataBit.W)))
 
   val w_rdata = Wire(UInt(pPort.nDataBit.W))
   val w_wdata = Wire(UInt(pPort.nDataBit.W))  
@@ -46,11 +46,11 @@ class MMap (p: DmaParams, pPort: MilkParams) extends Module {
   //          DEFAULT I/O
   // ******************************
   io.b_dma.read.en := 0.U
-  io.b_dma.read.hart := w_req.exec.hart
+  io.b_dma.read.exec := w_req.exec
   io.b_dma.read.addr := w_req.ctrl.get.addr
 
   io.b_dma.write.en := 0.U
-  io.b_dma.write.hart := w_ack.exec.hart
+  io.b_dma.write.exec := w_ack.exec
   io.b_dma.write.addr := w_ack.ctrl.get.addr
   io.b_dma.write.data := w_wdata  
 
@@ -195,11 +195,14 @@ object MMap extends App {
     new MMap(
       DmaConfig.Default,
       new MilkConfig(
-        isSim = true,
+        pGen = new GenConfig(
+          isSim = true,
+          
+          nHart = 1
+        ),
         
-        readOnly = false,
-        nHart = 1,
         nAddrBit = 32,
+        readOnly = false,
         useAmo = false,
         nDataByte = 4
       )

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:22:03 am                                       *
+ * Last Modified: 2025-08-19 04:39:18 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait Scan7sParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
   
   def useMMap: Boolean = true
@@ -40,7 +39,7 @@ trait Scan7sParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class Scan7sConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
   nDataByte: Int,
 
@@ -58,13 +57,17 @@ case class Scan7sAbs (
 // ******************************
 object Scan7sConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "0x00000000"
   ): Scan7sConfig = new Scan7sConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -72,13 +75,13 @@ object Scan7sConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: Scan7sAbs
   ): Scan7sConfig = new Scan7sConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

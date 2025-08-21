@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:39:24 pm                                       *
+ * Last Modified: 2025-08-20 03:40:58 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,8 +30,8 @@ class SpiCtrl (p: SpiParams) extends Module {
     val i_config = Input(new SpiConfigBus(p))
     val o_idle = Output(Bool())
 
-    val b_req = Flipped(new GenRVIO(p, new SpiCtrlBus(), UInt(8.W)))
-    val b_read = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val b_req = Flipped(new GenRVIO(p.pGen, new SpiCtrlBus(), UInt(8.W)))
+    val b_read = new GenRVIO(p.pGen, UInt(0.W), UInt(8.W))
 
     val b_spi = new SpiIO(p.nSlave)
   })
@@ -325,15 +325,15 @@ class Spi (p: SpiParams) extends Module {
     val o_status = if (!p.useMMap) Some(Output(new SpiStatusBus(p))) else None
     val i_config = if (!p.useMMap) Some(Input(new SpiConfigBus(p))) else None
 
-    val b_port = if (!p.useMMap) Some(new SpiPortIO(p, p.nDataByte)) else None
+    val b_port = if (!p.useMMap) Some(new SpiPortIO(p.pGen, p.nDataByte)) else None
 
     val b_spi = new SpiIO(p.nSlave)
   })
 
-  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_creq = Module(new GenFifo(p.pGen, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_dreq = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
   val m_ctrl = Module(new SpiCtrl(p))
-  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_read = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
 
   val init_config = Wire(new SpiConfigBus(p))
   val init_status = Wire(new SpiStatusBus(p))

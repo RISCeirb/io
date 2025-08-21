@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:36:27 pm                                       *
+ * Last Modified: 2025-08-20 03:40:20 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,15 +37,15 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
     val i_col = Input(Bool())
     val i_crs = Input(Bool())
 
-    val b_frame = new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W))
+    val b_frame = new GenRVIO(p.pGen, new EthMaxRxFrameBus(), UInt(8.W))
 
     val o_dbg_intf = Output(new EthMacRxIntfDebug())
   })  
 
   val m_dcnt = Module(new Counter(3))
   val m_ecnt = Module(new Counter(8))
-  val m_fifo = Module(new GenFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
-//  val m_afifo = Module(new GenAFifo(p, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
+  val m_fifo = Module(new GenFifo(p.pGen, new EthMaxRxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
+//  val m_afifo = Module(new GenAFifo(p.pGen, new EthMaxRxFrameBus(), UInt(8.W), 8, 2))
 
   val r_config = Reg(new EthMacRxConfigBus(p))
   val r_rx_frame = RegInit(0.B)
@@ -180,9 +180,9 @@ class EthMacRxCtrl (p: EthMacParams) extends Module {
     val o_status = Output(new EthMacRxStatusBus(p))
     val i_config = Input(new EthMacRxConfigBus(p))
 
-    val b_frame = Flipped(new GenRVIO(p, new EthMaxRxFrameBus(), UInt(8.W)))
+    val b_frame = Flipped(new GenRVIO(p.pGen, new EthMaxRxFrameBus(), UInt(8.W)))
 
-    val b_flow = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val b_flow = new GenRVIO(p.pGen, UInt(0.W), UInt(8.W))
     val b_buf = if (p.nRxBuffer > 0) Some(Flipped(new BufferIO(log2Ceil(p.nRxBufferData), p.nDataByte))) else None
 
     val o_dbg_ctrl = Output(new EthMacRxCtrlDebug())
@@ -564,20 +564,20 @@ class EthMacRx (p: EthMacParams) extends Module {
     val i_col = Input(Bool())
     val i_crs = Input(Bool())
 
-    val b_flow = Vec(p.nDataByte, new GenRVIO(p, UInt(0.W), UInt(8.W)))
+    val b_flow = Vec(p.nDataByte, new GenRVIO(p.pGen, UInt(0.W), UInt(8.W)))
     val b_buf = if (p.nRxBuffer > 0) Some(new BufferIO(log2Ceil(p.nRxBufferData), p.nDataByte)) else None
 
     val o_dbg_ctrl = Output(new EthMacRxCtrlDebug())
     val o_dbg_intf = Output(new EthMacRxIntfDebug())
   })  
 
-  val m_status = Module(new GenSyncFF(p, new EthMacRxStatusBus(p), UInt(0.W), 2))
-  val m_config = Module(new GenSyncFF(p, new EthMacRxConfigBus(p), UInt(0.W), 2))
+  val m_status = Module(new GenSyncFF(p.pGen, new EthMacRxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new GenSyncFF(p.pGen, new EthMacRxConfigBus(p), UInt(0.W), 2))
   val m_intf = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxIntf(p))}
   val m_ctrl = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new EthMacRxCtrl(p))}
-  val m_flow_in = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), 1, 1, false))}
-  val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
-  val m_flow_out = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nRxFlowDepth, 1, p.nDataByte, false))
+  val m_flow_in = withClockAndReset(io.clk_rx, io.rst_rx) {Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), 1, 1, false))}
+  val m_flow = Module(new GenAFifo(p.pGen, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
+  val m_flow_out = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nRxFlowDepth, 1, p.nDataByte, false))
   val m_buf = if (p.nRxBuffer > 0) Some(Module(new Byte2ClkRam("", p.nRxBufferData, p.nDataByte))) else None
 
   // ******************************

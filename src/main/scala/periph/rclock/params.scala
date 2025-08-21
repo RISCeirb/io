@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-24 08:18:19 am                                       *
+ * Last Modified: 2025-08-19 04:38:23 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,9 +26,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait RClockParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
+  def pGen: GenParams
+  
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -40,8 +39,8 @@ trait RClockParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class RClockConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String
@@ -58,13 +57,17 @@ case class RClockAbs (
 // ******************************
 object RClockConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): RClockConfig = new RClockConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -72,13 +75,13 @@ object RClockConfig {
   )
   
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: RClockAbs
   ): RClockConfig = new RClockConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

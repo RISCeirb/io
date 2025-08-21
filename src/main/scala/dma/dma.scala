@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:33:37 pm                                       *
+ * Last Modified: 2025-08-20 03:39:26 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,8 +37,8 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
 
   val m_mmap = Module(new MMap(p, pPort))
   val m_master = Module(new DmaMaster(p))
-  val m_buf_req = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1, false))
-  val m_buf_data = Module(new GenFifo(p, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
+  val m_buf_req = Module(new GenFifo(p.pGen, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1, false))
+  val m_buf_data = Module(new GenFifo(p.pGen, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
   val m_slave = Module(new DmaSlave(p))
 
   val init_status = Wire(new DmaStatusBus(p))
@@ -163,7 +163,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   w_config.start := false.B
 
   when (m_mmap.io.b_dma.write.en.orR & r_status.idle) {
-    w_status.hart := m_mmap.io.b_dma.write.hart
+    w_status.hart := m_mmap.io.b_dma.write.exec.hart
     w_status.size := SIZE.B1.U
     for (b <- 1 to log2Ceil(p.nDataByte)) {
       when ((w_config.maddr(b - 1, 0) === 0.U) & (w_config.saddr(b - 1, 0) === 0.U)) {
@@ -187,7 +187,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
         w_config.smode := m_mmap.io.b_dma.write.data(16 + SMODE.NBIT - 1, 16)  
 
         when (m_mmap.io.b_dma.write.en(0) & m_mmap.io.b_dma.write.en(3) & r_status.idle) {
-          r_status.hart := m_mmap.io.b_dma.write.hart
+          r_status.hart := m_mmap.io.b_dma.write.exec.hart
           r_status.size := SIZE.B1.U
           for (b <- 1 to log2Ceil(p.nDataByte)) {
             when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
@@ -472,11 +472,14 @@ object Dma extends App {
     new Dma(
       DmaConfig.Default,
       new MilkConfig(
-        isSim = true,
+        pGen = new GenConfig(
+          isSim = true,
+          
+          nHart = 1
+        ),
         
-        readOnly = false,
-        nHart = 1,
         nAddrBit = 32,
+        readOnly = false,
         useAmo = false,
         nDataByte = 4
       )

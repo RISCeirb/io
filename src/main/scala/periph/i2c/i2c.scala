@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:37:35 pm                                       *
+ * Last Modified: 2025-08-20 03:40:32 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,8 +32,8 @@ class I2cCtrl (p: I2cParams) extends Module {
     val o_err_aa = Output(Bool())
     val o_err_da = Output(Bool())
 
-    val b_in = Flipped(new GenRVIO(p, new I2cCtrlBus(), UInt(8.W)))
-    val b_out = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val b_in = Flipped(new GenRVIO(p.pGen, new I2cCtrlBus(), UInt(8.W)))
+    val b_out = new GenRVIO(p.pGen, UInt(0.W), UInt(8.W))
 
     val b_i2c = new I2cIO()
   })
@@ -374,15 +374,15 @@ class I2c (p: I2cParams) extends Module {
     val o_status = if (!p.useMMap) Some(Output(new I2cStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new I2cConfigBus())) else None
 
-    val b_port = if (!p.useMMap) Some(new I2cPortIO(p, p.nDataByte)) else None
+    val b_port = if (!p.useMMap) Some(new I2cPortIO(p.pGen, p.nDataByte)) else None
 
     val b_i2c = Vec(p.nChannel, new I2cIO())
   })
 
-  val m_cmd = Module(new GenFifo(p,new I2cCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_tx = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_cmd = Module(new GenFifo(p.pGen, new I2cCtrlBus(), UInt(0.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_tx = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_ctrl = Module(new I2cCtrl(p))
-  val m_rx = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_rx = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
   val init_config = Wire(new I2cConfigBus())
   val init_status = Wire(new I2cStatusBus())

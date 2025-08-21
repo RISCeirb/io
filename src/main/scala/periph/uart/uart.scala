@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-11 05:39:20 pm                                       *
+ * Last Modified: 2025-08-20 03:41:15 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -37,7 +37,7 @@ class Uart(p: UartParams) extends Module {
     val o_status = if (!p.useMMap) Some(Output(new UartStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new UartConfigBus())) else None
 
-    val b_port = if (!p.useMMap) Some(new UartPortIO(p, p.nDataByte)) else None
+    val b_port = if (!p.useMMap) Some(new UartPortIO(p.pGen, p.nDataByte)) else None
 
     val b_uart = new UartIO()
   })

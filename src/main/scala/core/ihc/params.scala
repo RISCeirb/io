@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-06 02:25:26 pm                                       *
+ * Last Modified: 2025-08-20 03:51:19 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,10 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait IhcParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
   def nIdHart: Array[String]
-  def nHart: Int = nIdHart.size
   def nDataByte: Int
 
   def useMMap: Boolean = true
@@ -169,8 +168,8 @@ trait IhcParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class IhcConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nIdHart: Array[String],
   nDataByte: Int,
 
@@ -194,7 +193,11 @@ case class IhcAbs (
 // ******************************
 object IhcConfig {
   def apply(
-    isSim: Boolean = false,
+    pGen: GenParams = new GenConfig(
+      isSim = false,
+
+      nHart = 1
+    ),
 
     nIdHart: Array[String] = Array("h00000000"),
 
@@ -227,7 +230,7 @@ object IhcConfig {
       )
     ))
   ): IhcConfig = new IhcConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nIdHart = nIdHart,
 
@@ -240,7 +243,7 @@ object IhcConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nIdHart: Array[String],
 
@@ -248,7 +251,7 @@ object IhcConfig {
 
     pAbs: IhcAbs
   ): IhcConfig = new IhcConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nIdHart = nIdHart,
 

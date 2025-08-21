@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-22 07:13:05 am                                       *
+ * Last Modified: 2025-08-19 04:40:55 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,9 +25,8 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait UartParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
 
   def useMMap: Boolean
@@ -42,8 +41,8 @@ trait UartParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class UartConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
   
   useMMap: Boolean,
@@ -67,7 +66,11 @@ case class UartAbs (
 // ******************************
 object UartConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = new GenConfig(
+      isSim = true,
+
+      nHart = 1
+    ),
 
     nDataByte: Int = 4,
 
@@ -77,7 +80,7 @@ object UartConfig {
     nBufferDepth: Int = 8,
     nFilter: Int = 0
   ): UartConfig = new UartConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -89,7 +92,7 @@ object UartConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -97,7 +100,7 @@ object UartConfig {
     
     pAbs: UartAbs
   ): UartConfig = new UartConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

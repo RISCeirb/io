@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:38:00 pm                                       *
+ * Last Modified: 2025-08-20 03:34:53 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -54,12 +54,12 @@ class IOCore (p: IOCoreParams) extends Module {
     val o_hpm = Output(Vec(p.nHart, Vec(32, UInt(64.W))))
     val b_ihc_in = MixedVec((0 until p.nHart) map { 
       h0 => MixedVec((0 until p.nIhcInHart(h0)) map { 
-        h1 => Flipped(new GenRVIO(p, UInt(0.W), UInt((p.pIhcIn(h0)(h1).nDataByte * 8).W))) 
+        h1 => Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt((p.pIhcIn(h0)(h1).nDataByte * 8).W))) 
       })
     })
     val b_ihc_out = MixedVec((0 until p.nHart) map { 
       h0 => MixedVec((0 until p.nIhcOutHart(h0)) map { 
-        h1 => new GenRVIO(p, UInt(0.W), UInt((p.pIhcOut(h0)(h1).nDataByte * 8).W)) 
+        h1 => new GenRVIO(p.pGen, UInt(0.W), UInt((p.pIhcOut(h0)(h1).nDataByte * 8).W)) 
       })
     })
     

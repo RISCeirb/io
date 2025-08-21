@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:26:45 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-31 02:14:51 pm                                       *
+ * Last Modified: 2025-08-20 03:35:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,7 +29,7 @@ class Ctrl (p: VgaParams) extends Module {
     val o_last = Output(Bool())
     val i_timing = Input(new VgaTimingBus(p))
 
-    val b_in = Flipped(new GenRVIO(p, new VgaCtrlBus(), UInt(12.W)))
+    val b_in = Flipped(new GenRVIO(p.pGen, new VgaCtrlBus(), UInt(12.W)))
 
     val b_vga = new VgaIO()
   })
