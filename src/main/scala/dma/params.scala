@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:54:44 pm                                       *
+ * Last Modified: 2025-08-21 10:44:45 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -89,11 +89,7 @@ case class DmaAbs (
 // ******************************
 object DmaConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-      
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1f000000",

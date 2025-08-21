@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 07:01:21 am                                       *
+ * Last Modified: 2025-08-21 12:31:02 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -55,23 +55,28 @@ class D32 (p: D32Params) extends Module {
   // ******************************
   //            INPUT
   // ******************************
-  m_in.io.i_flush(0) := false.B
+  m_in.io.i_flush := 0.U.asTypeOf(m_in.io.i_flush)
 
   io.b_d32.in.ready := m_in.io.b_in(0).ready
-  m_in.io.b_in(0) <> io.b_d32.in
+  m_in.io.b_in(0).valid := io.b_d32.in.valid
+  m_in.io.b_in(0).exec := io.b_d32.in.exec
+  m_in.io.b_in(0).data.get := io.b_d32.in.data.get
 
   m_in.io.b_out(0).ready := io.b_mmap.read.en.asUInt.orR & (io.b_mmap.read.addr === ADDR.DIN.U)
 
   // ******************************
   //            OUTPUT
   // ******************************
-  m_out.io.i_flush(0) := false.B
+  m_out.io.i_flush := 0.U.asTypeOf(m_out.io.i_flush)
 
   m_out.io.b_in(0).valid := io.b_mmap.write.en.asUInt.orR & (io.b_mmap.write.addr === ADDR.DOUT.U)
   m_out.io.b_in(0).exec := 0.U.asTypeOf(m_out.io.b_in(0).exec)
   m_out.io.b_in(0).data.get := io.b_mmap.write.data
 
-  m_out.io.b_out(0) <> io.b_d32.out
+  m_out.io.b_out(0).ready := io.b_d32.out.ready
+  io.b_d32.out.valid := m_out.io.b_out(0).valid
+  io.b_d32.out.exec := m_out.io.b_out(0).exec
+  io.b_d32.out.data.get := m_out.io.b_out(0).data.get
 }
 
 object D32 extends App {

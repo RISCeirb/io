@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:40:32 pm                                       *
+ * Last Modified: 2025-08-21 12:13:44 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -557,8 +557,8 @@ class I2c (p: I2cParams) extends Module {
   // ******************************
   val w_is_write = m_cmd.io.b_out(0).ctrl.get.rw()
 
-  m_cmd.io.i_flush(0) := false.B
-  m_tx.io.i_flush(0) := false.B
+  m_cmd.io.i_flush := 0.U.asTypeOf(m_cmd.io.i_flush)
+  m_tx.io.i_flush := 0.U.asTypeOf(m_tx.io.i_flush)
 
   m_cmd.io.b_out(0).ready := m_ctrl.io.b_in.ready & (~w_is_write | m_tx.io.b_out(0).valid)
   m_tx.io.b_out(0).ready := m_ctrl.io.b_in.ready & m_cmd.io.b_out(0).valid & w_is_write
@@ -569,8 +569,8 @@ class I2c (p: I2cParams) extends Module {
 
   // ******************************
   //           READ BYTE
-  // ******************************  
-  m_rx.io.i_flush(0) := false.B
+  // ****************************** 
+  m_rx.io.i_flush := 0.U.asTypeOf(m_rx.io.i_flush)
 
   m_rx.io.b_in(0) <> m_ctrl.io.b_out
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:34:03 pm                                       *
+ * Last Modified: 2025-08-21 10:44:23 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -33,6 +33,7 @@ trait EthMacParams extends PeriphParams {
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  
   def allFormat: Array[String] = Array("MII", "RMII", "RGMII")
   def hasFormat: Array[String]
   def hasMii: Boolean = (hasFormat contains "MII")
@@ -88,11 +89,7 @@ case class EthMacAbs (
 // ******************************
 object EthMacConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:40:55 pm                                       *
+ * Last Modified: 2025-08-21 10:43:06 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -66,11 +66,7 @@ case class UartAbs (
 // ******************************
 object UartConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 

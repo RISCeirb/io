@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:39:30 pm                                       *
+ * Last Modified: 2025-08-21 10:45:13 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -195,11 +195,7 @@ object MMap extends App {
     new MMap(
       DmaConfig.Default,
       new MilkConfig(
-        pGen = new GenConfig(
-          isSim = true,
-          
-          nHart = 1
-        ),
+        pGen = GenConfig.V0,
         
         nAddrBit = 32,
         readOnly = false,

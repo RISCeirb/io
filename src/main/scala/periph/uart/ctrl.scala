@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:41:08 pm                                       *
+ * Last Modified: 2025-08-21 12:12:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -59,8 +59,9 @@ class UartCtrl(p: UartParams) extends Module {
 
   // ******************************
   //              RX
-  // ******************************  
-  m_rx_fifo.io.i_flush(0) := false.B
+  // ******************************
+  m_rx_fifo.io.i_flush := 0.U.asTypeOf(m_rx_fifo.io.i_flush)
+
   m_rx.io.i_config := io.i_config
 
   m_rx.io.i_rx := io.b_uart.rx
@@ -74,7 +75,8 @@ class UartCtrl(p: UartParams) extends Module {
   // ******************************
   //              TX
   // ******************************
-  m_tx_fifo.io.i_flush(0) := false.B
+  m_tx_fifo.io.i_flush := 0.U.asTypeOf(m_tx_fifo.io.i_flush)
+
   m_tx.io.i_config := io.i_config
 
   io.b_port.tx <> m_tx_fifo.io.b_in    

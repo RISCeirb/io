@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:55:23 pm                                       *
+ * Last Modified: 2025-08-21 10:47:35 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -515,10 +515,7 @@ case class IOCoreAbs (
 object IOCoreConfig {
   def apply(
     pPort: Array[MilkParams] = Array(new MilkConfig(
-      pGen = GenConfig (
-        isSim = true,
-        nHart = 2
-      ),
+      pGen = GenConfig.V0,
 
       nAddrBit = 32,
       readOnly = false,

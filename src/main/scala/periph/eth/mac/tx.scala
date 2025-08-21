@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-20 03:40:24 pm                                       *
+ * Last Modified: 2025-08-21 12:18:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -412,7 +412,7 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ******************************
   //             INPUT
   // ******************************
-  m_fifo.io.i_flush(0) := false.B
+  m_fifo.io.i_flush := 0.U.asTypeOf(m_fifo.io.i_flush)
 
   m_fifo.io.b_in(0) <> io.b_frame
 
@@ -557,9 +557,9 @@ class EthMacTx (p: EthMacParams) extends Module {
   
   // ******************************
   //              FLOW
-  // ****************************** 
-  m_flow_in.io.i_flush(0) := false.B
-  m_flow_out.io.i_flush(0) := false.B
+  // ******************************
+  m_flow_in.io.i_flush := 0.U.asTypeOf(m_flow_in.io.i_flush)
+  m_flow_out.io.i_flush := 0.U.asTypeOf(m_flow_out.io.i_flush)
 
   m_flow_in.io.b_in <> io.b_flow
 

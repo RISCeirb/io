@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:51:19 pm                                       *
+ * Last Modified: 2025-08-21 10:47:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -193,11 +193,7 @@ case class IhcAbs (
 // ******************************
 object IhcConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = false,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nIdHart: Array[String] = Array("h00000000"),
 

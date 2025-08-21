@@ -3,7 +3,7 @@
  * Created Date: 2023-06-29 09:18:42 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:40:20 pm                                       *
+ * Last Modified: 2025-08-21 12:18:30 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -141,7 +141,7 @@ class EthMacRxIntf (p: EthMacParams) extends Module {
   // ------------------------------
   //              FIFO             
   // ------------------------------
-  m_fifo.io.i_flush(0) := false.B
+  m_fifo.io.i_flush := 0.U.asTypeOf(m_fifo.io.i_flush)
 
   m_fifo.io.b_in(0).valid := r_rx_valid | w_ipg | r_end
   m_fifo.io.b_in(0).exec := 0.U.asTypeOf(m_fifo.io.b_in(0).exec)
@@ -627,9 +627,9 @@ class EthMacRx (p: EthMacParams) extends Module {
 
   // ******************************
   //              FLOW
-  // ****************************** 
-  m_flow_in.io.i_flush(0) := false.B
-  m_flow_out.io.i_flush(0) := false.B
+  // ******************************
+  m_flow_in.io.i_flush := 0.U.asTypeOf(m_flow_in.io.i_flush)
+  m_flow_out.io.i_flush := 0.U.asTypeOf(m_flow_out.io.i_flush)
 
   m_flow_in.io.b_in(0) <> m_ctrl.io.b_flow
 

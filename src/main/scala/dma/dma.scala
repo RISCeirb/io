@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:39:26 pm                                       *
+ * Last Modified: 2025-08-21 10:45:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -472,11 +472,7 @@ object Dma extends App {
     new Dma(
       DmaConfig.Default,
       new MilkConfig(
-        pGen = new GenConfig(
-          isSim = true,
-          
-          nHart = 1
-        ),
+        pGen = GenConfig.V0,
         
         nAddrBit = 32,
         readOnly = false,

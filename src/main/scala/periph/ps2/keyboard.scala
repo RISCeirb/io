@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:40:42 pm                                       *
+ * Last Modified: 2025-08-21 12:21:49 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -386,14 +386,14 @@ class Ps2Keyboard (p: Ps2KeyboardParams) extends Module {
   // ******************************
   //           WRITE BYTE
   // ******************************
-  m_write.io.i_flush(0) := false.B
+  m_write.io.i_flush := 0.U.asTypeOf(m_write.io.i_flush)
 
   m_ctrl.io.b_in <> m_write.io.b_out(0)
 
   // ******************************
   //           READ BYTE
-  // ******************************  
-  m_read.io.i_flush(0) := false.B
+  // ******************************
+  m_read.io.i_flush := 0.U.asTypeOf(m_read.io.i_flush)
 
   m_read.io.b_in(0) <> m_ctrl.io.b_out
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-20 08:02:45 am                                       *
+ * Last Modified: 2025-08-21 10:46:51 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -57,11 +57,7 @@ case class VdmaConfig (
 object VdmaConfig {
   def apply(
     pMilk: MilkParams = new MilkConfig(
-      pGen = new GenConfig(
-        isSim = true,
-        
-        nHart = 1
-      ),
+      pGen = GenConfig.V0,
 
       nAddrBit = 32,
       readOnly = false,

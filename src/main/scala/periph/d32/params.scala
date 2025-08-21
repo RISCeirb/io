@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:33:12 pm                                       *
+ * Last Modified: 2025-08-21 10:44:31 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -63,11 +63,7 @@ case class D32Abs (
 // ******************************
 object D32Config {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 

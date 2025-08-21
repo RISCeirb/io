@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:35:42 pm                                       *
+ * Last Modified: 2025-08-21 10:44:09 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -66,11 +66,7 @@ case class I2cAbs (
 // ******************************
 object I2cConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 07:54:04 am                                       *
+ * Last Modified: 2025-08-21 10:42:56 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,6 +32,7 @@ trait PlicParams extends PeriphParams {
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
   def nSource: Int
@@ -67,11 +68,7 @@ case class PlicAbs (
 // ******************************
 object PlicConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 

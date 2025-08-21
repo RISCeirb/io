@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-19 04:39:49 pm                                       *
+ * Last Modified: 2025-08-21 10:43:21 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -67,12 +67,8 @@ case class SpiAbs (
 // ******************************
 object SpiConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-
-      nHart = 1
-    ),
-
+    pGen: GenParams = GenConfig.V0,
+    
     nDataByte: Int = 4,
 
     useMMap: Boolean = true,

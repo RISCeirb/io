@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 03:40:58 pm                                       *
+ * Last Modified: 2025-08-21 12:00:10 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -491,8 +491,8 @@ class Spi (p: SpiParams) extends Module {
   // ******************************
   val w_is_write = ((m_creq.io.b_out(0).ctrl.get.cmd === CMD.W) | (m_creq.io.b_out(0).ctrl.get.cmd === CMD.RW))
 
-  m_creq.io.i_flush(0) := false.B
-  m_dreq.io.i_flush(0) := false.B
+  m_creq.io.i_flush := 0.U.asTypeOf(m_creq.io.i_flush)
+  m_dreq.io.i_flush := 0.U.asTypeOf(m_dreq.io.i_flush)
 
   m_creq.io.b_out(0).ready := m_ctrl.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
   m_dreq.io.b_out(0).ready := m_ctrl.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
@@ -507,7 +507,7 @@ class Spi (p: SpiParams) extends Module {
   // ******************************
   //           READ BYTE
   // ******************************  
-  m_read.io.i_flush(0) := false.B
+  m_read.io.i_flush := 0.U.asTypeOf(m_read.io.i_flush)
 
   m_read.io.b_in(0) <> m_ctrl.io.b_read
 

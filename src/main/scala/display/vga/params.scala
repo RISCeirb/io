@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-20 08:02:53 am                                       *
+ * Last Modified: 2025-08-21 10:46:34 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -59,11 +59,7 @@ case class VgaConfig (
 // ******************************
 object VgaConfig {
   def apply(
-    pGen: GenParams = new GenConfig(
-      isSim = true,
-      
-      nHart = 1
-    ),
+    pGen: GenParams = GenConfig.V0,
 
     hasRes: Array[String] = Array(
       "1920x1080p 60Hz",
