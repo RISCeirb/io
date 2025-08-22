@@ -3,11 +3,11 @@
  * Created Date: 2023-04-23 04:33:06 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2024-05-04 08:03:01 am                                       *
+ * Last Modified: 2025-08-21 04:59:09 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
- * Copyright (c) 2024 HerdWare                                                 *
+ * Copyright (c) 2025 HerdWare                                                 *
  * -----                                                                       *
  * Description:                                                                *
  */
@@ -26,14 +26,12 @@ object ADDR {
   def RANGE     = 0x100
   def NBIT      = log2Ceil(RANGE)
 
-  def STATUS    = "h000"
-  def CONFIG    = "h004"
-  def HART      = "h008"
-  def HARTH     = "h00c"
-  def MADDR     = "h010"
-  def MADDRH    = "h014"
-  def SADDR     = "h018"
-  def SADDRH    = "h01c"
+  def CONFIG    = "h000"
+  def STATUS    = "h004"
+  def RADDR     = "h010"
+  def RADDRH    = "h014"
+  def WADDR     = "h018"
+  def WADDRH    = "h01c"
   def OFFSET    = "h020"
   def OFFSETH   = "h024"
   def DATA      = "h040"
@@ -45,38 +43,14 @@ object ADDR {
   def DATA2H    = "h054"
   def DATA3     = "h058"
   def DATA3H    = "h05c"
-  def CMD0      = "h080"
-  def CMD1      = "h084"
 }
 
 // ******************************
-//            INTERNAL
+//           INTERFACE
 // ******************************
-object DmaMilkFSM extends ChiselEnum {
-  val s0IDLE, s1READ, s2WRITE, s3WAIT = Value
-}
-
-object DmaDataFSM extends ChiselEnum {
-  val s0IDLE, s1WRITE, s2WAIT = Value
-}
-
-object DmaSpiFSM extends ChiselEnum {
-  val s0IDLE, s1CMD, s2ADDR, s3DATA, s4WAIT = Value
-}
-
-object MMODE {
+object INTF {
   def NBIT      = 1
 
-  def DATA      = 0.U(NBIT.W)
-  def MILK      = 1.U(NBIT.W)
-}
-
-object SMODE {
-  def NBIT      = 3
-
-  def MILK      = 1.U(NBIT.W)
-  def SPI0      = 4.U(NBIT.W)
-  def SPI1      = 5.U(NBIT.W)
-  def SPI2      = 6.U(NBIT.W)
-  def SPI3      = 7.U(NBIT.W)
+  def MILK      = 0.U(NBIT.W)
+  def DATA      = 1.U(NBIT.W)
 }

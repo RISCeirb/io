@@ -3,7 +3,7 @@
  * Created Date: 2023-04-24 08:53:56 am                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-21 10:45:00 am                                       *
+ * Last Modified: 2025-08-21 06:06:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,55 +24,46 @@ import herd.common.mem.milk._
 
 
 class Dma (p: DmaParams, pPort: MilkParams) extends Module {
-  require((p.nBufferDepth > p.nMilkDepth), "Dma buffer must be greater than buffers in master and slave.")
+  require((p.nReqDepth > p.nMilkDepth), "Dma request buffer must be greater than internal interface buffers.")
 
   val io =  IO( new Bundle {
     val b_port = Flipped(new MilkIO(pPort))
 
     val o_irq = Output(Bool())
 
-    val b_mmilk = new MilkIO(p.pMilk) 
-    val b_smilk = new MilkIO(p.pMilk) 
+    val b_rmilk = new MilkIO(p.pRMilk) 
+    val b_wmilk = new MilkIO(p.pWMilk) 
   })
 
   val m_mmap = Module(new MMap(p, pPort))
-  val m_master = Module(new DmaMaster(p))
-  val m_buf_req = Module(new GenFifo(p.pGen, Bool(), UInt(0.W), 4, p.nBufferDepth, 1, 1, false))
-  val m_buf_data = Module(new GenFifo(p.pGen, UInt(0.W), UInt(p.nDataBit.W), 4, p.nBufferDepth, 1, 1, false))
-  val m_slave = Module(new DmaSlave(p))
+  val m_intf = Module(new DmaIntf(p))
 
-  val init_status = Wire(new DmaStatusBus(p))
   val init_config = Wire(new DmaConfigBus(p))
+  val init_status = Wire(new DmaStatusBus(p))
 
-  init_status := DontCare
   init_config := DontCare
   init_config.start := false.B
+  init_status := DontCare
 
-  val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
+  val r_status = RegInit(init_status)
   val r_rdata = Reg(UInt(p.nDataBit.W))
 
-  val w_status = Wire(new DmaStatusBus(p))
   val w_config = Wire(new DmaConfigBus(p))
+  val w_status = Wire(new DmaStatusBus(p))
 
+  w_config := r_config
   w_status := r_status
-  w_status.idle := ~r_config.start & m_master.io.o_idle & m_slave.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
+  w_status.idle := m_intf.io.o_idle
   w_status.error := false.B
-  when ((r_config.mmode === MMODE.DATA) & (r_status.size =/= r_config.size)) {
+  when ((w_config.rintf =/= INTF.MILK) & (w_config.rintf =/= INTF.DATA))  {
     w_status.error := true.B
   }
-  when ((r_config.smode === 0.U)) {
-    w_status.error := true.B
-  }
-  when ((r_config.mmode >= 2.U) | (r_config.smode >= 3.U)) {
+  when (w_config.wintf =/= INTF.MILK) {
     w_status.error := true.B
   }
   w_status.end := ~r_status.idle & ~r_status.error & w_status.idle
-
-  when (w_status.end) {
-    w_status.hart := 0.U
-  }
-  w_config := r_config
+  w_status.own := (r_status.exec.hart === m_mmap.io.b_dma.read.exec.hart)
 
   r_status := w_status
   r_config := w_config
@@ -92,32 +83,26 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
     is (ADDR.STATUS.U) {
       r_rdata := Cat( 0.U(8.W),
                       0.U(8.W),
-                      0.U((8 - SIZE.NBIT).W), r_status.size, 
-                      0.U(5.W), r_status.end, r_status.error, r_status.idle) 
+                      0.U(8.W), 
+                      0.U(4.W), w_status.own, r_status.end, r_status.error, r_status.idle) 
     }
     is (ADDR.CONFIG.U) {
-      r_rdata := Cat( 0.U(8.W),
-                      0.U((8 - SMODE.NBIT).W), r_config.smode,
-                      0.U((8 - MMODE.NBIT).W), r_config.mmode,
-                      0.U((6 - SIZE.NBIT).W), r_config.size, r_config.rw, r_config.start)
+      r_rdata := Cat( 0.U((8 - INTF.NBIT).W), r_config.wintf,
+                      0.U((8 - INTF.NBIT).W), r_config.rintf,
+                      0.U((8 - SIZE.NBIT).W), r_config.size, 
+                      0.U(7.W), r_config.start)
     }
-    is (ADDR.HART.U) {
-      r_rdata := r_status.hart
+    is (ADDR.RADDR.U) {
+      r_rdata := r_config.raddr
     }
-    is (ADDR.HARTH.U) {
-      r_rdata := r_status.hart(63, 32)
+    is (ADDR.RADDRH.U) {
+      r_rdata := r_config.raddr(63, 32)
     }
-    is (ADDR.MADDR.U) {
-      r_rdata := r_config.maddr
+    is (ADDR.WADDR.U) {
+      r_rdata := r_config.waddr
     }
-    is (ADDR.MADDRH.U) {
-      r_rdata := r_config.maddr(63, 32)
-    }
-    is (ADDR.SADDR.U) {
-      r_rdata := r_config.saddr
-    }
-    is (ADDR.SADDRH.U) {
-      r_rdata := r_config.saddr(63, 32)
+    is (ADDR.WADDRH.U) {
+      r_rdata := r_config.waddr(63, 32)
     }
     is (ADDR.OFFSET.U) {
       r_rdata := r_config.offset
@@ -149,12 +134,6 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
     is (ADDR.DATA3H.U) {
       r_rdata := r_config.data(255, 224)
     }
-    is (ADDR.CMD0.U) {
-      r_rdata := r_config.cmd.asUInt
-    }
-    is (ADDR.CMD1.U) {
-      r_rdata := r_config.cmd(1)
-    }
   }
 
   // ------------------------------
@@ -162,89 +141,60 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
   // ------------------------------
   w_config.start := false.B
 
-  when (m_mmap.io.b_dma.write.en.orR & r_status.idle) {
-    w_status.hart := m_mmap.io.b_dma.write.exec.hart
-    w_status.size := SIZE.B1.U
-    for (b <- 1 to log2Ceil(p.nDataByte)) {
-      when ((w_config.maddr(b - 1, 0) === 0.U) & (w_config.saddr(b - 1, 0) === 0.U)) {
-        val w_size = Wire(UInt(SIZE.NBIT.W))
-
-        w_size := (SIZE.toSize(pow(2,b).toInt)).U
-        when ((w_config.size === SIZE.B0.U) | (w_config.size > w_size)) {
-          w_status.size := w_size
-        }
-      }
-    }
-  }    
-
   switch (m_mmap.io.b_dma.write.addr) {
     is (ADDR.CONFIG.U) {
       when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(0) & m_mmap.io.b_dma.write.en(3)) {  
         w_config.start := m_mmap.io.b_dma.write.data(0)
-        w_config.rw := m_mmap.io.b_dma.write.data(1)
-        w_config.size := m_mmap.io.b_dma.write.data(2 + SIZE.NBIT - 1, 2)
-        w_config.mmode := m_mmap.io.b_dma.write.data(8 + MMODE.NBIT - 1, 8)
-        w_config.smode := m_mmap.io.b_dma.write.data(16 + SMODE.NBIT - 1, 16)  
+        w_config.size := m_mmap.io.b_dma.write.data(8 + SIZE.NBIT - 1, 8)
+        w_config.rintf := m_mmap.io.b_dma.write.data(16 + INTF.NBIT - 1, 16)
+        w_config.wintf := m_mmap.io.b_dma.write.data(24 + INTF.NBIT - 1, 24)
 
-        when (m_mmap.io.b_dma.write.en(0) & m_mmap.io.b_dma.write.en(3) & r_status.idle) {
-          r_status.hart := m_mmap.io.b_dma.write.exec.hart
-          r_status.size := SIZE.B1.U
-          for (b <- 1 to log2Ceil(p.nDataByte)) {
-            when ((r_config.maddr(b - 1, 0) === 0.U) & (r_config.saddr(b - 1, 0) === 0.U)) {
-              val w_size = Wire(UInt(SIZE.NBIT.W))
-
-              w_size := (SIZE.toSize(pow(2,b).toInt)).U
-              when ((r_config.size === SIZE.B0.U) | (r_config.size > w_size)) {
-                r_status.size := w_size
-              }
-            }
-          }
-        }    
+        w_status.exec := m_mmap.io.b_dma.write.exec   
       }
     }
-    is (ADDR.MADDR.U) {
+    is (ADDR.RADDR.U) {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
-      w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
+      w_wbyte := r_config.raddr.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
-      w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
+      w_config.raddr := w_wbyte.asTypeOf(w_config.raddr)
     }
-    is (ADDR.MADDRH.U) {
+    is (ADDR.RADDRH.U) {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
-      w_wbyte := r_config.maddr.asTypeOf(w_wbyte)
+      w_wbyte := r_config.raddr.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
-      w_config.maddr := w_wbyte.asTypeOf(w_config.maddr)
+      w_config.raddr := w_wbyte.asTypeOf(w_config.raddr)
     }
-    is (ADDR.SADDR.U) {
+    is (ADDR.WADDR.U) {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
-      w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
+      w_wbyte := r_config.waddr.asTypeOf(w_wbyte)
       for (w <- 0 until p.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
-      w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
+      w_config.waddr := w_wbyte.asTypeOf(w_config.waddr)
     }
-    is (ADDR.SADDRH.U) {
+    is (ADDR.WADDRH.U) {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
-      w_wbyte := r_config.saddr.asTypeOf(w_wbyte)
+      w_wbyte := r_config.waddr.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
       }
-      w_config.saddr := w_wbyte.asTypeOf(w_config.saddr)
+      w_config.waddr := w_wbyte.asTypeOf(w_config.waddr)
     }
     is (ADDR.OFFSET.U) {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
@@ -294,7 +244,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(32, UInt(8.W)))
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(8 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -316,7 +266,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(32, UInt(8.W)))
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(16 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -338,7 +288,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(32, UInt(8.W)))
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(24 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -356,91 +306,16 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       }
       w_config.data := w_wbyte.asTypeOf(w_config.data)
     }
-    is (ADDR.CMD0.U) {
-      val w_wbyte = Wire(Vec(8, UInt(8.W)))
-
-      w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
-          w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
-        }
-      }
-      w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
-    }
-    is (ADDR.CMD1.U) {
-      val w_wbyte = Wire(Vec(8, UInt(8.W)))
-
-      w_wbyte := r_config.cmd.asTypeOf(w_wbyte)
-      for (w <- 0 until 4) {
-        when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
-          w_wbyte(4 + w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
-        }
-      }
-      w_config.cmd := w_wbyte.asTypeOf(w_config.cmd)
-    }
   }
 
   // ******************************
-  //             MASTER
+  //           INTERFACE
   // ******************************
-  m_master.io.i_idle := m_slave.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
-  m_master.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
-  m_master.io.i_status := r_status 
-  m_master.io.i_config := r_config 
+  m_intf.io.i_config := r_config
+  m_intf.io.i_status := r_status
 
-  m_master.io.b_milk <> io.b_mmilk
-
-  // ******************************
-  //             SLAVE
-  // ******************************
-  m_slave.io.i_idle := m_master.io.o_idle & ~m_buf_req.io.o_fifo(0).valid & ~m_buf_data.io.o_fifo(0).valid
-  m_slave.io.i_wait := m_buf_req.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid | m_buf_data.io.o_fifo(p.nBufferDepth - p.nMilkDepth).valid 
-  m_slave.io.i_status := r_status 
-  m_slave.io.i_config := r_config 
-
-  m_slave.io.b_milk <> io.b_smilk
-
-  // ******************************
-  //             BUFFER
-  // ******************************
-  m_buf_req.io.i_flush(0) := false.B
-  m_buf_data.io.i_flush(0) := false.B
-  m_buf_req.io.b_in(0).exec := DontCare
-  m_buf_req.io.b_in(0).ctrl.get := DontCare
-
-  when (r_config.rw) {
-    m_slave.io.b_master.send.ready := false.B
-    m_master.io.b_slave.req := DontCare
-    m_master.io.b_slave.req.valid := false.B
-    m_master.io.b_slave.data := DontCare
-    m_master.io.b_slave.data.valid := false.B
-
-    m_master.io.b_slave.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).exec := m_master.io.b_slave.send.exec
-    m_buf_data.io.b_in(0).valid := m_master.io.b_slave.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).exec := m_master.io.b_slave.send.exec
-    m_buf_data.io.b_in(0).data.get := m_master.io.b_slave.send.data.get
-
-    m_slave.io.b_master.req <> m_buf_req.io.b_out(0)
-    m_slave.io.b_master.data <> m_buf_data.io.b_out(0)
-  }.otherwise {
-    m_master.io.b_slave.send.ready := false.B
-    m_slave.io.b_master.req := DontCare
-    m_slave.io.b_master.req.valid := false.B
-    m_slave.io.b_master.data := DontCare
-    m_slave.io.b_master.data.valid := false.B
-
-    m_slave.io.b_master.send.ready := m_buf_req.io.b_in(0).ready & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_data.io.b_in(0).ready
-    m_buf_req.io.b_in(0).exec := m_slave.io.b_master.send.exec
-    m_buf_data.io.b_in(0).valid := m_slave.io.b_master.send.valid & m_buf_req.io.b_in(0).ready
-    m_buf_data.io.b_in(0).exec := m_slave.io.b_master.send.exec
-    m_buf_data.io.b_in(0).data.get := m_slave.io.b_master.send.data.get
-
-    m_master.io.b_slave.req <> m_buf_req.io.b_out(0)
-    m_master.io.b_slave.data <> m_buf_data.io.b_out(0)
-  }
+  m_intf.io.b_rmilk <> io.b_rmilk
+  m_intf.io.b_wmilk <> io.b_wmilk
 
   // ******************************
   //           INTERRUPT
