@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-21 10:39:02 am                                       *
+ * Last Modified: 2025-08-22 08:39:33 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -99,7 +99,7 @@ case class PmaAbs (
 // ------------------------------
 object PmaConfig {
   def apply(
-    pGen: GenParams = GenConfig.Default,
+    pGen: GenParams = GenConfig.V0,
 
     nAddrBit: Int = 32,
     nDataByte: Int = 4,

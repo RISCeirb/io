@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-21 10:38:25 am                                       *
+ * Last Modified: 2025-08-22 08:39:01 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -126,7 +126,7 @@ case class DisplayAbs (
 object DisplayConfig {
   def apply(
     pPort: Array[MilkParams] = Array(new MilkConfig(
-      pGen = GenConfig.Default,
+      pGen = GenConfig.V0,
 
       nAddrBit = 32,
       readOnly = false,
@@ -134,7 +134,7 @@ object DisplayConfig {
       nDataByte = 4
     )),
 
-    pGen: GenParams = GenConfig.Default,
+    pGen: GenParams = GenConfig.V0,
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1e000000",

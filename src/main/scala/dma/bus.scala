@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-20 07:53:25 am                                       *
+ * Last Modified: 2025-08-21 05:33:12 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,33 +25,36 @@ import herd.common.mem.milk._
 // ******************************
 //            CONTROL
 // ******************************
+class DmaConfigBus (p: DmaParams) extends Bundle {
+  val start = Bool()
+  val size = UInt(SIZE.NBIT.W)
+  val rintf = UInt(INTF.NBIT.W)
+  val wintf = UInt(INTF.NBIT.W)
+  val raddr = UInt(64.W)
+  val waddr = UInt(64.W)
+  val offset = UInt(64.W)
+  val data = UInt(256.W)
+}
+
 class DmaStatusBus (p: DmaParams) extends Bundle {
   val idle = Bool()
   val error = Bool()
   val end = Bool()
-  val size = UInt(SIZE.NBIT.W)
-  val hart = UInt(64.W)
-}
-
-class DmaConfigBus (p: DmaParams) extends Bundle {
-  val start = Bool()
-  val rw = Bool()
-  val size = UInt(SIZE.NBIT.W)
-  val mmode = UInt(MMODE.NBIT.W)
-  val smode = UInt(SMODE.NBIT.W)
-  val maddr = UInt(64.W)
-  val saddr = UInt(64.W)
-  val offset = UInt(64.W)
-  val data = UInt(256.W)
-  val cmd = Vec(2, UInt(32.W))
+  val own = Bool()
+  val exec = new GenExecBus(p.pGen)
 }
 
 // ******************************
-//       MASTER/SLAVE SYNC
+//           INTERFACE
 // ******************************
-class DmaSync (p: DmaParams) extends Bundle {
-  val send = new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W))
+class DmaIntfIO(p: DmaParams) extends Bundle {
+  val b_in = new Bundle {
+    val req = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(0.W)))
+    val ack = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W)))
+  }
 
-  val req = Flipped(new GenRVIO(p.pGen, Bool(), UInt(0.W)))
-  val data = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W)))
+  val b_out = new Bundle {
+    val req = new GenRVIO(p.pGen, UInt(0.W), UInt(0.W))
+    val ack = new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W))
+  }
 }

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-21 10:35:21 am                                       *
+ * Last Modified: 2025-08-22 08:23:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -609,7 +609,7 @@ case class IOPltfAbs (
 object IOPltfConfig {
   def apply (
     pPort: Array[MilkParams] = Array(new MilkConfig (
-      pGen = GenConfig.Default,
+      pGen = GenConfig.V0,
 
       nAddrBit = 32,
       readOnly = false,

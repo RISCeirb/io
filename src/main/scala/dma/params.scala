@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-21 10:37:38 am                                       *
+ * Last Modified: 2025-08-22 08:32:21 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -38,25 +38,33 @@ trait DmaParams extends PeriphParams
   def nAddrBase: String
   def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
+  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
 
   def useReqReg: Boolean
-  def nMilkDataByte: Int
+  def nReqDepth: Int
+  def nAckDepth: Int
   def nMilkDepth: Int
-  def nBufferDepth: Int
 
-  def nDataByte: Int = nMilkDataByte
+  def pRMilk: MilkParams = new MilkConfig(
+    pGen = pGen,
 
-  def pMilk: MilkParams = new MilkConfig(
+    nAddrBit = nAddrBit,
+    readOnly = true,
+    useAmo = false,
+    nDataByte = nDataByte
+  )
+
+  def pWMilk: MilkParams = new MilkConfig(
     pGen = pGen,
 
     nAddrBit = nAddrBit,
     readOnly = false,
     useAmo = false,
-    nDataByte = nMilkDataByte
+    nDataByte = nDataByte
   )
 }
 
@@ -68,20 +76,22 @@ case class DmaConfig (
 
   nAddrBit: Int,
   nAddrBase: String,
-
+  nDataByte: Int,
+  
   useReqReg: Boolean,
-  nMilkDataByte: Int,
-  nMilkDepth: Int,
-  nBufferDepth: Int
+  nReqDepth: Int,
+  nAckDepth: Int,
+  nMilkDepth: Int
 ) extends DmaParams
 
 case class DmaAbs (
   nAddrBase: String,
+  nDataByte: Int,
 
   useReqReg: Boolean,
-  nMilkDataByte: Int,
-  nMilkDepth: Int,
-  nBufferDepth: Int
+  nReqDepth: Int,
+  nAckDepth: Int,
+  nMilkDepth: Int
 )
 
 // ******************************
@@ -89,25 +99,27 @@ case class DmaAbs (
 // ******************************
 object DmaConfig {
   def apply(
-    pGen: GenParams = GenConfig.Default,
+    pGen: GenParams = GenConfig.V0,
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1f000000",
+    nDataByte: Int = 8,
 
     useReqReg: Boolean = true,
-    nMilkDataByte: Int = 8,
-    nMilkDepth: Int = 4,
-    nBufferDepth: Int = 8
+    nReqDepth: Int = 8,
+    nAckDepth: Int = 8,
+    nMilkDepth: Int = 4
   ): DmaConfig = new DmaConfig(
     pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
+    nDataByte = nDataByte,
 
     useReqReg = useReqReg,
-    nMilkDataByte = nMilkDataByte,
-    nMilkDepth = nMilkDepth,
-    nBufferDepth = nBufferDepth
+    nReqDepth = nReqDepth,
+    nAckDepth = nAckDepth,
+    nMilkDepth = nMilkDepth
   )
 
   def apply(
@@ -121,11 +133,12 @@ object DmaConfig {
 
     nAddrBit = nAddrBit,
     nAddrBase = pAbs.nAddrBase,
+    nDataByte = pAbs.nDataByte,
 
     useReqReg = pAbs.useReqReg,
-    nMilkDataByte = pAbs.nMilkDataByte,
-    nMilkDepth = pAbs.nMilkDepth,
-    nBufferDepth = pAbs.nBufferDepth
+    nReqDepth = pAbs.nReqDepth,
+    nAckDepth = pAbs.nAckDepth,
+    nMilkDepth = pAbs.nMilkDepth
   )
 
   def Default: DmaParams= DmaConfig()

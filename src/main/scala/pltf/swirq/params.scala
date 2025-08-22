@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-21 10:54:41 am                                       *
+ * Last Modified: 2025-08-22 08:23:44 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -60,7 +60,7 @@ case class SwIrqAbs (
 // ******************************
 object SwIrqConfig {
   def apply(
-    pGen: GenParams = GenConfig.Default,
+    pGen: GenParams = GenConfig.V0,
 
     nContext: Int = 2,
     nDataByte: Int = 4,
