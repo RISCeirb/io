@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:44:14 pm                                       *
+ * Last Modified: 2025-08-21 10:36:29 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait SpiParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
   
   def useMMap: Boolean
   def nMMapOffset: String
@@ -49,8 +42,8 @@ trait SpiParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class SpiConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -74,7 +67,7 @@ case class SpiAbs (
 // ******************************
 object SpiConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -84,7 +77,7 @@ object SpiConfig {
     nSlave: Int = 1,
     nBufferDepth: Int = 8
   ): SpiConfig = new SpiConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -96,7 +89,7 @@ object SpiConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -104,7 +97,7 @@ object SpiConfig {
 
     pAbs: SpiAbs
   ): SpiConfig = new SpiConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

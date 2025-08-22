@@ -3,7 +3,7 @@
  * Created Date: 2023-09-14 07:57:29 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-07-31 02:14:56 pm                                       *
+ * Last Modified: 2025-08-20 06:57:43 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -29,7 +29,7 @@ class Vdma (p: VdmaParams) extends Module {
     val i_config = Input(new VdmaConfigBus(p))    
     val o_cpx = Output(UInt(log2Ceil(p.nPxMax + 1).W))
 
-    val b_out = new GenRVIO(p, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)))
+    val b_out = new GenRVIO(p.pGen, new PxCtrlBus(p.nPxDataCeil), Vec(p.nPxDataCeil, UInt(12.W)))
   })
 
   val m_mem = Module(new VdmaMem(p))

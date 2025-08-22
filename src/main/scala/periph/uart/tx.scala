@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-07-20 10:25:18 am                                       *
+ * Last Modified: 2025-08-20 08:01:07 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,7 +30,7 @@ class UartTx (p: UartParams) extends Module {
     val i_config = Input(new UartConfigBus())
     val o_idle = Output(Bool())
 
-    val b_in = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))    
+    val b_in = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(8.W)))    
 
     val o_tx = Output(Bool())
   })

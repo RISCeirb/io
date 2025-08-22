@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:43:52 pm                                       *
+ * Last Modified: 2025-08-21 10:37:02 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait PRngParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int
-  def nDataByte: Int
+  def pGen: GenParams
   
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -46,9 +39,8 @@ trait PRngParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class PRngConfig (
-  isSim: Boolean,
-  
-  nHart: Int,
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String
@@ -65,32 +57,28 @@ case class PRngAbs (
 // ******************************
 object PRngConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
-    nHart: Int = 1,
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): PRngConfig = new PRngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset
   )
 
   def apply(
-    isSim: Boolean,
-
-    nHart: Int,
+    pGen: GenParams,
+    
     nDataByte: Int,
 
     pAbs: PRngAbs
   ): PRngConfig = new PRngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset

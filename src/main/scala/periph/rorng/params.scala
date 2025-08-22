@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:44:05 pm                                       *
+ * Last Modified: 2025-08-21 10:36:41 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait RORngParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -46,7 +39,7 @@ trait RORngParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class RORngConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
   nDataByte: Int,
 
@@ -64,13 +57,13 @@ case class RORngAbs (
 // ******************************
 object RORngConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): RORngConfig = new RORngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -78,13 +71,13 @@ object RORngConfig {
   )  
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: RORngAbs
   ): RORngConfig = new RORngConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

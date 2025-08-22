@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:43:47 pm                                       *
+ * Last Modified: 2025-08-21 10:37:08 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait MemRegParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
 
   def nReg: Int
   def useMMap: Boolean = true
@@ -47,8 +40,8 @@ trait MemRegParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class MemRegConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -69,7 +62,7 @@ case class MemRegAbs (
 // ******************************
 object MemRegConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -77,7 +70,7 @@ object MemRegConfig {
 
     nReg: Int = 4
   ): MemRegConfig = new MemRegConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -87,13 +80,13 @@ object MemRegConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: MemRegAbs
   ): MemRegConfig = new MemRegConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

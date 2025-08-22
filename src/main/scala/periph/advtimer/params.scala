@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:42:40 pm                                       *
+ * Last Modified: 2025-08-21 10:58:52 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait AdvTimerParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-  def nDataByte: Int
+  def pGen: GenParams
   
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -47,8 +40,8 @@ trait AdvTimerParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class AdvTimerConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -67,14 +60,14 @@ case class AdvTimerAbs (
 // ******************************
 object AdvTimerConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.V0,
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
     nIrqMap: Int = 0
   ): AdvTimerConfig = new AdvTimerConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -83,13 +76,13 @@ object AdvTimerConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: AdvTimerAbs
   ): AdvTimerConfig = new AdvTimerConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

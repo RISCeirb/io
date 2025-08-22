@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 10:50:56 pm                                       *
+ * Last Modified: 2025-08-21 11:09:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -24,7 +24,7 @@ import herd.common.mem.milk._
 
 class DmaMaster (p: DmaParams) extends Module {
   val io = IO( new Bundle {
-    val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+    val b_hw = if (p.useHw) Some(new GenHwIO(p.pGen)) else None
     val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val o_idle = Output(Bool())

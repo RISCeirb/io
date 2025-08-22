@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 10:07:01 pm                                       *
+ * Last Modified: 2025-08-21 10:39:09 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,17 +26,10 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait IhcParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
   def nIdHart: Array[String]
-  def nHart: Int = nIdHart.size
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -175,8 +168,8 @@ trait IhcParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class IhcConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nIdHart: Array[String],
   nDataByte: Int,
 
@@ -200,7 +193,7 @@ case class IhcAbs (
 // ******************************
 object IhcConfig {
   def apply(
-    isSim: Boolean = false,
+    pGen: GenParams = GenConfig.Default,
 
     nIdHart: Array[String] = Array("h00000000"),
 
@@ -233,7 +226,7 @@ object IhcConfig {
       )
     ))
   ): IhcConfig = new IhcConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nIdHart = nIdHart,
 
@@ -246,7 +239,7 @@ object IhcConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nIdHart: Array[String],
 
@@ -254,7 +247,7 @@ object IhcConfig {
 
     pAbs: IhcAbs
   ): IhcConfig = new IhcConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nIdHart = nIdHart,
 

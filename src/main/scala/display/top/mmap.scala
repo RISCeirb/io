@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 10:01:34 pm                                       *
+ * Last Modified: 2025-08-21 11:08:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -29,7 +29,7 @@ class MMap (p: DisplayParams) extends Module {
   require(((p.pPort(0).nDataBit == 32) || (p.pPort(0).nDataBit == 64)), "MMap must have 32 or 64 data bits.")
 
   val io = IO(new Bundle {    
-    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p.pGen))) else None
     val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port  = Flipped(new MilkIO(p.pPort(0)))
@@ -38,10 +38,10 @@ class MMap (p: DisplayParams) extends Module {
   })
 
   val m_req = Module(new MilkReqInBack(p.pPort(0), p.useReqReg, false))
-  val m_ack = Module(new GenReg(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W), true, false, false, true, false))
+  val m_ack = Module(new GenReg(p.pGen, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W), true, false, false, true, false))
 
-  val w_req = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(0.W)))
-  val w_ack = Wire(new GenVBus(p, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W)))  
+  val w_req = Wire(new GenVBus(p.pGen, new MilkReqBus(p.pPort(0)), UInt(0.W)))
+  val w_ack = Wire(new GenVBus(p.pGen, new MilkReqBus(p.pPort(0)), UInt(p.pPort(0).nDataBit.W)))  
 
   val w_rdata = Wire(UInt(p.pPort(0).nDataBit.W))
   val w_wdata = Wire(UInt(p.pPort(0).nDataBit.W))  
@@ -50,11 +50,11 @@ class MMap (p: DisplayParams) extends Module {
   //          DEFAULT I/O
   // ******************************
   io.b_display.read.en := 0.U
-  io.b_display.read.hart := w_req.exec.hart
+  io.b_display.read.exec := w_req.exec
   io.b_display.read.addr := w_req.ctrl.get.addr
 
   io.b_display.write.en := 0.U
-  io.b_display.write.hart := w_ack.exec.hart
+  io.b_display.write.exec := w_ack.exec
   io.b_display.write.addr := w_ack.ctrl.get.addr
   io.b_display.write.data := w_wdata   
 

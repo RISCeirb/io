@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:40:13 pm                                       *
+ * Last Modified: 2025-08-21 10:39:02 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -19,6 +19,7 @@ import chisel3._
 import chisel3.util._
 import Array._
 
+import herd.common.gen._
 import herd.io.periph._
 
 // ******************************
@@ -51,17 +52,10 @@ case class PmaInitConfig (
 //           PARAMETERS
 // ------------------------------
 trait PmaParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int
   def nAddrBit: Int
-  def nDataByte: Int  
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -77,9 +71,8 @@ trait PmaParams extends PeriphParams {
 //             CONFIG
 // ------------------------------
 case class PmaConfig (
-  isSim: Boolean,
-  
-  nHart: Int, 
+  pGen: GenParams,
+
   nAddrBit: Int,
   nDataByte: Int,
 
@@ -106,9 +99,8 @@ case class PmaAbs (
 // ------------------------------
 object PmaConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
-    nHart: Int = 1, 
     nAddrBit: Int = 32,
     nDataByte: Int = 4,
 
@@ -132,9 +124,8 @@ object PmaConfig {
     nPmaLowBit: Int = 16,
     nPmaPort: Int = 2
   ): PmaConfig = new PmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart, 
     nAddrBit = nAddrBit,
     nDataByte = nDataByte,
 
@@ -147,9 +138,8 @@ object PmaConfig {
   )
 
   def apply(
-    isSim: Boolean,
-
-    nHart: Int, 
+    pGen: GenParams,
+    
     nAddrBit: Int,
     nDataByte: Int,
 
@@ -157,9 +147,8 @@ object PmaConfig {
 
     pAbs: PmaAbs
   ): PmaConfig = new PmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart, 
     nAddrBit = nAddrBit,
     nDataByte = nDataByte,
 

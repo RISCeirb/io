@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:44:24 pm                                       *
+ * Last Modified: 2025-08-21 10:36:15 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,16 +25,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait UartParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
 
   def useMMap: Boolean
   def nMMapOffset: String
@@ -48,8 +41,8 @@ trait UartParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class UartConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
   
   useMMap: Boolean,
@@ -73,7 +66,7 @@ case class UartAbs (
 // ******************************
 object UartConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -83,7 +76,7 @@ object UartConfig {
     nBufferDepth: Int = 8,
     nFilter: Int = 0
   ): UartConfig = new UartConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -95,7 +88,7 @@ object UartConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -103,7 +96,7 @@ object UartConfig {
     
     pAbs: UartAbs
   ): UartConfig = new UartConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

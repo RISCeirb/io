@@ -3,7 +3,7 @@
  * Created Date: 2023-06-18 10:27:18 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-11 05:35:58 pm                                       *
+ * Last Modified: 2025-08-20 07:56:10 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -30,8 +30,8 @@ class EthMacMdioCtrl (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
     val o_idle = Output(Bool())
 
-    val b_in = Flipped(new GenRVIO(p, new EthMacMdioCmdBus(), UInt(16.W)))
-    val b_out = new GenRVIO(p, UInt(0.W), UInt(16.W))
+    val b_in = Flipped(new GenRVIO(p.pGen, new EthMacMdioCmdBus(), UInt(16.W)))
+    val b_out = new GenRVIO(p.pGen, UInt(0.W), UInt(16.W))
     
     val b_mdio = new BiDirectIO(Bool())
   })  
@@ -39,7 +39,7 @@ class EthMacMdioCtrl (p: EthMacParams) extends Module {
   val m_bcnt = Module(new Counter(5))
 
   val r_fsm = RegInit(s0INIT)
-  val r_cmd = Reg(new GenBus(p, new EthMacMdioCmdBus(), UInt(16.W)))
+  val r_cmd = Reg(new GenBus(p.pGen, new EthMacMdioCmdBus(), UInt(16.W)))
   val r_data = Reg(UInt(16.W))
   val r_eno = RegInit(0.B)
 
@@ -242,18 +242,18 @@ class EthMacMdio (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
     val o_status = Output(new EthMacMdioStatusBus())
 
-    val b_port = new EthMacMdioPortIO(p)
+    val b_port = new EthMacMdioPortIO(p.pGen)
 
     val clk_mdio = Input(Clock())
     val rst_mdio = Input(Bool())    
     val b_mdio = new BiDirectIO(Bool())
   })  
 
-  val m_status = Module(new GenSyncFF(p, new EthMacMdioStatusBus(), UInt(0.W), 2))
-  val m_cmd = Module(new GenAFifo(p, new EthMacMdioCmdBus(), UInt(0.W), 4, 2))
-  val m_tx = Module(new GenAFifo(p, UInt(0.W), UInt(16.W), 4, 2))
+  val m_status = Module(new GenSyncFF(p.pGen, new EthMacMdioStatusBus(), UInt(0.W), 2))
+  val m_cmd = Module(new GenAFifo(p.pGen, new EthMacMdioCmdBus(), UInt(0.W), 4, 2))
+  val m_tx = Module(new GenAFifo(p.pGen, UInt(0.W), UInt(16.W), 4, 2))
   val m_ctrl = withClockAndReset(io.clk_mdio, io.rst_mdio) {Module(new EthMacMdioCtrl(p))}
-  val m_rx = Module(new GenAFifo(p, UInt(0.W), UInt(16.W), 4, 2))
+  val m_rx = Module(new GenAFifo(p.pGen, UInt(0.W), UInt(16.W), 4, 2))
 
   // ******************************
   //             STATUS

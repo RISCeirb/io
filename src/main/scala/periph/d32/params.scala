@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:42:45 pm                                       *
+ * Last Modified: 2025-08-21 10:37:31 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait D32Params extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -48,8 +41,8 @@ trait D32Params extends PeriphParams {
 //             CONFIG
 // ******************************
 case class D32Config (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String,
@@ -70,7 +63,7 @@ case class D32Abs (
 // ******************************
 object D32Config {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -78,7 +71,7 @@ object D32Config {
 
     nBufferDepth: Int = 8
   ): D32Config = new D32Config(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -88,13 +81,13 @@ object D32Config {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
     
     pAbs: D32Abs
   ): D32Config = new D32Config(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

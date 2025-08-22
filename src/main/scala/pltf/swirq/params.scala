@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:44:40 pm                                       *
+ * Last Modified: 2025-08-21 10:54:41 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,18 +26,11 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait SwIrqParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
   
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -48,9 +41,8 @@ trait SwIrqParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class SwIrqConfig (
-  isSim: Boolean,
-  
-  nHart: Int,
+  pGen: GenParams,
+
   nContext: Int,
   nDataByte: Int,
 
@@ -68,17 +60,15 @@ case class SwIrqAbs (
 // ******************************
 object SwIrqConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
-    nHart: Int = 1,
     nContext: Int = 2,
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): SwIrqConfig = new SwIrqConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nContext = nContext,
     nDataByte = nDataByte,
 
@@ -86,20 +76,18 @@ object SwIrqConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
-    nHart: Int,
     nContext: Int,
     nDataByte: Int,
 
     pAbs: SwIrqAbs
   ): SwIrqConfig = new SwIrqConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    nHart = nHart,
     nContext = nContext,
     nDataByte = nDataByte,
-    
+
     nMMapOffset = pAbs.nMMapOffset
   )
 

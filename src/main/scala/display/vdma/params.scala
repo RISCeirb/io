@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 11:42:16 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-14 09:41:26 pm                                       *
+ * Last Modified: 2025-08-21 10:56:32 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -25,21 +25,14 @@ import herd.common.mem.milk._
 // ******************************
 //           PARAMETERS
 // ******************************
-trait VdmaParams extends GenParams {
+trait VdmaParams extends GenStemParams {
   def pMilk: MilkParams
 
-  def isSim: Boolean = pMilk.isSim
+  def pGen: GenParams = pMilk.pGen
 
-  def nHart: Int = 1
   def nAddrBit: Int = pMilk.nAddrBit
   def nDataByte: Int = pMilk.nDataByte
   def nDataBit: Int = nDataByte * 8
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
   
   def nMemFifoDepth: Int
   def nPxMax: Int
@@ -64,19 +57,12 @@ case class VdmaConfig (
 object VdmaConfig {
   def apply(
     pMilk: MilkParams = new MilkConfig(
-      isSim = true,  
+      pGen = GenConfig.Default,
 
-      readOnly = false,
-      nHart = 1,
       nAddrBit = 32,
+      readOnly = false,
       useAmo = false,
-      nDataByte = 16,
-
-      useHw = false,
-      usePlow = false,
-      hasPlowExec = false,
-      hasPlowHard = "",
-      usePlowRnd = false
+      nDataByte = 16
     ),
 
     nMemFifoDepth: Int = 4,

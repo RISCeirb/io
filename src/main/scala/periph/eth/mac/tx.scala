@@ -3,7 +3,7 @@
  * Created Date: 2023-06-16 03:22:10 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-11 05:36:56 pm                                       *
+ * Last Modified: 2025-08-21 12:15:56 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -31,10 +31,10 @@ class EthMacTxCtrl (p: EthMacParams) extends Module {
     val o_status = Output(new EthMacTxStatusBus(p))
     val i_config = Input(new EthMacTxConfigBus(p))
 
-    val b_flow = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
+    val b_flow = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(8.W)))
     val b_buf = if (p.nTxBuffer > 0) Some(Flipped(new BufferIO(log2Ceil(p.nTxBufferData), p.nDataByte))) else None
 
-    val b_frame = new GenRVIO(p, new EthMaxTxFrameBus(), UInt(8.W))
+    val b_frame = new GenRVIO(p.pGen, new EthMaxTxFrameBus(), UInt(8.W))
   })  
 
   val m_fcs = Module(new EthCrc32(8))
@@ -393,12 +393,12 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   val io = IO(new Bundle {
     val i_config = Input(new EthMacTxConfigBus(p))
 
-    val b_frame = Flipped(new GenRVIO(p, new EthMaxTxFrameBus(), UInt(8.W)))
-    
+    val b_frame = Flipped(new GenRVIO(p.pGen, new EthMaxTxFrameBus(), UInt(8.W)))
+
     val b_tx = new EthMiiTxIO()
   })  
 
-  val m_fifo = Module(new GenFifo(p, new EthMaxTxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
+  val m_fifo = Module(new GenFifo(p.pGen, new EthMaxTxFrameBus(), UInt(8.W), 4, 2, 1, 1, false))
   val m_dcnt = Module(new Counter(8))
 
   val r_config = Reg(new EthMacTxConfigBus(p))
@@ -412,7 +412,13 @@ class EthMacTxIntf (p: EthMacParams) extends Module {
   // ******************************
   //             INPUT
   // ******************************
-  m_fifo.io.i_flush(0) := false.B
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_fifo.io.b_hw.get(h).init("Input")
+    }
+  }
+  if (p.usePRnd) m_fifo.io.i_prnd.get := 0.U
+  m_fifo.io.i_flush := 0.U.asTypeOf(m_fifo.io.i_flush)
 
   m_fifo.io.b_in(0) <> io.b_frame
 
@@ -504,7 +510,7 @@ class EthMacTx (p: EthMacParams) extends Module {
     val o_status = Output(new EthMacTxStatusBus(p))
     val i_config = Input(new EthMacTxConfigBus(p))
 
-    val b_flow = Vec(p.nDataByte, Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W))))
+    val b_flow = Vec(p.nDataByte, Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(8.W))))
     val b_buf = if (p.nTxBuffer > 0) Some(new BufferIO(log2Ceil(p.nTxBufferData), p.nDataByte)) else None
 
     val clk_tx = Input(Clock())
@@ -512,11 +518,11 @@ class EthMacTx (p: EthMacParams) extends Module {
     val b_tx = new EthMiiTxIO()
   })  
 
-  val m_status = Module(new GenSyncFF(p, new EthMacTxStatusBus(p), UInt(0.W), 2))
-  val m_config = Module(new GenSyncFF(p, new EthMacTxConfigBus(p), UInt(0.W), 2))
-  val m_flow_in = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), p.nDataByte, 1, false))
-  val m_flow = Module(new GenAFifo(p, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
-  val m_flow_out = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, 1, 1, false))}
+  val m_status = Module(new GenSyncFF(p.pGen, new EthMacTxStatusBus(p), UInt(0.W), 2))
+  val m_config = Module(new GenSyncFF(p.pGen, new EthMacTxConfigBus(p), UInt(0.W), 2))
+  val m_flow_in = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, (p.nDataByte * 2), p.nDataByte, 1, false))
+  val m_flow = Module(new GenAFifo(p.pGen, UInt(0.W), UInt(8.W), (p.nDataByte * 2), 2))
+  val m_flow_out = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nTxFlowDepth, 1, 1, false))}
   val m_buf = if (p.nTxBuffer > 0) Some(Module(new Byte2ClkRam("", p.nTxBufferData, p.nDataByte))) else None
   val m_ctrl = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxCtrl(p))}
   val m_intf = withClockAndReset(io.clk_tx, io.rst_tx) {Module(new EthMacTxIntf(p))}
@@ -558,8 +564,21 @@ class EthMacTx (p: EthMacParams) extends Module {
   // ******************************
   //              FLOW
   // ****************************** 
-  m_flow_in.io.i_flush(0) := false.B
-  m_flow_out.io.i_flush(0) := false.B
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_flow_in.io.b_hw.get(h).init("Input")
+    }
+  }
+  if (p.usePRnd) m_flow_in.io.i_prnd.get := 0.U
+  m_flow_in.io.i_flush := 0.U.asTypeOf(m_flow_in.io.i_flush)
+
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_flow_out.io.b_hw.get(h).init("Input")
+    }
+  }
+  if (p.usePRnd) m_flow_out.io.i_prnd.get := 0.U
+  m_flow_out.io.i_flush := 0.U.asTypeOf(m_flow_out.io.i_flush)
 
   m_flow_in.io.b_in <> io.b_flow
 

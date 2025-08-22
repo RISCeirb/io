@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:39:24 pm                                       *
+ * Last Modified: 2025-08-21 12:08:57 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,8 +30,8 @@ class SpiCtrl (p: SpiParams) extends Module {
     val i_config = Input(new SpiConfigBus(p))
     val o_idle = Output(Bool())
 
-    val b_req = Flipped(new GenRVIO(p, new SpiCtrlBus(), UInt(8.W)))
-    val b_read = new GenRVIO(p, UInt(0.W), UInt(8.W))
+    val b_req = Flipped(new GenRVIO(p.pGen, new SpiCtrlBus(), UInt(8.W)))
+    val b_read = new GenRVIO(p.pGen, UInt(0.W), UInt(8.W))
 
     val b_spi = new SpiIO(p.nSlave)
   })
@@ -325,15 +325,15 @@ class Spi (p: SpiParams) extends Module {
     val o_status = if (!p.useMMap) Some(Output(new SpiStatusBus(p))) else None
     val i_config = if (!p.useMMap) Some(Input(new SpiConfigBus(p))) else None
 
-    val b_port = if (!p.useMMap) Some(new SpiPortIO(p, p.nDataByte)) else None
+    val b_port = if (!p.useMMap) Some(new SpiPortIO(p.pGen, p.nDataByte)) else None
 
     val b_spi = new SpiIO(p.nSlave)
   })
 
-  val m_creq = Module(new GenFifo(p, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
-  val m_dreq = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_creq = Module(new GenFifo(p.pGen, new SpiCtrlBus(), UInt(0.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_dreq = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, p.nDataByte, 1, false))
   val m_ctrl = Module(new SpiCtrl(p))
-  val m_read = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_read = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 3, p.nBufferDepth, 1, p.nDataByte, false))
 
   val init_config = Wire(new SpiConfigBus(p))
   val init_status = Wire(new SpiStatusBus(p))
@@ -491,8 +491,21 @@ class Spi (p: SpiParams) extends Module {
   // ******************************
   val w_is_write = ((m_creq.io.b_out(0).ctrl.get.cmd === CMD.W) | (m_creq.io.b_out(0).ctrl.get.cmd === CMD.RW))
 
-  m_creq.io.i_flush(0) := false.B
-  m_dreq.io.i_flush(0) := false.B
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_creq.io.b_hw.get(h).init("Input")
+    }    
+  }
+  if (p.usePRnd) m_creq.io.i_prnd.get := 0.U
+  m_creq.io.i_flush := 0.U.asTypeOf(m_creq.io.i_flush)
+
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_dreq.io.b_hw.get(h).init("Input")
+    }     
+  }
+  if (p.usePRnd) m_dreq.io.i_prnd.get := 0.U
+  m_dreq.io.i_flush := 0.U.asTypeOf(m_dreq.io.i_flush)
 
   m_creq.io.b_out(0).ready := m_ctrl.io.b_req.ready & (~w_is_write | m_dreq.io.b_out(0).valid)
   m_dreq.io.b_out(0).ready := m_ctrl.io.b_req.ready & m_creq.io.b_out(0).valid & w_is_write
@@ -507,7 +520,13 @@ class Spi (p: SpiParams) extends Module {
   // ******************************
   //           READ BYTE
   // ******************************  
-  m_read.io.i_flush(0) := false.B
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_read.io.b_hw.get(h).init("Input")
+    }    
+  }
+  if (p.usePRnd) m_read.io.i_prnd.get := 0.U
+  m_read.io.i_flush := 0.U.asTypeOf(m_read.io.i_flush)
 
   m_read.io.b_in(0) <> m_ctrl.io.b_read
 

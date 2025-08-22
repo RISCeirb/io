@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 06:40:12 pm                                       *
+ * Last Modified: 2025-08-21 12:17:34 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -30,8 +30,8 @@ class Ps2KeyboardCtrl (p: Ps2KeyboardParams) extends Module {
     val o_idle = Output(Bool())
     val i_config = Input(new Ps2KeyboardConfigBus())
 
-    val b_in = Flipped(new GenRVIO(p, UInt(0.W), UInt(8.W)))
-    val b_out = new GenRVIO(p, Bool(), UInt(8.W))
+    val b_in = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(8.W)))
+    val b_out = new GenRVIO(p.pGen, Bool(), UInt(8.W))
 
     val b_ps2 = new Ps2IO()
   })
@@ -237,14 +237,14 @@ class Ps2Keyboard (p: Ps2KeyboardParams) extends Module {
     val o_status = if (!p.useMMap) Some(Output(new Ps2KeyboardStatusBus())) else None
     val i_config = if (!p.useMMap) Some(Input(new Ps2KeyboardConfigBus())) else None
 
-    val b_port = if (!p.useMMap) Some(new Ps2PortIO(p, p.nDataByte)) else None
+    val b_port = if (!p.useMMap) Some(new Ps2PortIO(p.pGen, p.nDataByte)) else None
 
     val b_ps2 = new Ps2IO()
   })
 
-  val m_write = Module(new GenFifo(p, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
+  val m_write = Module(new GenFifo(p.pGen, UInt(0.W), UInt(8.W), 4, p.nBufferDepth, p.nDataByte, 1, false))
   val m_ctrl = Module(new Ps2KeyboardCtrl(p))
-  val m_read = Module(new GenFifo(p, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
+  val m_read = Module(new GenFifo(p.pGen, Bool(), UInt(8.W), 4, p.nBufferDepth, 1, p.nDataByte, false))
 
   val init_status = Wire(new Ps2KeyboardStatusBus())
   val init_config = Wire(new Ps2KeyboardConfigBus())
@@ -386,14 +386,26 @@ class Ps2Keyboard (p: Ps2KeyboardParams) extends Module {
   // ******************************
   //           WRITE BYTE
   // ******************************
-  m_write.io.i_flush(0) := false.B
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_write.io.b_hw.get(h).init("Input")
+    }
+  }
+  if (p.usePRnd) m_write.io.i_prnd.get := 0.U
+  m_write.io.i_flush := 0.U.asTypeOf(m_write.io.i_flush)
 
   m_ctrl.io.b_in <> m_write.io.b_out(0)
 
   // ******************************
   //           READ BYTE
-  // ******************************  
-  m_read.io.i_flush(0) := false.B
+  // ******************************
+  if (p.useHw) {
+    for (h <- 0 until p.nHart) {
+      m_read.io.b_hw.get(h).init("Input")
+    }
+  }
+  if (p.usePRnd) m_read.io.i_prnd.get := 0.U
+  m_read.io.i_flush := 0.U.asTypeOf(m_read.io.i_flush)
 
   m_read.io.b_in(0) <> m_ctrl.io.b_out
 

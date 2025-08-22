@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:43:56 pm                                       *
+ * Last Modified: 2025-08-21 10:36:55 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -25,16 +25,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait Ps2KeyboardParams extends PeriphParams {
-  def isSim: Boolean
+  def pGen: GenParams
 
-  def nHart: Int = 1
   def nDataByte: Int
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
   
   def useMMap: Boolean
   def nMMapOffset: String
@@ -47,8 +40,8 @@ trait Ps2KeyboardParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class Ps2KeyboardConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -70,7 +63,7 @@ case class Ps2KeyboardAbs (
 // ******************************
 object Ps2KeyboardConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 1,
 
@@ -79,7 +72,7 @@ object Ps2KeyboardConfig {
 
     nBufferDepth: Int = 8
   ): Ps2KeyboardConfig = new Ps2KeyboardConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -90,7 +83,7 @@ object Ps2KeyboardConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -98,7 +91,7 @@ object Ps2KeyboardConfig {
 
     pAbs: Ps2KeyboardAbs
   ): Ps2KeyboardConfig = new Ps2KeyboardConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

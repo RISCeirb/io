@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-11 08:42:58 pm                                       *
+ * Last Modified: 2025-08-21 10:14:00 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -24,13 +24,13 @@ import herd.io.display.vdma.{PxCtrlBus}
 
 class Px (p: VgaParams) extends Module {  
   val io = IO(new Bundle {
-    val b_in = Flipped(new GenRVIO(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W))))
+    val b_in = Flipped(new GenRVIO(p.pGen, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W))))
 
-    val b_out = new GenRVIO(p, new VgaCtrlBus(), UInt(12.W))
+    val b_out = new GenRVIO(p.pGen, new VgaCtrlBus(), UInt(12.W))
   })
 
-  val m_pack = Module(new GenBack(p, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), false, false, true, false))
-  val m_px = Module(new GenBack(p, new VgaCtrlBus(), UInt(12.W), false, false, true, false))
+  val m_pack = Module(new GenBack(p.pGen, new PxCtrlBus(p.nInPx), Vec(p.nInPx, UInt(12.W)), false, false, true, false))
+  val m_px = Module(new GenBack(p.pGen, new VgaCtrlBus(), UInt(12.W), false, false, true, false))
 
   val r_en = RegInit(VecInit(Seq.fill(p.nInPx)(0.B)))
   val r_ctrl = Reg(new VgaCtrlBus())

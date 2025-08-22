@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 05:03:17 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 10:45:52 pm                                       *
+ * Last Modified: 2025-08-21 11:09:03 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -32,10 +32,10 @@ class DmaMasterMilkReq (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_slave = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
+    val b_slave = Flipped(new GenRVIO(p.pGen, Bool(), UInt(0.W)))
 
     val b_req = new MilkReqIO(p.pMilk)
-    val b_ack = new GenRVIO(p, Bool(), UInt(0.W))    
+    val b_ack = new GenRVIO(p.pGen, Bool(), UInt(0.W))    
   })
 
   val r_fsm = RegInit(s0IDLE)
@@ -126,12 +126,12 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
     val i_status = Input(new DmaStatusBus(p))
     val i_config = Input(new DmaConfigBus(p))
 
-    val b_req = Flipped(new GenRVIO(p, Bool(), UInt(0.W)))
+    val b_req = Flipped(new GenRVIO(p.pGen, Bool(), UInt(0.W)))
 
     val b_ack = new MilkAckIO(p.pMilk) 
 
-    val b_data = Flipped(new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W)))
-    val b_send = new GenRVIO(p, UInt(0.W), UInt(p.nDataBit.W))
+    val b_data = Flipped(new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W)))
+    val b_send = new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W))
   })
 
   val r_fsm = RegInit(s0IDLE)
@@ -211,7 +211,7 @@ class DmaMasterMilkAck (p: DmaParams) extends Module {
 
 class DmaMasterMilk (p: DmaParams) extends Module {
   val io = IO( new Bundle {
-    val b_hw = if (p.useHw) Some(new GenHwIO(p)) else None
+    val b_hw = if (p.useHw) Some(new GenHwIO(p.pGen)) else None
     val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val o_idle = Output(Bool())
@@ -226,7 +226,7 @@ class DmaMasterMilk (p: DmaParams) extends Module {
   })
 
   val m_req = Module(new DmaMasterMilkReq(p))
-  val m_buf = Module(new GenFifo(p, Bool(), UInt(0.W), 4, p.nMilkDepth, 1, 1, false))
+  val m_buf = Module(new GenFifo(p.pGen, Bool(), UInt(0.W), 4, p.nMilkDepth, 1, 1, false))
   val m_ack = Module(new DmaMasterMilkAck(p))
 
   // ******************************

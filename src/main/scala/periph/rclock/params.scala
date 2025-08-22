@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:44:01 pm                                       *
+ * Last Modified: 2025-08-21 10:36:48 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait RClockParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-  def nDataByte: Int
+  def pGen: GenParams
   
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
@@ -46,8 +39,8 @@ trait RClockParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class RClockConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   nMMapOffset: String
@@ -64,13 +57,13 @@ case class RClockAbs (
 // ******************************
 object RClockConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000"
   ): RClockConfig = new RClockConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -78,13 +71,13 @@ object RClockConfig {
   )
   
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: RClockAbs
   ): RClockConfig = new RClockConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

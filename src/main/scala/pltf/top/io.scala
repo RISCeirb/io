@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-13 09:10:55 pm                                       *
+ * Last Modified: 2025-08-21 11:07:30 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -52,7 +52,7 @@ class IOPltf (p: IOPltfParams) extends Module {
   }
 
   val io = IO(new Bundle {      
-    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p.pGen))) else None
     val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
     val o_prnd = if (p.usePRnd && (p.nPPRng > 0)) Some(Output(UInt(p.nPRndBit.W))) else None
 

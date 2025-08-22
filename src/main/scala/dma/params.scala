@@ -3,7 +3,7 @@
  * Created Date: 2023-04-23 04:19:45 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:42:34 pm                                       *
+ * Last Modified: 2025-08-21 10:37:38 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -31,20 +31,13 @@ trait DmaParams extends PeriphParams
                   with MilkMemParams {
 
   def pPort: Array[MilkParams] = Array()
+
+  def pGen: GenParams
   
-  def isSim: Boolean
-  
-  def nHart: Int = 1
   def nAddrBit: Int
   def nAddrBase: String
   def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
-
-  def useHw: Boolean
-  def usePlow: Boolean
-  def hasPlowExec: Boolean
-  def hasPlowHard: String
-  def usePlowRnd: Boolean
 
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
@@ -58,19 +51,12 @@ trait DmaParams extends PeriphParams
   def nDataByte: Int = nMilkDataByte
 
   def pMilk: MilkParams = new MilkConfig(
-    isSim = isSim,
+    pGen = pGen,
 
-    readOnly = false,
-    nHart = nHart,
     nAddrBit = nAddrBit,
+    readOnly = false,
     useAmo = false,
-    nDataByte = nMilkDataByte,
-
-    useHw = useHw,
-    usePlow = usePlow,
-    hasPlowExec = hasPlowExec,
-    hasPlowHard = hasPlowHard,
-    usePlowRnd = usePlowRnd
+    nDataByte = nMilkDataByte
   )
 }
 
@@ -78,16 +64,10 @@ trait DmaParams extends PeriphParams
 //             CONFIG
 // ******************************
 case class DmaConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
   nAddrBit: Int,
   nAddrBase: String,
-
-  useHw: Boolean,
-  usePlow: Boolean,
-  hasPlowExec: Boolean,
-  hasPlowHard: String,
-  usePlowRnd: Boolean,
 
   useReqReg: Boolean,
   nMilkDataByte: Int,
@@ -109,32 +89,20 @@ case class DmaAbs (
 // ******************************
 object DmaConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nAddrBit: Int = 32,
     nAddrBase: String = "h1f000000",
-
-    useHw: Boolean = false,
-    usePlow: Boolean = false,
-    hasPlowExec: Boolean = false,
-    hasPlowHard: String = "",
-    usePlowRnd: Boolean = false,
 
     useReqReg: Boolean = true,
     nMilkDataByte: Int = 8,
     nMilkDepth: Int = 4,
     nBufferDepth: Int = 8
   ): DmaConfig = new DmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = nAddrBase,
-
-    useHw = useHw,
-    usePlow = usePlow,
-    hasPlowExec = hasPlowExec,
-    hasPlowHard = hasPlowHard,
-    usePlowRnd = usePlowRnd,
 
     useReqReg = useReqReg,
     nMilkDataByte = nMilkDataByte,
@@ -143,28 +111,16 @@ object DmaConfig {
   )
 
   def apply(
-    isSim: Boolean,
-
+    pGen: GenParams,
+    
     nAddrBit: Int,
-
-    useHw: Boolean,
-    usePlow: Boolean,
-    hasPlowExec: Boolean,
-    hasPlowHard: String,
-    usePlowRnd: Boolean,
 
     pAbs: DmaAbs
   ): DmaConfig = new DmaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nAddrBit = nAddrBit,
     nAddrBase = pAbs.nAddrBase,
-
-    useHw = useHw,
-    usePlow = usePlow,
-    hasPlowExec = hasPlowExec,
-    hasPlowHard = hasPlowHard,
-    usePlowRnd = usePlowRnd,
 
     useReqReg = pAbs.useReqReg,
     nMilkDataByte = pAbs.nMilkDataByte,

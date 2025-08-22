@@ -3,7 +3,7 @@
  * Created Date: 2023-09-12 08:30:39 am
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-13 09:33:55 pm                                       *
+ * Last Modified: 2025-08-21 11:08:23 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -26,7 +26,7 @@ import herd.io.display.vga._
 
 class Display (p: DisplayParams) extends Module {  
   val io = IO(new Bundle {
-    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p))) else None
+    val b_hw = if (p.useHw) Some(Vec(p.nHart, new GenHwIO(p.pGen))) else None
     val i_prnd = if (p.usePRnd) Some(Input(UInt(p.nPRndBit.W))) else None
 
     val b_port = Flipped(new MilkIO(p.pPort(0)))

@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:43:13 pm                                       *
+ * Last Modified: 2025-08-21 10:37:14 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,16 +26,9 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait I2cParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-  def nDataByte: Int
+  def pGen: GenParams
   
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
   
   def useMMap: Boolean
   def nMMapOffset: String
@@ -48,8 +41,8 @@ trait I2cParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class I2cConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
 
   useMMap: Boolean,
@@ -73,7 +66,7 @@ case class I2cAbs (
 // ******************************
 object I2cConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -83,7 +76,7 @@ object I2cConfig {
     nBufferDepth: Int = 8,
     nChannel: Int = 2
   ): I2cConfig = new I2cConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -95,7 +88,7 @@ object I2cConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
@@ -103,7 +96,7 @@ object I2cConfig {
 
     pAbs: I2cAbs
   ): I2cConfig = new I2cConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

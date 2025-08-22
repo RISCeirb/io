@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 01:16:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-14 09:42:57 pm                                       *
+ * Last Modified: 2025-08-21 10:37:26 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -26,20 +26,14 @@ import herd.io.periph._
 //           PARAMETERS
 // ******************************
 trait EthMacParams extends PeriphParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-  def nDataByte: Int
+  def pGen: GenParams
   
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+  def nDataByte: Int
   
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  
   def allFormat: Array[String] = Array("MII", "RMII", "RGMII")
   def hasFormat: Array[String]
   def hasMii: Boolean = (hasFormat contains "MII")
@@ -61,8 +55,8 @@ trait EthMacParams extends PeriphParams {
 //             CONFIG
 // ******************************
 case class EthMacConfig (
-  isSim: Boolean,
-  
+  pGen: GenParams,
+
   nDataByte: Int,
   
   nMMapOffset: String,
@@ -95,7 +89,7 @@ case class EthMacAbs (
 // ******************************
 object EthMacConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     nDataByte: Int = 4,
 
@@ -109,7 +103,7 @@ object EthMacConfig {
     nRxBuffer: Int = 2,
     nRxBufferDepth: Int = 256
   ): EthMacConfig = new EthMacConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 
@@ -125,13 +119,13 @@ object EthMacConfig {
   )
 
   def apply(
-    isSim: Boolean,
+    pGen: GenParams,
 
     nDataByte: Int,
 
     pAbs: EthMacAbs
   ): EthMacConfig = new EthMacConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     nDataByte = nDataByte,
 

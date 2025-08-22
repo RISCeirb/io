@@ -3,7 +3,7 @@
  * Created Date: 2023-09-11 04:40:51 pm
  * Author: Mathieu Escouteloup
  * -----
- * Last Modified: 2025-08-14 09:41:33 pm                                       *
+ * Last Modified: 2025-08-21 10:37:46 am                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----
  * License: See LICENSE.md
@@ -24,16 +24,8 @@ import herd.common.gen._
 // ******************************
 //           PARAMETERS
 // ******************************
-trait VgaParams extends GenParams {
-  def isSim: Boolean
-
-  def nHart: Int = 1
-  
-  def useHw: Boolean = false
-  def usePlow: Boolean = false
-  def hasPlowExec: Boolean = false
-  def hasPlowHard: String = ""
-  def usePlowRnd: Boolean = false
+trait VgaParams extends GenStemParams {
+  def pGen: GenParams
 
   def hasRes: Array[String]
   def nInPx: Int
@@ -54,7 +46,7 @@ trait VgaParams extends GenParams {
 //             CONFIG
 // ******************************
 case class VgaConfig (
-  isSim: Boolean,
+  pGen: GenParams,
 
   hasRes: Array[String],
   nInPx: Int,
@@ -67,7 +59,7 @@ case class VgaConfig (
 // ******************************
 object VgaConfig {
   def apply(
-    isSim: Boolean = true,
+    pGen: GenParams = GenConfig.Default,
 
     hasRes: Array[String] = Array(
       "1920x1080p 60Hz",
@@ -78,7 +70,7 @@ object VgaConfig {
     nBufferDepth: Int = 8,
     nBufferSync: Int = 2
   ): VgaConfig = new VgaConfig(
-    isSim = isSim,
+    pGen = pGen,
 
     hasRes = hasRes,
     nInPx = nInPx,

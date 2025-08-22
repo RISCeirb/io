@@ -3,7 +3,7 @@
  * Created Date: 2023-02-25 09:48:16 pm                                        *
  * Author: Mathieu Escouteloup                                                 *
  * -----                                                                       *
- * Last Modified: 2025-08-04 01:25:04 pm                                       *
+ * Last Modified: 2025-08-20 03:34:17 pm                                       *
  * Modified By: Mathieu Escouteloup                                            *
  * -----                                                                       *
  * License: See LICENSE.md                                                     *
@@ -150,11 +150,11 @@ class Hpm(p: HpmParams) extends Module {
     }
     is (ADDR.HPC_RDCYCLE.U) {
       r_rdata := r_hpc(0).rdcycle
-      w_rdcycle(io.b_mmap.read.hart) := io.b_mmap.read.en.orR
+      w_rdcycle(io.b_mmap.read.exec.hart) := io.b_mmap.read.en.orR
     }
     is (ADDR.HPC_RDCYCLEH.U) {
       r_rdata := r_hpc(0).rdcycle(63, 32)
-      w_rdcycle(io.b_mmap.read.hart) := io.b_mmap.read.en.orR
+      w_rdcycle(io.b_mmap.read.exec.hart) := io.b_mmap.read.en.orR
     }
     is (ADDR.HPC_CFLUSH.U) {
       r_rdata := r_hpc(0).cflush
