@@ -33,6 +33,7 @@ trait SpiParams extends PeriphParams {
   def useMMap: Boolean
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int = nDataByte
 
   def nSlave: Int 
   def nBufferDepth: Int

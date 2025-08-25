@@ -29,11 +29,13 @@ trait IhcParams extends PeriphParams {
   def pGen: GenParams
 
   def nIdHart: Array[String]
-  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 
   def hasIn: Array[Array[IhcLinkParams]]
   def nIn: Array[Int] = {
@@ -171,9 +173,9 @@ case class IhcConfig (
   pGen: GenParams,
 
   nIdHart: Array[String],
-  nDataByte: Int,
 
   nMMapOffset: String,
+  nMMapDataByte: Int,
 
   hasIn: Array[Array[IhcLinkParams]],
   hasOut: Array[Array[IhcLinkParams]]
@@ -197,9 +199,8 @@ object IhcConfig {
 
     nIdHart: Array[String] = Array("h00000000"),
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     hasIn: Array[Array[IhcLinkParams]] = Array(Array(
       IhcLinkConfig(
@@ -230,9 +231,8 @@ object IhcConfig {
 
     nIdHart = nIdHart,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     hasIn = hasIn,
     hasOut = hasOut
@@ -243,7 +243,7 @@ object IhcConfig {
 
     nIdHart: Array[String],
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: IhcAbs
   ): IhcConfig = new IhcConfig(
@@ -251,9 +251,8 @@ object IhcConfig {
 
     nIdHart = nIdHart,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     hasIn = pAbs.hasIn,
     hasOut = pAbs.hasOut

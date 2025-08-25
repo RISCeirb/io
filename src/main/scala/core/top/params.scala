@@ -70,7 +70,7 @@ trait IOCoreParams extends GenStemParams
       return TimerConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aMTimer
       )
@@ -88,7 +88,8 @@ trait IOCoreParams extends GenStemParams
         pGen = pGen,
 
         nAddrBit = nAddrBit,
-        nDataByte = nDataByte,
+
+        nMMapDataByte = nDataByte,
 
         nPmaPort = nPmaPort,
 
@@ -106,7 +107,7 @@ trait IOCoreParams extends GenStemParams
       return HpmConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         nBackPort = nBackPort,
         nRrWait = nRrWait,
@@ -133,7 +134,8 @@ trait IOCoreParams extends GenStemParams
         pGen = pGen,
 
         nIdHart = nIdHart,
-        nDataByte = nDataByte,
+
+        nMMapDataByte = nDataByte,
 
         pAbs = aIhc
       )
@@ -304,7 +306,7 @@ trait IOCoreParams extends GenStemParams
       v_pcat = v_pcat :+ AdvTimerConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aCAdvTimer(cat)
       )
@@ -332,7 +334,7 @@ trait IOCoreParams extends GenStemParams
       v_pct = v_pct :+ TimerConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aCTimer(ct)
       )
@@ -368,7 +370,7 @@ trait IOCoreParams extends GenStemParams
       v_pmr = v_pmr :+ MemRegConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aCMemReg(mr)
       )
@@ -396,7 +398,7 @@ trait IOCoreParams extends GenStemParams
       v_ppr = v_ppr :+ PRngConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aCPRng(pr)
       )

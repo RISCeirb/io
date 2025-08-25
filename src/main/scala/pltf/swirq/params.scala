@@ -30,11 +30,13 @@ trait SwIrqParams extends PeriphParams {
 
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
-  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -44,9 +46,9 @@ case class SwIrqConfig (
   pGen: GenParams,
 
   nContext: Int,
-  nDataByte: Int,
 
-  nMMapOffset: String
+  nMMapOffset: String,
+  nMMapDataByte: Int
 ) extends SwIrqParams
 
 case class SwIrqAbs (
@@ -63,32 +65,33 @@ object SwIrqConfig {
     pGen: GenParams = GenConfig.V0,
 
     nContext: Int = 2,
-    nDataByte: Int = 4,
 
-    nMMapOffset: String = "h00000000"
+    nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4
   ): SwIrqConfig = new SwIrqConfig(
     pGen = pGen,
 
     nContext = nContext,
-    nDataByte = nDataByte,
 
-    nMMapOffset = nMMapOffset
+    nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )
 
   def apply(
     pGen: GenParams,
 
     nContext: Int,
-    nDataByte: Int,
+
+    nMMapDataByte: Int,
 
     pAbs: SwIrqAbs
   ): SwIrqConfig = new SwIrqConfig(
     pGen = pGen,
 
     nContext = nContext,
-    nDataByte = nDataByte,
 
-    nMMapOffset = pAbs.nMMapOffset
+    nMMapOffset = pAbs.nMMapOffset,    
+    nMMapDataByte = nMMapDataByte
   )
 
   def Default: SwIrqParams = SwIrqConfig()

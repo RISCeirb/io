@@ -32,7 +32,7 @@ class D32 (p: D32Params) extends Module {
   val m_in = Module(new GenFifo(p.pGen, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
   val m_out = Module(new GenFifo(p.pGen, UInt(0.W), UInt(32.W), 4, p.nBufferDepth, 1, 1, false))
 
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   // ******************************
   //              READ             

@@ -34,7 +34,7 @@ class RClock (p: RClockParams) extends Module {
 
   val r_config = RegInit(init_config)
   val r_time = Reg(new RClockTimeBus())
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new RClockConfigBus())
   val w_time = Wire(new RClockTimeBus())
@@ -149,7 +149,7 @@ class RClock (p: RClockParams) extends Module {
       when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {
         w_time.year := Cat(r_time.year(63, 32), io.b_mmap.write.data(31, 0))
       } 
-      if (p.nDataBit >= 64) {
+      if (p.nMMapDataBit >= 64) {
         when (io.b_mmap.write.en(0) & io.b_mmap.write.en(7)) {
           w_time.year := io.b_mmap.write.data
         } 
@@ -194,7 +194,7 @@ class RClock (p: RClockParams) extends Module {
       when (io.b_mmap.write.en(0) & io.b_mmap.write.en(3)) {
         w_time.tsc := Cat(r_time.tsc(63, 32), io.b_mmap.write.data(31, 0))
       } 
-      if (p.nDataBit >= 64) {
+      if (p.nMMapDataBit >= 64) {
         when (io.b_mmap.write.en(0) & io.b_mmap.write.en(7)) {
           w_time.tsc := io.b_mmap.write.data
         } 

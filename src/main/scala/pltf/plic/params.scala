@@ -27,11 +27,12 @@ import herd.io.periph._
 trait PlicParams extends PeriphParams {
   def pGen: GenParams
 
-  def nDataByte: Int
-
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
   
   def nContext: Int
   def nContext32b: Int = ((nContext + 32 - 1) / 32).toInt
@@ -46,9 +47,8 @@ trait PlicParams extends PeriphParams {
 case class PlicConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-
   nMMapOffset: String,
+  nMMapDataByte: Int,
 
   nContext: Int,
   nSource: Int,
@@ -70,9 +70,8 @@ object PlicConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     nContext: Int = 2,
     nSource: Int = 32,
@@ -80,9 +79,8 @@ object PlicConfig {
   ): PlicConfig = new PlicConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nContext = nContext,
     nSource = nSource,
@@ -92,7 +90,7 @@ object PlicConfig {
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     nContext: Int,
     nSource: Int,
@@ -101,9 +99,8 @@ object PlicConfig {
   ): PlicConfig = new PlicConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nContext = nContext,
     nSource = nSource,

@@ -28,12 +28,13 @@ import herd.io.periph._
 trait MemRegParams extends PeriphParams {
   def pGen: GenParams
 
-  def nDataByte: Int
-
   def nReg: Int
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -42,9 +43,8 @@ trait MemRegParams extends PeriphParams {
 case class MemRegConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-
   nMMapOffset: String,
+  nMMapDataByte: Int,
   
   nReg: Int
 ) extends MemRegParams
@@ -64,17 +64,15 @@ object MemRegConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     nReg: Int = 4
   ): MemRegConfig = new MemRegConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nReg = nReg
   )
@@ -82,15 +80,14 @@ object MemRegConfig {
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: MemRegAbs
   ): MemRegConfig = new MemRegConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nReg = pAbs.nReg
   )

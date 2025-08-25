@@ -55,11 +55,13 @@ trait PmaParams extends PeriphParams {
   def pGen: GenParams
 
   def nAddrBit: Int
-  def nDataByte: Int
 
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 
   def nPma: Int
   def pPmaInit: Array[PmaInitParams]
@@ -74,9 +76,9 @@ case class PmaConfig (
   pGen: GenParams,
 
   nAddrBit: Int,
-  nDataByte: Int,
 
   nMMapOffset: String,
+  nMMapDataByte: Int,
 
   nPma: Int,
   pPmaInit: Array[PmaInitParams],
@@ -102,9 +104,9 @@ object PmaConfig {
     pGen: GenParams = GenConfig.V0,
 
     nAddrBit: Int = 32,
-    nDataByte: Int = 4,
 
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     nPma: Int = 1,
     pPmaInit: Array[PmaInitParams] = Array[PmaInitParams](
@@ -127,9 +129,9 @@ object PmaConfig {
     pGen = pGen,
 
     nAddrBit = nAddrBit,
-    nDataByte = nDataByte,
 
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nPma = nPma,
     pPmaInit = pPmaInit,
@@ -141,7 +143,8 @@ object PmaConfig {
     pGen: GenParams,
     
     nAddrBit: Int,
-    nDataByte: Int,
+
+    nMMapDataByte: Int,
 
     nPmaPort: Int,
 
@@ -150,9 +153,9 @@ object PmaConfig {
     pGen = pGen,
 
     nAddrBit = nAddrBit,
-    nDataByte = nDataByte,
 
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nPma = pAbs.nPma,
     pPmaInit = pAbs.pPmaInit,

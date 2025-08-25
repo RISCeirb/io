@@ -43,6 +43,7 @@ trait DisplayParams extends PeriphParams
   def useMMap: Boolean = true
   def nMMapOffset: String = ""
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int = pPort(0).nDataByte
 
   def useReqReg: Boolean
   def nMilkDataByte: Int

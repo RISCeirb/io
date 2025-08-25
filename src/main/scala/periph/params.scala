@@ -37,6 +37,8 @@ trait PeriphParams extends GenStemParams {
   def nMMapOffset: String
   def nMMapByte: Int
   def nMMapAddrBit: Int = log2Ceil(nMMapByte)
+  def nMMapDataByte: Int
+  def nMMapDataBit: Int = nMMapDataByte * 8
 }
 
 // ******************************

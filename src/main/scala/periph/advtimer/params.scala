@@ -28,12 +28,13 @@ import herd.io.periph._
 trait AdvTimerParams extends PeriphParams {
   def pGen: GenParams
   
-  def nDataByte: Int
-  
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
-  def nIrqMap: Int 
+  def nMMapDataByte: Int
+  def nIrqMap: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -42,9 +43,8 @@ trait AdvTimerParams extends PeriphParams {
 case class AdvTimerConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-
   nMMapOffset: String,
+  nMMapDataByte: Int,
   nIrqMap: Int
 ) extends AdvTimerParams
 
@@ -62,31 +62,28 @@ object AdvTimerConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
     nIrqMap: Int = 0
   ): AdvTimerConfig = new AdvTimerConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
     nIrqMap = nIrqMap
   )
 
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: AdvTimerAbs
   ): AdvTimerConfig = new AdvTimerConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
     nIrqMap = pAbs.nIrqMap
   )
 

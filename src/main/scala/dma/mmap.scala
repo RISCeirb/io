@@ -21,7 +21,6 @@ import chisel3.util._
 import herd.common.bus._
 import herd.common.gen._
 import herd.common.mem.milk._
-import herd.io.periph._
 
 
 class MMap (p: DmaParams, pPort: MilkParams) extends Module {
@@ -30,7 +29,7 @@ class MMap (p: DmaParams, pPort: MilkParams) extends Module {
   val io = IO(new Bundle {        
     val b_port  = Flipped(new MilkIO(pPort))
 
-    val b_dma = Flipped(new PeriphMMapIO(p))
+    val b_dma = Flipped(new PeriphMMapIO(pPort.pGen, log2Ceil(ADDR.RANGE), pPort.nDataByte))
   })
 
   val m_req = Module(new MilkReqInBack(pPort, p.useReqReg))

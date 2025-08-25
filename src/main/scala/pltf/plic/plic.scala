@@ -85,7 +85,7 @@ class Plic (p: PlicParams) extends Module {
 
   val r_eip = RegInit(VecInit(Seq.fill(p.nContext)(0.B)))
 
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_rip = Wire(UInt(1024.W))
   val w_rtrig = Wire(Vec(1024, UInt(8.W)))

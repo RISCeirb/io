@@ -28,11 +28,12 @@ import herd.io.periph._
 trait D32Params extends PeriphParams {
   def pGen: GenParams
 
-  def nDataByte: Int
-
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 
   def nBufferDepth: Int
 }
@@ -43,10 +44,9 @@ trait D32Params extends PeriphParams {
 case class D32Config (
   pGen: GenParams,
 
-  nDataByte: Int,
-
   nMMapOffset: String,
-  
+  nMMapDataByte: Int,
+
   nBufferDepth: Int
 ) extends D32Params
 
@@ -65,17 +65,15 @@ object D32Config {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     nBufferDepth: Int = 8
   ): D32Config = new D32Config(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nBufferDepth = nBufferDepth
   )
@@ -83,15 +81,14 @@ object D32Config {
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
     
     pAbs: D32Abs
   ): D32Config = new D32Config(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     nBufferDepth = pAbs.nBufferDepth
   )
