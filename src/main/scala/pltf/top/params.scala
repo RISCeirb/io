@@ -66,7 +66,7 @@ trait IOPltfParams extends GenStemParams
       return PlicConfig(
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
         
         nContext = nContext,
         nSource = nIrqBusBit,
@@ -86,7 +86,8 @@ trait IOPltfParams extends GenStemParams
         pGen = pGen,
 
         nContext = nContext,
-        nDataByte = nDataByte,
+
+        nMMapDataByte = nDataByte,
 
         pAbs = aSwIrq
       )
@@ -116,7 +117,7 @@ trait IOPltfParams extends GenStemParams
       v_ppat = v_ppat :+ AdvTimerConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aPAdvTimer(pat)
       )
@@ -144,7 +145,7 @@ trait IOPltfParams extends GenStemParams
       v_ppt = v_ppt :+ TimerConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aPTimer(pt)
       )
@@ -172,7 +173,7 @@ trait IOPltfParams extends GenStemParams
       v_pg32 = v_pg32 :+ Gpio32Config (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aGpio32(g32)
       )
@@ -289,7 +290,7 @@ trait IOPltfParams extends GenStemParams
       v_ps7 = v_ps7 :+ Scan7sConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aScan7s(s7)
       )
@@ -347,7 +348,7 @@ trait IOPltfParams extends GenStemParams
       v_pro = v_pro :+ RORngConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aRORng(ro)
       )
@@ -375,7 +376,7 @@ trait IOPltfParams extends GenStemParams
       v_ppr = v_ppr :+ PRngConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aPPRng(pr)
       )
@@ -403,7 +404,7 @@ trait IOPltfParams extends GenStemParams
       v_pmr = v_pmr :+ MemRegConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aPMemReg(mr)
       )
@@ -431,7 +432,7 @@ trait IOPltfParams extends GenStemParams
       v_pem = v_pem :+ EthMacConfig (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aEthMac(em)
       )
@@ -459,7 +460,7 @@ trait IOPltfParams extends GenStemParams
       v_pd32 = v_pd32 :+ D32Config (
         pGen = pGen,
 
-        nDataByte = nDataByte,
+        nMMapDataByte = nDataByte,
 
         pAbs = aD32(d32),
       )

@@ -60,8 +60,8 @@ class EthMac (p: EthMacParams) extends Module {
   val r_config = RegInit(init_config)
   val r_status = Reg(new EthMacStatusBus(p))
   val r_rmux = Reg(UInt(2.W))
-  val r_raddr = Reg(UInt(log2Ceil(p.nDataByte).W))
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_raddr = Reg(UInt(p.nMMapAddrBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new EthMacConfigBus(p))
   val w_status = Wire(new EthMacStatusBus(p))
@@ -89,12 +89,12 @@ class EthMac (p: EthMacParams) extends Module {
     }
     is (RMUX.RX_BUF) {
       if (p.nRxBuffer > 0) {
-        io.b_mmap.read.data := m_rx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
+        io.b_mmap.read.data := m_rx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nMMapDataByte) - 1, 0) << 3.U)
       }        
     }
     is (RMUX.TX_BUF) {
       if (p.nTxBuffer > 0) {
-        io.b_mmap.read.data := m_tx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
+        io.b_mmap.read.data := m_tx.io.b_buf.get.rdata >> (r_raddr(log2Ceil(p.nMMapDataByte) - 1, 0) << 3.U)
       }        
     }
   }
@@ -170,10 +170,10 @@ class EthMac (p: EthMacParams) extends Module {
       r_rdata := r_config.rx_flow_size
     }
     is (ADDR.RX_FLOW_DATA.U) {
-      val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+      val w_rbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
       w_rbyte := 0.U.asTypeOf(w_rbyte)
-      for (r <- 0 until p.nDataByte) {
+      for (r <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.read.en(r)) {
           w_rbyte(r) := m_rx.io.b_flow(r).data.get              
         }
@@ -285,7 +285,7 @@ class EthMac (p: EthMacParams) extends Module {
       }        
     }
     is (ADDR.MAC0.U) {
-      for (w <- 0 until min(p.nDataByte, 6)) {
+      for (w <- 0 until min(p.nMMapDataByte, 6)) {
         when (io.b_mmap.write.en(w)) {
           w_config.mac(w) := io.b_mmap.write.data(((w + 1) * 8) - 1, w * 8)
         }          
@@ -349,7 +349,7 @@ class EthMac (p: EthMacParams) extends Module {
             w_config.rx_buf_state(rb) := io.b_mmap.write.data(((rb + 1) * 2) - 1, rb * 2)
           }  
         }
-        if (p.nDataBit >= 64) {
+        if (p.nMMapDataBit >= 64) {
           for (rb <- 16 until p.nRxBuffer) {
             w_config.rx_buf_state(16 + rb) := io.b_mmap.write.data(((rb + 17) * 2) - 1, (rb + 16) * 2)
           } 
@@ -392,7 +392,7 @@ class EthMac (p: EthMacParams) extends Module {
             w_config.tx_buf_state(tb) := io.b_mmap.write.data(((tb + 1) * 2) - 1, tb * 2)
           }  
         }
-        if (p.nDataBit >= 64) {
+        if (p.nMMapDataBit >= 64) {
           for (tb <- 16 until p.nTxBuffer) {
             w_config.tx_buf_state(16 + tb) := io.b_mmap.write.data(((tb + 17) * 2) - 1, (tb + 16) * 2)
           } 
@@ -500,14 +500,14 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //            CONNECT
   // ------------------------------
-  for (r <- 0 until p.nDataByte) {
+  for (r <- 0 until p.nMMapDataByte) {
     m_rx.io.b_flow(r).ready := io.b_mmap.read.en(r) & (io.b_mmap.read.addr === ADDR.RX_FLOW_DATA.U)
   }
 
   if (p.nRxBuffer > 0) {
     m_rx.io.b_buf.get.en := ((io.b_mmap.read.addr >= ADDR.RX_BUF_DATA.U(p.nMMapAddrBit.W)) & (io.b_mmap.read.addr < (ADDR.RX_BUF_DATA.U(p.nMMapAddrBit.W) + p.nTxBufferByte.U(p.nMMapAddrBit.W))))
     m_rx.io.b_buf.get.wen := 0.U
-    m_rx.io.b_buf.get.addr := io.b_mmap.read.addr >> log2Ceil(p.nDataByte).U
+    m_rx.io.b_buf.get.addr := io.b_mmap.read.addr >> log2Ceil(p.nMMapDataByte).U
     m_rx.io.b_buf.get.wdata := DontCare
   } 
 
@@ -567,7 +567,7 @@ class EthMac (p: EthMacParams) extends Module {
   // ------------------------------
   //            CONNECT
   // ------------------------------
-  for (w <- 0 until p.nDataByte) {
+  for (w <- 0 until p.nMMapDataByte) {
     m_tx.io.b_flow(w).valid := io.b_mmap.write.en(w) & (io.b_mmap.write.addr === ADDR.TX_FLOW_DATA.U)
     m_tx.io.b_flow(w).exec := 0.U.asTypeOf(m_tx.io.b_flow(w).exec)
     m_tx.io.b_flow(w).data.get := io.b_mmap.write.data((w + 1) * 8 - 1, w * 8)
@@ -575,9 +575,9 @@ class EthMac (p: EthMacParams) extends Module {
 
   if (p.nTxBuffer > 0) {
     m_tx.io.b_buf.get.en := ((io.b_mmap.write.addr >= ADDR.TX_BUF_DATA.U(p.nMMapAddrBit.W)) & (io.b_mmap.write.addr < (ADDR.TX_BUF_DATA.U(p.nMMapAddrBit.W) + p.nTxBufferByte.U(p.nMMapAddrBit.W))))
-    m_tx.io.b_buf.get.wen := io.b_mmap.write.en << (io.b_mmap.write.addr(log2Ceil(p.nDataByte) - 1, 0))
-    m_tx.io.b_buf.get.addr := io.b_mmap.write.addr >> log2Ceil(p.nDataByte).U
-    m_tx.io.b_buf.get.wdata := io.b_mmap.write.data << (io.b_mmap.write.addr(log2Ceil(p.nDataByte) - 1, 0) << 3.U)
+    m_tx.io.b_buf.get.wen := io.b_mmap.write.en << (io.b_mmap.write.addr(log2Ceil(p.nMMapDataByte) - 1, 0))
+    m_tx.io.b_buf.get.addr := io.b_mmap.write.addr >> log2Ceil(p.nMMapDataByte).U
+    m_tx.io.b_buf.get.wdata := io.b_mmap.write.data << (io.b_mmap.write.addr(log2Ceil(p.nMMapDataByte) - 1, 0) << 3.U)
   } 
 
   m_tx.io.clk_tx := io.clk_tx

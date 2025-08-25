@@ -21,15 +21,13 @@ import scala.math._
 
 import herd.common.gen._
 import herd.common.mem.milk._
-import herd.io.periph._
 
 
 // ******************************
 //           PARAMETERS
 // ******************************
-trait DmaParams extends PeriphParams
+trait DmaParams extends GenStemParams
                   with MilkMemParams {
-
   def pPort: Array[MilkParams] = Array()
 
   def pGen: GenParams
@@ -39,10 +37,7 @@ trait DmaParams extends PeriphParams
   def hasData: String = "RW"
   def nByte: String = "h" + ADDR.RANGE.toHexString
   def nDataByte: Int
-
-  def useMMap: Boolean = true
-  def nMMapOffset: String = ""
-  def nMMapByte: Int = ADDR.RANGE
+  def nDataBit: Int = nDataByte * 8
 
   def useReqReg: Boolean
   def nReqDepth: Int

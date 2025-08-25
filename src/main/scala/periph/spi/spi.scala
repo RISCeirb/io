@@ -344,7 +344,7 @@ class Spi (p: SpiParams) extends Module {
 
   val r_config = RegInit(init_config)
   val r_status = RegInit(init_status)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new SpiConfigBus(p))
   val w_status = Wire(new SpiStatusBus(p))
@@ -401,10 +401,10 @@ class Spi (p: SpiParams) extends Module {
                         0.U(7.W), w_status.idle)
       }
       is (ADDR.READ.U) {
-        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+        val w_rbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
-        for (r <- 0 until p.nDataByte) {
+        for (r <- 0 until p.nMMapDataByte) {
           when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_read.io.b_out(r).data.get              
           }
@@ -438,7 +438,7 @@ class Spi (p: SpiParams) extends Module {
     // ------------------------------
     //         REQUEST COMMAND
     // ------------------------------
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_creq.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CREQ.U)
       m_creq.io.b_in(b).exec := 0.U.asTypeOf(m_creq.io.b_in(b).exec)
       m_creq.io.b_in(b).ctrl.get.mb := io.b_mmap.get.write.data(8 * b)
@@ -453,7 +453,7 @@ class Spi (p: SpiParams) extends Module {
     // ------------------------------
     //           READ BYTE
     // ------------------------------  
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_read.io.b_out(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.READ.U)
     }
 
@@ -468,7 +468,7 @@ class Spi (p: SpiParams) extends Module {
       is (IRQ.B2)   { io.o_irq_read.get := m_read.io.o_fifo(1).valid}
       is (IRQ.B4)   { io.o_irq_read.get := m_read.io.o_fifo(3).valid}
       is (IRQ.B8)   {
-        if (p.nDataByte >= 8) {
+        if (p.nMMapDataByte >= 8) {
                       io.o_irq_read.get := m_read.io.o_fifo(7).valid
         }      
       }

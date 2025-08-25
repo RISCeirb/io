@@ -58,3 +58,25 @@ class DmaIntfIO(p: DmaParams) extends Bundle {
     val ack = new GenRVIO(p.pGen, UInt(0.W), UInt(p.nDataBit.W))
   }
 }
+
+// ******************************
+//       MEMORY MAPPED BUS
+// ******************************
+class PeriphMMapReadIO (pGen: GenParams, nAddrBit: Int, nDataByte: Int) extends Bundle {
+  val en = Input(UInt(nDataByte.W))
+  val exec = Input(new GenExecBus(pGen))
+  val addr = Input(UInt(nAddrBit.W))
+  val data = Output(UInt((nDataByte * 8).W)) 
+}
+
+class PeriphMMapWriteIO (pGen: GenParams, nAddrBit: Int, nDataByte: Int) extends Bundle {
+  val en = Input(UInt(nDataByte.W))
+  val exec = Input(new GenExecBus(pGen))
+  val addr = Input(UInt(nAddrBit.W))
+  val data = Input(UInt((nDataByte * 8).W))
+}
+
+class PeriphMMapIO (pGen: GenParams, nAddrBit: Int, nDataByte: Int) extends Bundle {
+  val read = new PeriphMMapReadIO(pGen, nAddrBit, nDataByte)
+  val write = new PeriphMMapWriteIO(pGen, nAddrBit, nDataByte)
+}

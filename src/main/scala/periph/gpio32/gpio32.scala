@@ -40,7 +40,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
   
   val r_status = RegInit(init_status)
   val r_config = RegInit(init_config)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_status = Wire(new Gpio32StatusBus(p))
   val w_config = Wire(new Gpio32ConfigBus(p))
@@ -79,7 +79,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
   // ******************************
   switch (io.b_mmap.write.addr) {
     is (ADDR.MODE0.U) {
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           for (b2 <- 0 until (8 / MODE.NBIT).toInt) {
             w_config.mode(w * (8 / MODE.NBIT).toInt + b2) := io.b_mmap.write.data((w * 8) + ((b2 + 1) * MODE.NBIT - 1), (w * 8) + (b2 * MODE.NBIT))
@@ -97,10 +97,10 @@ class Gpio32 (p: Gpio32Params) extends Module {
       }
     }   
     is (ADDR.DOUT.U) {
-      val w_wbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+      val w_wbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -108,7 +108,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
       w_config.dout := w_wbyte.asTypeOf(w_config.dout)
     }  
     is (ADDR.DSET.U) {
-      val w_wbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+      val w_wbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {
@@ -119,7 +119,7 @@ class Gpio32 (p: Gpio32Params) extends Module {
       w_config.dout := w_wbyte.asTypeOf(w_config.dout)
     }  
     is (ADDR.DRST.U) {
-      val w_wbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+      val w_wbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
       w_wbyte := r_config.dout.asTypeOf(w_wbyte)
       for (w <- 0 until 4) {

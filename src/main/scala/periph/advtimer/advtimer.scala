@@ -40,7 +40,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
   val r_config = RegInit(init_config)
   val r_status = RegInit(init_status)
   val r_cnt = RegInit(0.U(64.W))
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
   val r_out = RegInit(0.B)
 
   val w_config = Wire(new AdvTimerConfigBus())
@@ -110,7 +110,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_cnt.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -132,7 +132,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_config.max.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -159,7 +159,7 @@ class AdvTimer(p: AdvTimerParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_config.ccd.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_wbyte(w) := io.b_mmap.write.data(8 * (w + 1) - 1, 8 * w)               
         }

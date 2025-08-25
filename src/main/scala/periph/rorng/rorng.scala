@@ -41,7 +41,7 @@ class RORng (p: RORngParams) extends Module {
   val r_config = RegInit(init_config)
   val r_status = RegInit(init_status)
   val r_rnd = Reg(UInt(8.W))
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new RORngConfigBus())
   val w_status = Wire(new RORngStatusBus())

@@ -27,12 +27,13 @@ import herd.io.periph._
 // ******************************
 trait Gpio32Params extends PeriphParams {
   def pGen: GenParams
-
-  def nDataByte: Int
   
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -41,9 +42,8 @@ trait Gpio32Params extends PeriphParams {
 case class Gpio32Config (
   pGen: GenParams,
 
-  nDataByte: Int,
-
-  nMMapOffset: String
+  nMMapOffset: String,
+  nMMapDataByte: Int
 ) extends Gpio32Params
 
 case class Gpio32Abs (
@@ -59,29 +59,26 @@ object Gpio32Config {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
-    nMMapOffset: String = "h00000000"
+    nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4
   ): Gpio32Config = new Gpio32Config(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = nMMapOffset
+    nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )  
 
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: Gpio32Abs
   ): Gpio32Config = new Gpio32Config(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = pAbs.nMMapOffset
+    nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )
 
   def Default: Gpio32Params = Gpio32Config()

@@ -33,6 +33,8 @@ trait I2cParams extends PeriphParams {
   def useMMap: Boolean
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int = nDataByte
+
   def nBufferDepth: Int
   def nChannel: Int
 }

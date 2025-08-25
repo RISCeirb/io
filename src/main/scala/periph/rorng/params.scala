@@ -28,11 +28,12 @@ import herd.io.periph._
 trait RORngParams extends PeriphParams {
   def pGen: GenParams
 
-  def nDataByte: Int
-
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -41,7 +42,7 @@ trait RORngParams extends PeriphParams {
 case class RORngConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
+  nMMapDataByte: Int,
 
   nMMapOffset: String
 ) extends RORngParams
@@ -59,29 +60,26 @@ object RORngConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
-    nMMapOffset: String = "h00000000"
+    nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4
   ): RORngConfig = new RORngConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = nMMapOffset
+    nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )  
 
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: RORngAbs
   ): RORngConfig = new RORngConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = pAbs.nMMapOffset
+    nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )
 
   def Default: RORngParams = RORngConfig()

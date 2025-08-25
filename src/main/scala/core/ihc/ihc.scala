@@ -39,7 +39,7 @@ class Ihc (p: IhcParams) extends Module {
     })
   })
 
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val m_in = Seq.tabulate(p.nHart) {
     h0 => Seq.tabulate(p.nInHart(h0)) {

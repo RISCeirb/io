@@ -28,11 +28,12 @@ import herd.io.periph._
 trait EthMacParams extends PeriphParams {
   def pGen: GenParams
   
-  def nDataByte: Int
-  
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
   
   def allFormat: Array[String] = Array("MII", "RMII", "RGMII")
   def hasFormat: Array[String]
@@ -57,9 +58,8 @@ trait EthMacParams extends PeriphParams {
 case class EthMacConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-  
   nMMapOffset: String,
+  nMMapDataByte: Int,
 
   hasFormat: Array[String],
   nTxFlowDepth: Int,
@@ -91,9 +91,8 @@ object EthMacConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     hasFormat: Array[String] = Array("MII", "RMII", "RGMII"),
     nTxFlowDepth: Int = 64,
@@ -105,9 +104,8 @@ object EthMacConfig {
   ): EthMacConfig = new EthMacConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     hasFormat = hasFormat,
     nTxFlowDepth = nTxFlowDepth,
@@ -121,15 +119,14 @@ object EthMacConfig {
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: EthMacAbs
   ): EthMacConfig = new EthMacConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     hasFormat = pAbs.hasFormat,
     nTxFlowDepth = pAbs.nTxFlowDepth,

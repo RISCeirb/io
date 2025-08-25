@@ -37,7 +37,7 @@ class PRng (p: PRngParams) extends Module {
 
   val r_config = RegInit(init_config)
   val r_lfsr = Reg(UInt(512.W))
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new PRngConfigBus())
   val w_lfsr = Wire(UInt(512.W))

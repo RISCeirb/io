@@ -40,7 +40,7 @@ class Hpm(p: HpmParams) extends Module {
   init_hpc := 0.U.asTypeOf(init_hpc)
 
   val r_hpc = RegInit(init_hpc)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_rdcycle = Wire(Vec(p.nHart, Bool()))
 

@@ -27,12 +27,13 @@ import herd.io.periph._
 // ******************************
 trait Scan7sParams extends PeriphParams {
   def pGen: GenParams
-
-  def nDataByte: Int
   
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
 }
 
 // ******************************
@@ -41,9 +42,8 @@ trait Scan7sParams extends PeriphParams {
 case class Scan7sConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-
-  nMMapOffset: String
+  nMMapOffset: String,
+  nMMapDataByte: Int
 ) extends Scan7sParams
 
 case class Scan7sAbs (
@@ -59,29 +59,26 @@ object Scan7sConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
-    nMMapOffset: String = "0x00000000"
+    nMMapOffset: String = "0x00000000",
+    nMMapDataByte: Int = 4
   ): Scan7sConfig = new Scan7sConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = nMMapOffset
+    nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )
 
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     pAbs: Scan7sAbs
   ): Scan7sConfig = new Scan7sConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
-    nMMapOffset = pAbs.nMMapOffset
+    nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte
   )
 
   def Default: Scan7sParams = Scan7sConfig()

@@ -30,7 +30,7 @@ class MemReg (p: MemRegParams) extends Module {
   })
 
   val r_reg = Reg(Vec(p.nReg, UInt(32.W)))
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   // ******************************
   //              READ             

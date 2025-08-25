@@ -162,7 +162,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_config.raddr.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -184,7 +184,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_config.waddr.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -206,7 +206,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(8, UInt(8.W)))
 
       w_wbyte := r_config.offset.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }
@@ -228,7 +228,7 @@ class Dma (p: DmaParams, pPort: MilkParams) extends Module {
       val w_wbyte = Wire(Vec(32, UInt(8.W)))
 
       w_wbyte := r_config.data.asTypeOf(w_wbyte)
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until pPort.nDataByte) {
         when (~r_config.start & r_status.idle & m_mmap.io.b_dma.write.en(w)) {
           w_wbyte(w) := m_mmap.io.b_dma.write.data(8 * (w + 1) - 1, 8 * w)               
         }

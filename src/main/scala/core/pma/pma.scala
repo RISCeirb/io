@@ -44,7 +44,7 @@ class Pma(p: PmaParams) extends Module {
   }
 
   val r_pma = RegInit(init_pma)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_rpma = Wire(Vec(p.nPma, new PmaBus()))
   val w_wpma = Wire(Vec(p.nPma, new PmaBus()))

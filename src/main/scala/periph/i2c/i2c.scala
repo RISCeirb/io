@@ -393,7 +393,7 @@ class I2c (p: I2cParams) extends Module {
   
   val r_config = Reg(new I2cConfigBus())
   val r_status = Reg(new I2cStatusBus())
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new I2cConfigBus())
   val w_status = Wire(new I2cStatusBus())
@@ -453,10 +453,10 @@ class I2c (p: I2cParams) extends Module {
         r_rdata := r_config.addr
       }
       is (ADDR.RX_DATA.U) {
-        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+        val w_rbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
-        for (r <- 0 until p.nDataByte) {
+        for (r <- 0 until p.nMMapDataByte) {
           when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_rx.io.b_out(r).data.get              
           }
@@ -492,7 +492,7 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //         REQUEST COMMAND
     // ------------------------------
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_cmd.io.b_in(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.CMD.U)
       m_cmd.io.b_in(b).exec := 0.U.asTypeOf(m_cmd.io.b_in(b).exec)
       m_cmd.io.b_in(b).ctrl.get.op := io.b_mmap.get.write.data(8 * b + 1, 8 * b)
@@ -507,7 +507,7 @@ class I2c (p: I2cParams) extends Module {
     // ------------------------------
     //           READ BYTE
     // ------------------------------  
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_rx.io.b_out(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.RX_DATA.U)
     }
 

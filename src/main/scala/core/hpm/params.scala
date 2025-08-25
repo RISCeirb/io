@@ -29,11 +29,12 @@ import herd.io.periph._
 trait HpmParams extends PeriphParams {
   def pGen: GenParams
 
-  def nDataByte: Int
-
   def useMMap: Boolean = true
   def nMMapOffset: String
   def nMMapByte: Int = ADDR.RANGE
+  def nMMapDataByte: Int
+
+  def nDataByte: Int = nMMapDataByte
   
   def isHpmAct: Array[String]
   def hasHpmMap: Array[String]
@@ -67,9 +68,8 @@ trait HpmParams extends PeriphParams {
 case class HpmConfig (
   pGen: GenParams,
 
-  nDataByte: Int,
-
   nMMapOffset: String,
+  nMMapDataByte: Int,
 
   isHpmAct: Array[String],
   hasHpmMap: Array[String],
@@ -102,9 +102,8 @@ object HpmConfig {
   def apply(
     pGen: GenParams = GenConfig.V0,
 
-    nDataByte: Int = 4,
-
     nMMapOffset: String = "h00000000",
+    nMMapDataByte: Int = 4,
 
     isHpmAct: Array[String] = Array("ALL"),
     hasHpmMap: Array[String] = Array(),
@@ -122,9 +121,8 @@ object HpmConfig {
   ): HpmConfig = new HpmConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     isHpmAct = isHpmAct,
     hasHpmMap = hasHpmMap,
@@ -144,7 +142,7 @@ object HpmConfig {
   def apply(
     pGen: GenParams,
 
-    nDataByte: Int,
+    nMMapDataByte: Int,
 
     nBackPort: Int,
     nRrWait: Int,
@@ -161,9 +159,8 @@ object HpmConfig {
   ): HpmConfig = new HpmConfig(
     pGen = pGen,
 
-    nDataByte = nDataByte,
-
     nMMapOffset = pAbs.nMMapOffset,
+    nMMapDataByte = nMMapDataByte,
 
     isHpmAct = pAbs.isHpmAct,
     hasHpmMap = pAbs.hasHpmMap,

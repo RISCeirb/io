@@ -56,7 +56,7 @@ class Uart(p: UartParams) extends Module {
 
   val r_config = RegInit(init_config)
   val r_status = RegInit(init_status)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new UartConfigBus())
   val w_status = Wire(new UartStatusBus())
@@ -98,10 +98,10 @@ class Uart(p: UartParams) extends Module {
                         0.U(6.W), m_ctrl.io.o_status.tx_idle, m_ctrl.io.o_status.rx_idle)
       }
       is (ADDR.RX_DATA.U) {
-        val w_rbyte = Wire(Vec(p.nDataByte, UInt(8.W)))
+        val w_rbyte = Wire(Vec(p.nMMapDataByte, UInt(8.W)))
 
         w_rbyte := 0.U.asTypeOf(w_rbyte)
-        for (r <- 0 until p.nDataByte) {
+        for (r <- 0 until p.nMMapDataByte) {
           when (io.b_mmap.get.read.en(r)) {
             w_rbyte(r) := m_ctrl.io.b_port.rx(r).data.get              
           }
@@ -154,14 +154,14 @@ class Uart(p: UartParams) extends Module {
     // ------------------------------
     //               RX
     // ------------------------------
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_ctrl.io.b_port.rx(b).ready := io.b_mmap.get.read.en(b) & (io.b_mmap.get.read.addr === ADDR.RX_DATA.U)
     }
 
     // ------------------------------
     //               TX
     // ------------------------------
-    for (b <- 0 until p.nDataByte) {
+    for (b <- 0 until p.nMMapDataByte) {
       m_ctrl.io.b_port.tx(b).valid := io.b_mmap.get.write.en(b) & (io.b_mmap.get.write.addr === ADDR.TX_DATA.U)
       m_ctrl.io.b_port.tx(b).exec := 0.U.asTypeOf(m_ctrl.io.b_port.tx(b).exec)
       m_ctrl.io.b_port.tx(b).data.get := io.b_mmap.get.write.data(8 * (b + 1) - 1, 8 * b)
@@ -179,7 +179,7 @@ class Uart(p: UartParams) extends Module {
       is (IRQ.B2)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(1).valid}
       is (IRQ.B4)   { io.o_irq_rx.get := m_ctrl.io.b_port.rx(3).valid}
       is (IRQ.B8)   {
-        if (p.nDataByte >= 8) {
+        if (p.nMMapDataByte >= 8) {
                       io.o_irq_rx.get := m_ctrl.io.b_port.rx(7).valid
         }      
       }

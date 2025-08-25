@@ -37,7 +37,7 @@ class Scan7s (p: Scan7sParams) extends Module {
   init_config.ball := false.B
   
   val r_config = RegInit(init_config)
-  val r_rdata = Reg(UInt(p.nDataBit.W))
+  val r_rdata = Reg(UInt(p.nMMapDataBit.W))
 
   val w_config = Wire(new Scan7sConfigBus())
 
@@ -176,7 +176,7 @@ class Scan7s (p: Scan7sParams) extends Module {
       }
     }
     is (ADDR.SEG70.U) {
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_config.seg7(w) := io.b_mmap.write.data((w + 1) * 8 - 1, w * 8)
         }
@@ -190,7 +190,7 @@ class Scan7s (p: Scan7sParams) extends Module {
       }
     }
     is (ADDR.CONV0.U) {
-      for (w <- 0 until p.nDataByte) {
+      for (w <- 0 until p.nMMapDataByte) {
         when (io.b_mmap.write.en(w)) {
           w_config.seg7(w) := w_convert(io.b_mmap.write.data((w + 1) * 8 - 1, w * 8))
         }
